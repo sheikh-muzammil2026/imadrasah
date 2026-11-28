@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Search, ChevronRight, Clock, CheckCircle2, UserCheck } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
+import TeachingMethodology from "@/components/public/courses/TeachingMethodology";
 
 export default function CoursesPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -159,6 +160,9 @@ export default function CoursesPage() {
           </div>
         ))}
       </div>
+
+      {/* Institutional Educational Philosophy & Teaching Methodology */}
+      <TeachingMethodology />
     </div>
   );
 }
