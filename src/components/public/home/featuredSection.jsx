@@ -17,7 +17,7 @@ export default function CoursesSection() {
               আন্তর্জাতিক পাঠ্যক্রম ও কোর্সসমূহ
             </div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0D47A1]">
-              চলমান ৩টি মূল কোর্স প্রোগ্রাম
+              চলমান কোর্স
             </h2>
             <div className="w-16 h-1 bg-[#2196F3] rounded-full mt-2" />
           </div>

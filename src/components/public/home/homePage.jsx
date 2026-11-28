@@ -1,11 +1,9 @@
 "use client";
 
 import HeroSection from "@/components/public/home/hero";
-import StatsSection from "@/components/public/home/statsSection";
 import CoursesSection from "@/components/public/home/featuredSection";
 import EbooksSection from "@/components/public/home/ebooksSection";
 import InstitutionalTeaser from "@/components/public/home/InstitutionalTeaser";
-import ReviewSection from "@/components/public/home/reviews";
 import SadaqahBanner from "@/components/public/home/sadaqahBanner";
 import FaqSection from "@/components/public/home/faqSection";
 
