@@ -39,12 +39,13 @@ export default function HeroSection() {
 
           {/* Subtitle / Tagline */}
           <h2 className="mt-2 text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-[#2196F3]">
-            {siteConfig.identity.tagline.en} — {siteConfig.identity.secondaryTagline.bn}
+            {siteConfig.identity.tagline.bn}
           </h2>
+
 
           {/* Educational Philosophy */}
           <p className="mt-4 text-xs sm:text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            {siteConfig.identity.tagline.bn}। শিশু-কিশোর ও বয়স্ক শিক্ষার্থীদের জন্য ১-অন-১ লাইভ ক্লাসে সহীহ কুরআন শিক্ষা ও হিফজ।
+            শিশু-কিশোর ও বয়স্ক শিক্ষার্থীদের জন্য ১-অন-১ লাইভ ক্লাসে সহীহ কুরআন শিক্ষা ও হিফজ।
           </p>
 
           {/* Dual CTA Buttons */}
