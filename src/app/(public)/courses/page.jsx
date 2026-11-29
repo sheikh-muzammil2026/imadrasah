@@ -35,7 +35,7 @@ export default function CoursesPage() {
           আন্তর্জাতিক সিলেবাস
         </div>
         <h1 className="page-title-main">
-          চলমান ৩টি মূল কোর্স প্রোগ্রাম
+          চলমান কোর্স
         </h1>
         <p className="page-subtitle-muted">
           ৪৫ মিনিটের ১-অন-১ লাইভ ক্লাসে আন্তর্জাতিক সনদপ্রাপ্ত শিক্ষকদের সরাসরি তত্ত্বাবধানে সহীহ কুরআন শিক্ষা
@@ -55,11 +55,10 @@ export default function CoursesPage() {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                selectedCategory === cat.id
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat.id
                   ? "bg-[#0D47A1] text-white shadow-xs"
                   : "bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/50 hover:bg-[#90CAF9]/30"
-              }`}
+                }`}
             >
               {cat.name}
             </button>

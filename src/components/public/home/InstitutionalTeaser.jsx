@@ -59,12 +59,9 @@ export default function InstitutionalTeaser() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-2.5">
-          <div className="section-pill inline-flex items-center gap-1.5">
-            <Globe2 className="w-3.5 h-3.5 text-[#2196F3]" />
-            <span>আমাদের প্রাতিষ্ঠানিক স্বকীয়তা ও শক্তি</span>
-          </div>
+
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0D47A1] tracking-tight">
-            কেন কুরআন কানন আন্তর্জাতিক ইসলামিক ইনস্টিটিউট?
+            আমাদের প্রাতিষ্ঠানিক স্বকীয়তা ও শক্তি
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto">
             পবিত্র কুরআন ও সুন্নাহর বিশুদ্ধ জ্ঞানের সাথে আধুনিক প্রযুক্তির মেলবন্ধনে বিশ্বজুড়ে ঘরে বসেই আদর্শ দ্বীনি শিক্ষার পূর্ণাঙ্গ ব্যবস্থা।
@@ -78,33 +75,29 @@ export default function InstitutionalTeaser() {
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between space-y-4 group ${
-                  item.isSpecial
-                    ? "bg-white border-2 border-[#2196F3] shadow-md hover:-translate-y-1"
-                    : "bg-white border border-[#90CAF9]/60 hover:border-[#2196F3] shadow-soft hover:-translate-y-1"
-                }`}
+                className={`rounded-2xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between space-y-4 group ${item.isSpecial
+                  ? "bg-white border-2 border-[#2196F3] shadow-md hover:-translate-y-1"
+                  : "bg-white border border-[#90CAF9]/60 hover:border-[#2196F3] shadow-soft hover:-translate-y-1"
+                  }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${
-                        item.isSpecial
-                          ? "bg-[#0D47A1] text-white"
-                          : "bg-[#E3F2FD] text-[#0D47A1] group-hover:bg-[#0D47A1] group-hover:text-white"
-                      }`}
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${item.isSpecial
+                        ? "bg-[#0D47A1] text-white"
+                        : "bg-[#E3F2FD] text-[#0D47A1] group-hover:bg-[#0D47A1] group-hover:text-white"
+                        }`}
                     >
                       <IconComp
-                        className={`w-5 h-5 ${
-                          item.isSpecial ? "text-white" : "text-[#2196F3] group-hover:text-white"
-                        }`}
+                        className={`w-5 h-5 ${item.isSpecial ? "text-white" : "text-[#2196F3] group-hover:text-white"
+                          }`}
                       />
                     </div>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        item.isSpecial
-                          ? "bg-[#2196F3] text-white shadow-2xs"
-                          : "bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/60"
-                      }`}
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.isSpecial
+                        ? "bg-[#2196F3] text-white shadow-2xs"
+                        : "bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/60"
+                        }`}
                     >
                       {item.badge}
                     </span>
