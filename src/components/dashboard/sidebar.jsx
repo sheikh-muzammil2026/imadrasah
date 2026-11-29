@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   History,
   Settings,
+  Images,
+  Award,
 } from "lucide-react";
 import { logoutUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
@@ -37,6 +39,8 @@ const ICON_MAP = {
   ShieldCheck,
   History,
   Settings,
+  Images,
+  Award,
 };
 
 export default function Sidebar({ isOpen, setIsOpen, user }) {

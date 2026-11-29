@@ -5,6 +5,7 @@ import {
   getUsersCollection,
   generateNextTeacherId,
 } from "@/lib/db";
+import { destroyFromCloudinary } from "@/lib/cloudinary";
 
 export const dynamic = "force-dynamic";
 
@@ -134,11 +135,25 @@ export async function DELETE(request, { params }) {
     const { id } = await params;
     const query = ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { _id: id };
     const collection = getTeacherApplicationsCollection();
-    const result = await collection.deleteOne(query);
+    const existing = await collection.findOne(query);
 
-    if (result.deletedCount === 0) {
+    if (!existing) {
       return NextResponse.json({ success: false, message: "আবেদনটি পাওয়া যায়নি।" }, { status: 404 });
     }
+
+    if (existing.cvPublicId) {
+      try {
+        await destroyFromCloudinary(existing.cvPublicId, "raw", {
+          "x-user-role": request.headers.get("x-user-role") || "admin",
+          "x-user-email": request.headers.get("x-user-email") || "",
+          "x-user-id": request.headers.get("x-user-id") || "",
+        });
+      } catch (err) {
+        console.warn("CV Cloudinary cleanup warning:", err?.message || err);
+      }
+    }
+
+    await collection.deleteOne(query);
 
     return NextResponse.json({ success: true, message: "শিক্ষক আবেদন সফলভাবে মুছে ফেলা হয়েছে।" });
   } catch (error) {

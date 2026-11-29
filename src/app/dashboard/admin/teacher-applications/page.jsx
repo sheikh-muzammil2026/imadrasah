@@ -19,6 +19,9 @@ import {
   RefreshCw,
   User,
   ExternalLink,
+  FileText,
+  Download,
+  Link2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
@@ -58,7 +61,32 @@ export default function TeacherApplicationsPage() {
   };
 
   useEffect(() => {
-    fetchApplications();
+    let active = true;
+    async function loadInitialApplications() {
+      try {
+        const user = getCurrentUser();
+        const res = await fetch("/api/teacher-applications", {
+          headers: {
+            "x-user-id": user?.id || "",
+            "x-user-role": user?.role || "admin",
+            "x-user-email": user?.email || "",
+          },
+        });
+        const data = await res.json();
+        if (active && data.success && Array.isArray(data.applications)) {
+          setApplications(data.applications);
+        }
+      } catch (err) {
+        console.error("Failed to load applications:", err);
+        if (active) toast.error("আবেদন তালিকা লোড করতে সমস্যা হয়েছে।");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadInitialApplications();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleApprove = async (appId) => {
@@ -155,8 +183,14 @@ export default function TeacherApplicationsPage() {
     if (!confirm("আপনি কি এই আবেদনটি স্থায়ীভাবে মুছে ফেলতে চান?")) return;
     setProcessingId(appId);
     try {
+      const user = getCurrentUser();
       const res = await fetch(`/api/teacher-applications/${appId}`, {
         method: "DELETE",
+        headers: {
+          "x-user-id": user?.id || "",
+          "x-user-role": user?.role || "admin",
+          "x-user-email": user?.email || "",
+        },
       });
       const data = await res.json();
 
@@ -265,7 +299,7 @@ export default function TeacherApplicationsPage() {
                 <th className="table-th">শিক্ষকের নাম ও জাতীয়তা</th>
                 <th className="table-th">বিভাগ</th>
                 <th className="table-th">শিক্ষাগত যোগ্যতা ও বিষয়</th>
-                <th className="table-th">দৈনিক সময়</th>
+                <th className="table-th">সিভি (CV / Resume)</th>
                 <th className="table-th text-center">স্ট্যাটাস ও শিক্ষক আইডি</th>
                 <th className="table-th text-right">পদক্ষেপ (Actions)</th>
               </tr>
@@ -325,8 +359,48 @@ export default function TeacherApplicationsPage() {
                         <p className="text-[10px] text-slate-500 truncate">{app.fieldOfStudy}</p>
                       </td>
 
-                      <td className="table-td text-slate-600 font-medium">
-                        {app.questionnaire?.hoursAvailable || app.experience || "২–৪ ঘণ্টা"}
+                      <td className="table-td">
+                        {(() => {
+                          const cvLink = app.cvUrl || app.bioOrCvLink || "";
+                          const isPdf =
+                            app.cvType === "pdf" ||
+                            /\.pdf(\?|$)/i.test(cvLink);
+                          if (!cvLink) {
+                            return <span className="text-[11px] text-slate-400">যুক্ত নেই</span>;
+                          }
+                          return (
+                            <div className="flex flex-col items-start gap-1">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  isPdf
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : "bg-sky-50 text-[#0D47A1] border-[#90CAF9]"
+                                }`}
+                              >
+                                {isPdf ? (
+                                  <FileText className="w-3 h-3" />
+                                ) : (
+                                  <Link2 className="w-3 h-3" />
+                                )}
+                                <span>{isPdf ? "PDF ফাইল" : "Google Drive"}</span>
+                              </span>
+                              <a
+                                href={cvLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2196F3] hover:text-[#0D47A1] hover:underline"
+                                title={app.cvFileName || "View / Download CV"}
+                              >
+                                {isPdf ? (
+                                  <Download className="w-3 h-3" />
+                                ) : (
+                                  <ExternalLink className="w-3 h-3" />
+                                )}
+                                <span>View / Download CV</span>
+                              </a>
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       <td className="table-td text-center">
@@ -485,20 +559,31 @@ export default function TeacherApplicationsPage() {
             </div>
 
             {/* Links Section: CV, Certificates, Photo */}
-            <div className="card-ice space-y-2 text-xs">
+            <div className="card-ice space-y-2.5 text-xs">
               <span className="font-bold text-[#0D47A1] block">আপলোডকৃত ডকুমেন্টস ও লিংক:</span>
-              <div className="flex flex-wrap gap-3">
-                {selectedApp.cvUrl && (
-                  <a
-                    href={selectedApp.cvUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-outline py-1 px-2.5 text-[11px]"
-                  >
-                    <span>সিভি দেখুন</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
+              <div className="flex flex-wrap items-center gap-3">
+                {(selectedApp.cvUrl || selectedApp.bioOrCvLink) && (() => {
+                  const cvLink = selectedApp.cvUrl || selectedApp.bioOrCvLink;
+                  const isPdf =
+                    selectedApp.cvType === "pdf" || /\.pdf(\?|$)/i.test(cvLink);
+                  return (
+                    <a
+                      href={cvLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-primary py-1.5 px-3 text-[11px]"
+                    >
+                      {isPdf ? (
+                        <Download className="w-3.5 h-3.5" />
+                      ) : (
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isPdf ? "View / Download CV (PDF)" : "View / Download CV (Drive)"}
+                      </span>
+                    </a>
+                  );
+                })()}
                 {selectedApp.certificatesUrl && (
                   <a
                     href={selectedApp.certificatesUrl}
@@ -522,6 +607,14 @@ export default function TeacherApplicationsPage() {
                   </a>
                 )}
               </div>
+              {selectedApp.cvFileName && (
+                <p className="text-[11px] text-slate-500">
+                  আপলোডকৃত ফাইল: <span className="font-semibold text-[#0D47A1]">{selectedApp.cvFileName}</span>
+                  {selectedApp.cvFileSize
+                    ? ` (${(selectedApp.cvFileSize / 1024 / 1024).toFixed(2)} MB)`
+                    : ""}
+                </p>
+              )}
             </div>
 
             {/* Questionnaire Evaluation View */}

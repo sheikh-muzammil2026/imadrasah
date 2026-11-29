@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import {
   GraduationCap,
@@ -19,6 +19,10 @@ import {
   HelpCircle,
   Quote,
   X,
+  Link2,
+  Loader2,
+  ExternalLink,
+  Trash2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
@@ -43,7 +47,11 @@ export default function CareerPage() {
     department: "কুরআন শিক্ষা বিভাগ",
     experience: "৩-৫ বছর",
     photoUrl: "",
+    cvType: "pdf", // "pdf" | "drive"
     cvUrl: "",
+    cvPublicId: "",
+    cvFileName: "",
+    cvFileSize: null,
     certificatesUrl: "",
     // Teacher Readiness Questionnaire (Doc compliant)
     hoursAvailable: "২–৪ ঘণ্টা",
@@ -56,9 +64,110 @@ export default function CareerPage() {
     policyAgreed: true,
   });
 
+  const [driveCvUrl, setDriveCvUrl] = useState("");
+  const [uploadedPdf, setUploadedPdf] = useState(null); // { url, publicId, fileName, fileSize }
+  const [uploadingCv, setUploadingCv] = useState(false);
+  const cvFileInputRef = useRef(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+
+  const MAX_CV_PDF_BYTES = 5 * 1024 * 1024; // 5MB
+
+  const handleCvModeSwitch = (mode) => {
+    setFormData((prev) => ({
+      ...prev,
+      cvType: mode,
+    }));
+  };
+
+  const handleCvPdfChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const isPdfMime = file.type === "application/pdf";
+    const isPdfExt = file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdfMime && !isPdfExt) {
+      toast.error("শুধুমাত্র পিডিএফ (.pdf) ফাইল আপলোড করা যাবে।");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_CV_PDF_BYTES) {
+      toast.error("সিভি পিডিএফ ফাইলের আকার সর্বোচ্চ ৫ মেগাবাইটের মধ্যে হতে হবে।");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingCv(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const rawResult = typeof reader.result === "string" ? reader.result : "";
+        const normalizedDataUri = rawResult.startsWith("data:application/pdf;base64,")
+          ? rawResult
+          : rawResult.replace(/^data:[^;]*;base64,/, "data:application/pdf;base64,");
+
+        const res = await fetch("/api/teacher-applications/upload-cv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileData: normalizedDataUri,
+            fileName: file.name,
+            fileSize: file.size,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.url) {
+          const uploadedMeta = {
+            url: data.url,
+            publicId: data.publicId || "",
+            fileName: data.fileName || file.name,
+            fileSize: data.fileSize || file.size,
+          };
+          setUploadedPdf(uploadedMeta);
+          setFormData((prev) => ({
+            ...prev,
+            cvType: "pdf",
+            cvUrl: uploadedMeta.url,
+            cvPublicId: uploadedMeta.publicId,
+            cvFileName: uploadedMeta.fileName,
+            cvFileSize: uploadedMeta.fileSize,
+          }));
+          toast.success("সিভি পিডিএফ সফলভাবে আপলোড হয়েছে!");
+        } else {
+          toast.error(data.message || "সিভি পিডিএফ আপলোড করতে সমস্যা হয়েছে।");
+          if (cvFileInputRef.current) cvFileInputRef.current.value = "";
+        }
+      } catch {
+        toast.error("পিডিএফ আপলোডে নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+        if (cvFileInputRef.current) cvFileInputRef.current.value = "";
+      } finally {
+        setUploadingCv(false);
+      }
+    };
+    reader.onerror = () => {
+      setUploadingCv(false);
+      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveUploadedPdf = () => {
+    setUploadedPdf(null);
+    setFormData((prev) => ({
+      ...prev,
+      cvUrl: "",
+      cvPublicId: "",
+      cvFileName: "",
+      cvFileSize: null,
+    }));
+    if (cvFileInputRef.current) {
+      cvFileInputRef.current.value = "";
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -87,17 +196,56 @@ export default function CareerPage() {
       return;
     }
 
+    if (uploadingCv) {
+      toast.info("সিভি পিডিএফ আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      return;
+    }
+
+    const activeCvType = formData.cvType === "pdf" ? "pdf" : "drive";
+    const resolvedCvUrl =
+      activeCvType === "pdf" ? uploadedPdf?.url || "" : driveCvUrl.trim();
+
+    if (!resolvedCvUrl) {
+      toast.error(
+        activeCvType === "pdf"
+          ? "অনুগ্রহ করে আপনার সিভি পিডিএফ (.pdf) ফাইল আপলোড করুন অথবা Google Drive লিংক ট্যাবে গিয়ে লিংক দিন।"
+          : "অনুগ্রহ করে আপনার সিভির Google Drive লিংক প্রদান করুন।"
+      );
+      return;
+    }
+
+    if (activeCvType === "drive") {
+      try {
+        const parsed = new URL(resolvedCvUrl);
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          throw new Error("invalid");
+        }
+      } catch {
+        toast.error("অনুগ্রহ করে একটি বৈধ Google Drive / সিভি লিংক (https://...) দিন।");
+        return;
+      }
+    }
+
     if (!formData.policyAgreed) {
       toast.error("শিক্ষক নিয়োগ নীতিমালা ও আচরণবিধিতে সম্মত হওয়া আবশ্যক।");
       return;
     }
+
+    const payload = {
+      ...formData,
+      cvType: activeCvType,
+      cvUrl: resolvedCvUrl,
+      cvPublicId: activeCvType === "pdf" ? uploadedPdf?.publicId || "" : "",
+      cvFileName: activeCvType === "pdf" ? uploadedPdf?.fileName || "" : "",
+      cvFileSize: activeCvType === "pdf" ? uploadedPdf?.fileSize || null : null,
+    };
 
     setSubmitting(true);
     try {
       const res = await fetch("/api/teacher-applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -110,8 +258,7 @@ export default function CareerPage() {
       }
     } catch (err) {
       console.error("Submission error:", err);
-      setSubmitted(true);
-      toast.success("আপনার আবেদনটি সফলভাবে গৃহীত হয়েছে!");
+      toast.error("আবেদন জমা দিতে নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
     } finally {
       setSubmitting(false);
     }
@@ -497,8 +644,150 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    {/* Upload Links / URL Direct Inputs */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {/* Dual-Mode CV / Resume Submission (Direct PDF Upload OR Google Drive URL) */}
+                    <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div>
+                          <label className="form-label font-bornomala mb-0 text-xs sm:text-sm">
+                            জীবনবৃত্তান্ত / সিভি জমা দিন (CV / Resume) *
+                          </label>
+                          <p className="text-[11px] text-slate-500 font-bornomala">
+                            সরাসরি PDF ফাইল আপলোড করুন অথবা Google Drive লিংক পেস্ট করুন
+                          </p>
+                        </div>
+
+                        <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80 self-start sm:self-auto shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCvModeSwitch("pdf")}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
+                              formData.cvType === "pdf"
+                                ? "bg-[#0D47A1] text-white shadow-2xs"
+                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>PDF আপলোড</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCvModeSwitch("drive")}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
+                              formData.cvType === "drive"
+                                ? "bg-[#0D47A1] text-white shadow-2xs"
+                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            <Link2 className="w-3.5 h-3.5" />
+                            <span>Google Drive লিংক</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {formData.cvType === "pdf" ? (
+                        <div>
+                          {uploadedPdf ? (
+                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                                  <FileText className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-[#0D47A1] truncate">
+                                    {uploadedPdf.fileName}
+                                  </p>
+                                  <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>
+                                      পিডিএফ আপলোড সম্পন্ন
+                                      {uploadedPdf.fileSize
+                                        ? ` (${(uploadedPdf.fileSize / 1024 / 1024).toFixed(2)} MB)`
+                                        : ""}
+                                    </span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <a
+                                  href={uploadedPdf.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn-outline py-1 px-2.5 text-[11px]"
+                                >
+                                  <span>প্রিভিউ</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={handleRemoveUploadedPdf}
+                                  className="btn-danger py-1 px-2.5 text-[11px]"
+                                  title="ফাইল সরান"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>পরিবর্তন</span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <label
+                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white/85 hover:bg-white p-5 text-center transition ${
+                                uploadingCv ? "opacity-75 cursor-wait" : "cursor-pointer"
+                              }`}
+                            >
+                              <input
+                                ref={cvFileInputRef}
+                                type="file"
+                                accept="application/pdf,.pdf"
+                                disabled={uploadingCv}
+                                onChange={handleCvPdfChange}
+                                className="hidden"
+                              />
+                              <div className="flex flex-col items-center gap-1.5">
+                                {uploadingCv ? (
+                                  <>
+                                    <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
+                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                      আপনার সিভি পিডিএফ আপলোড হচ্ছে...
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] text-[#2196F3] flex items-center justify-center">
+                                      <Upload className="w-5 h-5" />
+                                    </div>
+                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                      সিভি পিডিএফ (.pdf) নির্বাচন করতে এখানে ক্লিক করুন
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 font-bornomala">
+                                      শুধুমাত্র PDF ফরম্যাট গ্রহণযোগ্য • সর্বোচ্চ ফাইল সাইজ ৫ MB
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </label>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="form-group mb-0">
+                          <input
+                            name="driveCvUrl"
+                            type="url"
+                            required={formData.cvType === "drive"}
+                            value={driveCvUrl}
+                            onChange={(e) => setDriveCvUrl(e.target.value)}
+                            placeholder="https://drive.google.com/file/d/... (পাবলিক ভিউ অ্যাক্সেস নিশ্চিত করুন)"
+                            className="form-input bg-white"
+                          />
+                          <p className="text-[11px] text-slate-500 mt-1 font-bornomala">
+                            Google Drive লিংকে &ldquo;Anyone with the link can view&rdquo; চালু রাখুন।
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Additional Optional Document URLs */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="form-group">
                         <label className="form-label font-bornomala">অফিশিয়াল প্রোফাইল ছবি (URL / ড্রাইভ লিংক)</label>
                         <input
@@ -507,19 +796,6 @@ export default function CareerPage() {
                           value={formData.photoUrl}
                           onChange={handleChange}
                           placeholder="https://..."
-                          className="form-input"
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label className="form-label font-bornomala">জীবনবৃত্তান্ত / সিভি লিংক *</label>
-                        <input
-                          name="cvUrl"
-                          type="url"
-                          required
-                          value={formData.cvUrl}
-                          onChange={handleChange}
-                          placeholder="Google Drive বা ড্রপবক্স লিংক"
                           className="form-input"
                         />
                       </div>

@@ -66,6 +66,10 @@ export async function POST(request) {
       experience,
       photoUrl,
       cvUrl,
+      cvType,
+      cvPublicId,
+      cvFileName,
+      cvFileSize,
       certificatesUrl,
       hoursAvailable,
       devices,
@@ -82,6 +86,34 @@ export async function POST(request) {
           success: false,
           message: "অনুগ্রহ করে সকল আবশ্যক তথ্য (নাম, ফোন, ইমেইল, শিক্ষাগত যোগ্যতা ও বিভাগ) পূরণ করুন।",
         },
+        { status: 400 }
+      );
+    }
+
+    const resolvedCvUrl = cvUrl ? String(cvUrl).trim() : "";
+    const resolvedCvType = cvType === "pdf" ? "pdf" : "drive";
+
+    if (!resolvedCvUrl) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            resolvedCvType === "pdf"
+              ? "অনুগ্রহ করে আপনার সিভি পিডিএফ (.pdf) ফাইল আপলোড করুন।"
+              : "অনুগ্রহ করে আপনার সিভির বৈধ Google Drive লিংক প্রদান করুন।",
+        },
+        { status: 400 }
+      );
+    }
+
+    try {
+      const parsedCvUrl = new URL(resolvedCvUrl);
+      if (!["http:", "https:"].includes(parsedCvUrl.protocol)) {
+        throw new Error("Invalid protocol");
+      }
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "সিভির লিংকটি সঠিক নয়। একটি বৈধ https:// লিংক দিন।" },
         { status: 400 }
       );
     }
@@ -103,7 +135,11 @@ export async function POST(request) {
       department: department.trim(),
       experience: experience ? experience.trim() : "নতুন",
       photoUrl: photoUrl ? photoUrl.trim() : "",
-      cvUrl: cvUrl ? cvUrl.trim() : "",
+      cvType: resolvedCvType,
+      cvUrl: resolvedCvUrl,
+      cvPublicId: resolvedCvType === "pdf" && cvPublicId ? String(cvPublicId).trim() : null,
+      cvFileName: resolvedCvType === "pdf" && cvFileName ? String(cvFileName).trim() : null,
+      cvFileSize: resolvedCvType === "pdf" && cvFileSize ? Number(cvFileSize) : null,
       certificatesUrl: certificatesUrl ? certificatesUrl.trim() : "",
       questionnaire: {
         hoursAvailable: hoursAvailable || "১–২ ঘণ্টা",

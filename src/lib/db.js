@@ -47,6 +47,10 @@ export function getAuditLogsCollection() {
   return db.collection("audit_logs");
 }
 
+export function getGalleryCollection() {
+  return db.collection("gallery");
+}
+
 /**
  * Generate sequential unique Teacher ID starting from "0203"
  */

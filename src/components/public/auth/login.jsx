@@ -4,8 +4,21 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
-import { BookOpen, LogIn, Lock, Mail, User, GraduationCap, Zap, ShieldCheck, ShieldAlert } from "lucide-react";
-import { loginUser, setCurrentUser, DEMO_TEACHER, DEMO_STUDENT, DEMO_ADMIN, DEMO_SUPER_ADMIN, initStore } from "@/lib/store";
+import {
+  BookOpen,
+  LogIn,
+  Lock,
+  Mail,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  Globe2,
+  ShieldCheck,
+  Sparkles,
+  AlertCircle,
+  Loader2,
+} from "lucide-react";
+import { loginUser, initStore } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
 
 export default function LoginComponent() {
@@ -17,13 +30,16 @@ export default function LoginComponent() {
     email: "",
     password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     initStore();
   }, []);
 
   const handleChange = (e) => {
+    if (errorMessage) setErrorMessage("");
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -46,6 +62,7 @@ export default function LoginComponent() {
 
   const handleLogin = async (email, password) => {
     setIsSubmitting(true);
+    setErrorMessage("");
     initStore();
 
     const res = await loginUser(email, password);
@@ -55,155 +72,257 @@ export default function LoginComponent() {
       toast.success(res.message || `স্বাগতম, ${res.user.name}! লগইন সফল হয়েছে।`);
       redirectAfterLogin(res.user);
     } else {
-      toast.error(res.message || "ভুল ইমেইল বা পাসওয়ার্ড।");
+      const msg = res.message || "ভুল ইমেইল বা পাসওয়ার্ড।";
+      setErrorMessage(msg);
+      toast.error(msg);
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.email || !formData.password) {
-      toast.error("দয়া করে ইমেইল ও পাসওয়ার্ড প্রদান করুন।");
+    if (!formData.email.trim() || !formData.password) {
+      const msg = "দয়া করে ইমেইল ও পাসওয়ার্ড প্রদান করুন।";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
     handleLogin(formData.email.trim(), formData.password);
   };
 
-  // Demo 1-Click Quick-Login
-  const handleQuickLogin = (demoUser) => {
-    initStore();
-    setCurrentUser(demoUser);
-    const label = siteConfig.roleLabels?.[demoUser.role]?.bn || "ব্যবহারকারী";
-    toast.success(`${label} ডেমো হিসেবে লগইন সম্পন্ন!`);
-    redirectAfterLogin(demoUser);
-  };
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#E3F2FD] px-4 py-12">
-      <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-[#90CAF9]/60">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-block">
-            <div className="mx-auto w-12 h-12 rounded-full bg-[#E3F2FD] text-[#2196F3] border border-[#90CAF9] flex items-center justify-center shadow-xs hover:bg-[#0D47A1] hover:text-white transition">
-              <BookOpen className="w-6 h-6" />
-            </div>
-          </Link>
-          <h2 className="text-2xl font-black text-[#0D47A1]">
-            {siteConfig.identity.name.bn} পোর্টালে লগইন
-          </h2>
-          <p className="text-xs text-slate-600">
-            {callbackUrl
-              ? "কোর্সে আবেদন সম্পন্ন করতে অনুগ্রহ করে লগইন করুন"
-              : "শিক্ষক, অ্যাডমিন বা শিক্ষার্থী ড্যাশবোর্ডে প্রবেশ করতে লগইন করুন"}
-          </p>
-        </div>
+    <div className="min-h-screen bg-lattice flex flex-col justify-center items-center px-4 py-8 sm:py-12 relative overflow-hidden">
+      {/* Subtle Ambient Background Accents */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[var(--color-accent)]/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-[var(--color-primary)]/10 blur-3xl"
+      />
 
-        {/* Demo Quick-Login Buttons Section */}
-        <div className="bg-[#E3F2FD]/50 border border-[#90CAF9]/60 rounded-xl p-3.5 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0D47A1]">
-            <Zap className="w-3.5 h-3.5 text-amber-500" />
-            <span>ডেমো কুইক-লগইন (১-ক্লিকে টেস্ট করুন):</span>
-          </div>
+      {/* Top Return Navigation */}
+      <div className="w-full max-w-4xl mb-4 flex items-center justify-between relative z-10">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-accent)] bg-white/90 hover:bg-white px-3.5 py-2 rounded-full border border-[var(--color-secondary)]/70 shadow-2xs transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>হোম পেজে ফিরে যান</span>
+        </Link>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin(DEMO_TEACHER)}
-              className="flex items-center justify-center gap-1.5 bg-white border border-[#90CAF9] hover:bg-[#0D47A1] hover:text-white text-[#0D47A1] p-2 rounded-lg text-xs font-bold transition shadow-2xs group cursor-pointer"
-            >
-              <User className="w-3.5 h-3.5 text-[#2196F3] group-hover:text-white" />
-              <span>শিক্ষক ডেমো</span>
-            </button>
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-primary)] bg-white/85 px-3 py-1.5 rounded-full border border-[var(--color-secondary)]/60">
+          <Globe2 className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+          <span>
+            {siteConfig.presence.modeOfOperation} &bull; {siteConfig.presence.serviceArea}
+          </span>
+        </span>
+      </div>
 
-            <button
-              type="button"
-              onClick={() => handleQuickLogin(DEMO_STUDENT)}
-              className="flex items-center justify-center gap-1.5 bg-white border border-[#90CAF9] hover:bg-[#0D47A1] hover:text-white text-[#0D47A1] p-2 rounded-lg text-xs font-bold transition shadow-2xs group cursor-pointer"
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-[#2196F3] group-hover:text-white" />
-              <span>শিক্ষার্থী ডেমো</span>
-            </button>
+      {/* Main Split Institutional Card */}
+      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-soft border border-[var(--color-secondary)]/70 overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10">
+        {/* Left Institutional Branding Panel */}
+        <aside className="lg:col-span-5 bg-gradient-to-br from-[#0D47A1] via-[#0B3C8C] to-[#09357A] text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+          {/* Decorative Geometric Circles */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full border border-white/10 bg-white/5"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 -left-16 w-56 h-56 rounded-full border border-[#90CAF9]/15 bg-[#2196F3]/10"
+          />
 
-            <button
-              type="button"
-              onClick={() => handleQuickLogin(DEMO_ADMIN)}
-              className="flex items-center justify-center gap-1.5 bg-white border border-amber-300 hover:bg-amber-600 hover:text-white text-amber-800 p-2 rounded-lg text-xs font-bold transition shadow-2xs group cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-600 group-hover:text-white" />
-              <span>অ্যাডমিন ডেমো</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickLogin(DEMO_SUPER_ADMIN)}
-              className="flex items-center justify-center gap-1.5 bg-white border border-purple-300 hover:bg-purple-700 hover:text-white text-purple-900 p-2 rounded-lg text-xs font-bold transition shadow-2xs group cursor-pointer"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-purple-600 group-hover:text-white" />
-              <span>সুপার অ্যাডমিন</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Standard Email/Password Form */}
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <div>
-            <label className="block text-xs font-semibold text-[#0D47A1] mb-1">
-              ইমেইল ঠিকানা
-            </label>
-            <div className="relative">
-              <input
-                name="email"
-                type="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="example@mail.com"
-                className="w-full pl-9 pr-3 py-2.5 border border-[#90CAF9]/60 rounded-lg bg-[#E3F2FD]/30 text-xs text-slate-800 focus:outline-hidden focus:border-[#2196F3] focus:ring-1 focus:ring-[#90CAF9]"
-              />
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-xs font-semibold text-[#0D47A1]">
-                পাসওয়ার্ড
-              </label>
-            </div>
-            <div className="relative">
-              <input
-                name="password"
-                type="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2.5 border border-[#90CAF9]/60 rounded-lg bg-[#E3F2FD]/30 text-xs text-slate-800 focus:outline-hidden focus:border-[#2196F3] focus:ring-1 focus:ring-[#90CAF9]"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 bg-[#0D47A1] hover:bg-[#0a3880] text-white text-xs font-bold rounded-lg shadow-xs transition duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>{isSubmitting ? "লগইন হচ্ছে..." : "লগইন করুন"}</span>
-          </button>
-        </form>
-
-        {/* Register CTA */}
-        <div className="text-center pt-2 border-t border-[#90CAF9]/40">
-          <p className="text-xs text-slate-600">
-            এখনো অ্যাকাউন্ট নেই?{" "}
-            <Link
-              href="/register"
-              className="font-bold text-[#2196F3] hover:underline"
-            >
-              নতুন অ্যাকাউন্ট খুলুন
+          <div className="space-y-6 relative z-10">
+            <Link href="/" className="inline-flex items-center gap-3 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center text-[#90CAF9] group-hover:bg-white group-hover:text-[var(--color-primary)] transition-all shadow-xs">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold tracking-tight text-white leading-snug">
+                  {siteConfig.identity.name.shortBn}
+                </p>
+                <p className="text-[11px] font-medium text-[#90CAF9]">
+                  {siteConfig.identity.name.shortEn}
+                </p>
+              </div>
             </Link>
-          </p>
+
+            <div className="space-y-3 pt-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/10 border border-white/20 text-[#E3F2FD] px-3 py-1 rounded-full">
+
+                <span>{siteConfig.identity.tagline.en}</span>
+              </span>
+
+              <h1 className="text-2xl sm:text-3xl font-black leading-snug tracking-tight text-white">
+                {siteConfig.identity.name.bn}
+              </h1>
+
+              <p className="text-xs sm:text-sm text-[#E3F2FD]/90 leading-relaxed">
+                {siteConfig.identity.tagline.bn}
+              </p>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-4 space-y-2.5">
+              <p className="text-xs text-[#E3F2FD] leading-relaxed">
+                {siteConfig.identity.pledge.bn}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {siteConfig.identity.languages.map((lang) => (
+                  <span
+                    key={lang}
+                    className="text-[10px] font-bold bg-white/15 text-white px-2.5 py-0.5 rounded-full border border-white/15"
+                  >
+                    {lang}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 pt-5 border-t border-white/15 flex items-center gap-2.5 text-[11px] text-[#E3F2FD]/85 relative z-10">
+            <ShieldCheck className="w-4 h-4 text-[#90CAF9] shrink-0" />
+            <span>সুরক্ষিত শিক্ষার্থী, শিক্ষক ও প্রাতিষ্ঠানিক অ্যাডমিন পোর্টাল</span>
+          </div>
+        </aside>
+
+        {/* Right Login Form Panel */}
+        <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center bg-white">
+          <div className="max-w-md w-full mx-auto space-y-6">
+            {/* Form Header */}
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 section-pill">
+                <LogIn className="w-3.5 h-3.5" />
+                <span>পোর্টাল সাইন-ইন</span>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-black text-[var(--color-primary)] tracking-tight">
+                আপনার অ্যাকাউন্টে লগইন করুন
+              </h2>
+
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {callbackUrl
+                  ? "অনুগ্রহ করে আপনার নিবন্ধিত অ্যাকাউন্টে লগইন করে পরবর্তী ধাপ সম্পন্ন করুন।"
+                  : `${siteConfig.identity.name.shortBn} ড্যাশবোর্ডে প্রবেশ করতে আপনার ইমেইল ও পাসওয়ার্ড দিন।`}
+              </p>
+            </div>
+
+            {/* Inline Error Alert */}
+            {errorMessage && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-3 text-xs font-semibold text-rose-700"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* Email & Password Form */}
+            <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+              {/* Email Input */}
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="form-label text-xs sm:text-sm mb-1.5"
+                >
+                  ইমেইল ঠিকানা
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[var(--color-accent)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="login-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="name@example.com"
+                    className="form-input !pl-10 pr-3.5 py-3 text-xs sm:text-sm bg-[var(--color-surface)]/30"
+                  />
+                </div>
+              </div>
+
+              {/* Password Input with Show/Hide Toggle */}
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="form-label text-xs sm:text-sm mb-1.5"
+                >
+                  পাসওয়ার্ড
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[var(--color-accent)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="আপনার পাসওয়ার্ড লিখুন"
+                    className="form-input !pl-10 pr-11 py-3 text-xs sm:text-sm bg-[var(--color-surface)]/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                    aria-pressed={showPassword}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[var(--color-primary)] hover:bg-[var(--color-surface)] transition-colors cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn-primary w-full py-3 text-xs sm:text-sm rounded-xl shadow-sm mt-2"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>লগইন হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4" />
+                    <span>লগইন করুন</span>
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Footer Links */}
+            <div className="pt-5 border-t border-[var(--color-secondary)]/40 space-y-3 text-center">
+              <p className="text-xs sm:text-sm text-slate-600">
+                এখনো অ্যাকাউন্ট নেই?{" "}
+                <Link
+                  href="/register"
+                  className="font-bold text-[var(--color-accent)] hover:text-[var(--color-primary)] hover:underline transition-colors"
+                >
+                  নতুন অ্যাকাউন্ট খুলুন
+                </Link>
+              </p>
+              <p className="text-[11px] text-slate-500">
+                লগইন সহায়তার জন্য যোগাযোগ:{" "}
+                <a
+                  href={`mailto:${siteConfig.contact.email}`}
+                  className="font-semibold text-[var(--color-primary)] hover:underline"
+                >
+                  {siteConfig.contact.email}
+                </a>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

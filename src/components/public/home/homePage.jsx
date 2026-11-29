@@ -4,6 +4,7 @@ import HeroSection from "@/components/public/home/hero";
 import CoursesSection from "@/components/public/home/featuredSection";
 import EbooksSection from "@/components/public/home/ebooksSection";
 import InstitutionalTeaser from "@/components/public/home/InstitutionalTeaser";
+import GallerySection from "@/components/public/home/GallerySection";
 import SadaqahBanner from "@/components/public/home/sadaqahBanner";
 import FaqSection from "@/components/public/home/faqSection";
 
@@ -16,6 +17,8 @@ export default function HomePage() {
       <EbooksSection />
       {/* Institutional Strengths Teaser & Cross-Links */}
       <InstitutionalTeaser />
+      {/* Dynamic Admin-Managed Photo & Video Gallery */}
+      <GallerySection />
       {/* <ReviewSection /> */}
       <SadaqahBanner />
       {/* FAQ Relocated to the bottom of Home page, above Footer */}
