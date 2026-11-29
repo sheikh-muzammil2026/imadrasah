@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { name, email, password, role } = body || {};
+    const { name, email, password, role, image } = body || {};
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -46,6 +46,7 @@ export async function POST(request) {
       email: normalizedEmail,
       password: hashedPassword,
       role: role || "student",
+      image: image ? String(image).trim() : null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -61,6 +62,7 @@ export async function POST(request) {
           name: newUser.name,
           email: newUser.email,
           role: newUser.role,
+          image: newUser.image,
         },
       },
       { status: 201 }

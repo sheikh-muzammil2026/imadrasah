@@ -46,13 +46,18 @@ export default function CareerPage() {
     languages: "বাংলা, ইংরেজি",
     department: "কুরআন শিক্ষা বিভাগ",
     experience: "৩-৫ বছর",
+    photoType: "upload", // "upload" | "url"
     photoUrl: "",
+    photoPublicId: "",
     cvType: "pdf", // "pdf" | "drive"
     cvUrl: "",
     cvPublicId: "",
     cvFileName: "",
     cvFileSize: null,
+    certificatesType: "upload", // "upload" | "url"
     certificatesUrl: "",
+    certificatesPublicId: "",
+    certificatesFileName: "",
     // Teacher Readiness Questionnaire (Doc compliant)
     hoursAvailable: "২–৪ ঘণ্টা",
     devices: ["ল্যাপটপ", "হেডফোন / মাইক্রোফোন"],
@@ -68,6 +73,16 @@ export default function CareerPage() {
   const [uploadedPdf, setUploadedPdf] = useState(null); // { url, publicId, fileName, fileSize }
   const [uploadingCv, setUploadingCv] = useState(false);
   const cvFileInputRef = useRef(null);
+
+  const [drivePhotoUrl, setDrivePhotoUrl] = useState("");
+  const [uploadedPhoto, setUploadedPhoto] = useState(null); // { url, publicId, fileName }
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoFileInputRef = useRef(null);
+
+  const [driveCertUrl, setDriveCertUrl] = useState("");
+  const [uploadedCert, setUploadedCert] = useState(null); // { url, publicId, fileName, resourceType }
+  const [uploadingCert, setUploadingCert] = useState(false);
+  const certFileInputRef = useRef(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -169,6 +184,172 @@ export default function CareerPage() {
     }
   };
 
+  // Profile Photo Handlers
+  const handlePhotoModeSwitch = (mode) => {
+    setFormData((prev) => ({ ...prev, photoType: mode }));
+  };
+
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedMimes = ["image/jpeg", "image/png", "image/webp"];
+    const isAllowedExt = /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (!allowedMimes.includes(file.type) && !isAllowedExt) {
+      toast.error("শুধুমাত্র .jpg, .jpeg, .png অথবা .webp ফরম্যাটের ছবি আপলোড করা যাবে।");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("ছবির আকার সর্বোচ্চ ৫ মেগাবাইটের মধ্যে হতে হবে।");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingPhoto(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const fileData = typeof reader.result === "string" ? reader.result : "";
+        const res = await fetch("/api/teacher-applications/upload-photo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileData,
+            fileName: file.name,
+            fileSize: file.size,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.url) {
+          const meta = {
+            url: data.url,
+            publicId: data.publicId || "",
+            fileName: data.fileName || file.name,
+          };
+          setUploadedPhoto(meta);
+          setFormData((prev) => ({
+            ...prev,
+            photoType: "upload",
+            photoUrl: meta.url,
+            photoPublicId: meta.publicId,
+          }));
+          toast.success("প্রোফাইল ছবি সফলভাবে আপলোড হয়েছে!");
+        } else {
+          toast.error(data.message || "প্রোফাইল ছবি আপলোড করতে সমস্যা হয়েছে।");
+          if (photoFileInputRef.current) photoFileInputRef.current.value = "";
+        }
+      } catch {
+        toast.error("ছবি আপলোডে নেটওয়ার্ক সমস্যা হয়েছে।");
+        if (photoFileInputRef.current) photoFileInputRef.current.value = "";
+      } finally {
+        setUploadingPhoto(false);
+      }
+    };
+    reader.onerror = () => {
+      setUploadingPhoto(false);
+      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveUploadedPhoto = () => {
+    setUploadedPhoto(null);
+    setFormData((prev) => ({
+      ...prev,
+      photoUrl: "",
+      photoPublicId: "",
+    }));
+    if (photoFileInputRef.current) photoFileInputRef.current.value = "";
+  };
+
+  // Certificate / Ijazah Handlers
+  const handleCertModeSwitch = (mode) => {
+    setFormData((prev) => ({ ...prev, certificatesType: mode }));
+  };
+
+  const handleCertFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
+
+    if (!isPdf && !isImage) {
+      toast.error("শুধুমাত্র .pdf, .jpg, .jpeg অথবা .png ফরম্যাটের সনদ আপলোড করা যাবে।");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("সনদপত্রের আকার সর্বোচ্চ ১০ মেগাবাইটের মধ্যে হতে হবে।");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingCert(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const fileData = typeof reader.result === "string" ? reader.result : "";
+        const res = await fetch("/api/teacher-applications/upload-certificate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileData,
+            fileName: file.name,
+            fileSize: file.size,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.url) {
+          const meta = {
+            url: data.url,
+            publicId: data.publicId || "",
+            fileName: data.fileName || file.name,
+            resourceType: data.resourceType || (isPdf ? "raw" : "image"),
+          };
+          setUploadedCert(meta);
+          setFormData((prev) => ({
+            ...prev,
+            certificatesType: "upload",
+            certificatesUrl: meta.url,
+            certificatesPublicId: meta.publicId,
+            certificatesFileName: meta.fileName,
+          }));
+          toast.success("সনদপত্র সফলভাবে আপলোড হয়েছে!");
+        } else {
+          toast.error(data.message || "সনদপত্র আপলোড করতে সমস্যা হয়েছে।");
+          if (certFileInputRef.current) certFileInputRef.current.value = "";
+        }
+      } catch {
+        toast.error("সনদ আপলোডে নেটওয়ার্ক সমস্যা হয়েছে।");
+        if (certFileInputRef.current) certFileInputRef.current.value = "";
+      } finally {
+        setUploadingCert(false);
+      }
+    };
+    reader.onerror = () => {
+      setUploadingCert(false);
+      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveUploadedCert = () => {
+    setUploadedCert(null);
+    setFormData((prev) => ({
+      ...prev,
+      certificatesUrl: "",
+      certificatesPublicId: "",
+      certificatesFileName: "",
+    }));
+    if (certFileInputRef.current) certFileInputRef.current.value = "";
+  };
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -201,6 +382,16 @@ export default function CareerPage() {
       return;
     }
 
+    if (uploadingPhoto) {
+      toast.info("প্রোফাইল ছবি আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      return;
+    }
+
+    if (uploadingCert) {
+      toast.info("সনদপত্র আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      return;
+    }
+
     const activeCvType = formData.cvType === "pdf" ? "pdf" : "drive";
     const resolvedCvUrl =
       activeCvType === "pdf" ? uploadedPdf?.url || "" : driveCvUrl.trim();
@@ -226,6 +417,16 @@ export default function CareerPage() {
       }
     }
 
+    // Resolve Photo
+    const activePhotoType = formData.photoType === "upload" ? "upload" : "url";
+    const resolvedPhotoUrl =
+      activePhotoType === "upload" ? uploadedPhoto?.url || "" : drivePhotoUrl.trim();
+
+    // Resolve Certificates
+    const activeCertType = formData.certificatesType === "upload" ? "upload" : "url";
+    const resolvedCertUrl =
+      activeCertType === "upload" ? uploadedCert?.url || "" : driveCertUrl.trim();
+
     if (!formData.policyAgreed) {
       toast.error("শিক্ষক নিয়োগ নীতিমালা ও আচরণবিধিতে সম্মত হওয়া আবশ্যক।");
       return;
@@ -233,11 +434,18 @@ export default function CareerPage() {
 
     const payload = {
       ...formData,
+      photoType: activePhotoType,
+      photoUrl: resolvedPhotoUrl,
+      photoPublicId: activePhotoType === "upload" ? uploadedPhoto?.publicId || "" : "",
       cvType: activeCvType,
       cvUrl: resolvedCvUrl,
       cvPublicId: activeCvType === "pdf" ? uploadedPdf?.publicId || "" : "",
       cvFileName: activeCvType === "pdf" ? uploadedPdf?.fileName || "" : "",
       cvFileSize: activeCvType === "pdf" ? uploadedPdf?.fileSize || null : null,
+      certificatesType: activeCertType,
+      certificatesUrl: resolvedCertUrl,
+      certificatesPublicId: activeCertType === "upload" ? uploadedCert?.publicId || "" : "",
+      certificatesFileName: activeCertType === "upload" ? uploadedCert?.fileName || "" : "",
     };
 
     setSubmitting(true);
@@ -786,31 +994,278 @@ export default function CareerPage() {
                       )}
                     </div>
 
-                    {/* Additional Optional Document URLs */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="form-group">
-                        <label className="form-label font-bornomala">অফিশিয়াল প্রোফাইল ছবি (URL / ড্রাইভ লিংক)</label>
-                        <input
-                          name="photoUrl"
-                          type="url"
-                          value={formData.photoUrl}
-                          onChange={handleChange}
-                          placeholder="https://..."
-                          className="form-input"
-                        />
+                    {/* Dual-Mode Profile Photo Upload / URL */}
+                    <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div>
+                          <label className="form-label font-bornomala mb-0 text-xs sm:text-sm">
+                            অফিশিয়াল প্রোফাইল ছবি (Teacher Photo)
+                          </label>
+                          <p className="text-[11px] text-slate-500 font-bornomala">
+                            পাসপোর্ট সাইজ ছবি সরাসরি আপলোড করুন অথবা ড্রাইভ লিংক দিন
+                          </p>
+                        </div>
+
+                        <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80 self-start sm:self-auto shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handlePhotoModeSwitch("upload")}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
+                              formData.photoType === "upload"
+                                ? "bg-[#0D47A1] text-white shadow-2xs"
+                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>ছবি আপলোড</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePhotoModeSwitch("url")}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
+                              formData.photoType === "url"
+                                ? "bg-[#0D47A1] text-white shadow-2xs"
+                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            <Link2 className="w-3.5 h-3.5" />
+                            <span>ছবি / ড্রাইভ লিংক</span>
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label font-bornomala">সনদপত্র ও ইজাযত লিংক</label>
-                        <input
-                          name="certificatesUrl"
-                          type="url"
-                          value={formData.certificatesUrl}
-                          onChange={handleChange}
-                          placeholder="সার্টিফিকেটের গুগল ড্রাইভ লিংক"
-                          className="form-input"
-                        />
+                      {formData.photoType === "upload" ? (
+                        <div>
+                          {uploadedPhoto ? (
+                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <img
+                                  src={uploadedPhoto.url}
+                                  alt="Uploaded Teacher Photo"
+                                  className="w-12 h-12 rounded-lg object-cover border border-emerald-300 shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-[#0D47A1] truncate">
+                                    {uploadedPhoto.fileName}
+                                  </p>
+                                  <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>ছবি সফলভাবে আপলোড হয়েছে</span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <a
+                                  href={uploadedPhoto.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn-outline py-1 px-2.5 text-[11px]"
+                                >
+                                  <span>প্রিভিউ</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={handleRemoveUploadedPhoto}
+                                  className="btn-danger py-1 px-2.5 text-[11px]"
+                                  title="ছবি পরিবর্তন করুন"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>পরিবর্তন</span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <label
+                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white/85 hover:bg-white p-5 text-center transition ${
+                                uploadingPhoto ? "opacity-75 cursor-wait" : "cursor-pointer"
+                              }`}
+                            >
+                              <input
+                                ref={photoFileInputRef}
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={uploadingPhoto}
+                                onChange={handlePhotoFileChange}
+                                className="hidden"
+                              />
+                              <div className="flex flex-col items-center gap-1.5">
+                                {uploadingPhoto ? (
+                                  <>
+                                    <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
+                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                      প্রোফাইল ছবি ক্লাউডিনারিতে আপলোড হচ্ছে...
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] text-[#2196F3] flex items-center justify-center">
+                                      <Upload className="w-5 h-5" />
+                                    </div>
+                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                      প্রোফাইল ছবি (.jpg, .png, .webp) নির্বাচন করতে এখানে ক্লিক করুন
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 font-bornomala">
+                                      সর্বোচ্চ ফাইল সাইজ ৫ MB • স্পষ্ট পাসপোর্ট সাইজ ছবি কাম্য
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </label>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="form-group mb-0">
+                          <input
+                            name="drivePhotoUrl"
+                            type="url"
+                            value={drivePhotoUrl}
+                            onChange={(e) => setDrivePhotoUrl(e.target.value)}
+                            placeholder="https://... (ছবি অথবা গুগল ড্রাইভ লিংক পেস্ট করুন)"
+                            className="form-input bg-white"
+                          />
+                          <p className="text-[11px] text-slate-500 mt-1 font-bornomala">
+                            ড্রাইভ লিংকের ক্ষেত্রে &ldquo;Anyone with the link can view&rdquo; নিশ্চিত করুন।
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Dual-Mode Certificates & Ijazah Upload / URL */}
+                    <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div>
+                          <label className="form-label font-bornomala mb-0 text-xs sm:text-sm">
+                            সনদপত্র ও ইজাযত (Certificates & Ijazah)
+                          </label>
+                          <p className="text-[11px] text-slate-500 font-bornomala">
+                            সার্টিফিকেট PDF বা ছবি আপলোড করুন অথবা ড্রাইভ লিংক পেস্ট করুন
+                          </p>
+                        </div>
+
+                        <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80 self-start sm:self-auto shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCertModeSwitch("upload")}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
+                              formData.certificatesType === "upload"
+                                ? "bg-[#0D47A1] text-white shadow-2xs"
+                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>সনদ আপলোড</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCertModeSwitch("url")}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
+                              formData.certificatesType === "url"
+                                ? "bg-[#0D47A1] text-white shadow-2xs"
+                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            <Link2 className="w-3.5 h-3.5" />
+                            <span>ড্রাইভ লিংক</span>
+                          </button>
+                        </div>
                       </div>
+
+                      {formData.certificatesType === "upload" ? (
+                        <div>
+                          {uploadedCert ? (
+                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                                  <Award className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-[#0D47A1] truncate">
+                                    {uploadedCert.fileName}
+                                  </p>
+                                  <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>সনদপত্র আপলোড সম্পন্ন</span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <a
+                                  href={uploadedCert.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn-outline py-1 px-2.5 text-[11px]"
+                                >
+                                  <span>প্রিভিউ</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={handleRemoveUploadedCert}
+                                  className="btn-danger py-1 px-2.5 text-[11px]"
+                                  title="সনদ পরিবর্তন করুন"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>পরিবর্তন</span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <label
+                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white/85 hover:bg-white p-5 text-center transition ${
+                                uploadingCert ? "opacity-75 cursor-wait" : "cursor-pointer"
+                              }`}
+                            >
+                              <input
+                                ref={certFileInputRef}
+                                type="file"
+                                accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
+                                disabled={uploadingCert}
+                                onChange={handleCertFileChange}
+                                className="hidden"
+                              />
+                              <div className="flex flex-col items-center gap-1.5">
+                                {uploadingCert ? (
+                                  <>
+                                    <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
+                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                      সনদপত্র আপলোড হচ্ছে...
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] text-[#2196F3] flex items-center justify-center">
+                                      <Award className="w-5 h-5" />
+                                    </div>
+                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                      সনদপত্র (.pdf, .jpg, .png) নির্বাচন করতে এখানে ক্লিক করুন
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 font-bornomala">
+                                      PDF অথবা ইমেজ ফরম্যাট • সর্বোচ্চ ফাইল সাইজ ১০ MB
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </label>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="form-group mb-0">
+                          <input
+                            name="driveCertUrl"
+                            type="url"
+                            value={driveCertUrl}
+                            onChange={(e) => setDriveCertUrl(e.target.value)}
+                            placeholder="https://drive.google.com/... (সনদ বা ইজাযতের গুগল ড্রাইভ লিংক)"
+                            className="form-input bg-white"
+                          />
+                          <p className="text-[11px] text-slate-500 mt-1 font-bornomala">
+                            Google Drive লিংকটি সর্বসাধারণের দেখার উপযোগী (Public view) রাখুন।
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
 

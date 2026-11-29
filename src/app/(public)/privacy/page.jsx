@@ -11,7 +11,7 @@ export default function PrivacyPage() {
           <span>ডেটা ও তথ্য সুরক্ষা নীতি</span>
         </div>
         <h1 className="page-title-main">
-          গোপনীয়তা নীতি (Privacy Policy)
+          গোপনীয়তা নীতি
         </h1>
         <p className="page-subtitle-muted">
           {siteConfig.identity.name.bn} বিশ্বব্যাপী শিক্ষার্থীদের তথ্যের সর্বোচ্চ নিরাপত্তা বজায় রাখতে প্রতিশ্রুতিবদ্ধ

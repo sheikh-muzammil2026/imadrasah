@@ -4,35 +4,6 @@ import { siteConfig } from "@/config/siteConfig";
 
 export const dynamic = "force-dynamic";
 
-// Default demo monthly report template
-function getDefaultReport(studentEmail, studentName, studentId) {
-  return {
-    _id: "demo-report-1",
-    studentId: studentId || "0401",
-    studentName: studentName || "আহমদ আবদুল্লাহ (Ahmad Abdullah)",
-    studentEmail: (studentEmail || "student@imadrasah.com").toLowerCase().trim(),
-    month: "মার্চ ২০২৬ (Sha'ban - Ramadan 1447)",
-    courseTitle: siteConfig.courses[0]?.titleBn || "কুরআন রিডিং ফাউন্ডেশন",
-    courseCode: "QRF-101",
-    totalClasses: 12,
-    attendedClasses: 11,
-    attendanceRate: "92%",
-    punctualityStatus: "সময়নিষ্ঠ (Always on Time)",
-    tajweedAccuracy: "৯৪% (মাখরাজ ও গুন্নাহ চমৎকার)",
-    hifzRevision: "সূরা আল-মুলক ও সূরা আল-ক্বলম নির্ভুল তিলাওয়াত",
-    homeworkScore: "১৯ / ২০ (A+)",
-    overallGrade: "মুমতায (Distinction / A+)",
-    teacherRemarks:
-      "মাশাল্লাহ! ছাত্র অত্যন্ত মনোযোগী ও আদববান। ক্লাসে মাখরাজ ও মাদ্দ-এর কায়েদাগুলো খুব দ্রুত আয়ত্ত করতে পেরেছে। অভিভাবককে অনুরোধ করা হচ্ছে প্রতিদিন মাগরিবের পর অন্তত ১৫ মিনিট বাসায় মাশক তদারকি করার জন্য।",
-    teacherName: siteConfig.identity.founder.name,
-    teacherRole: "প্রধান শিক্ষক ও হিফজ তত্ত্বাবধায়ক",
-    verifiedBy: "পরীক্ষা ও পাঠদান মনিটরিং সেল",
-    institutionName: siteConfig.identity.name.bn,
-    verificationSeal: true,
-    issuedAt: new Date().toISOString().split("T")[0],
-  };
-}
-
 // GET /api/monthly-reports?studentEmail=...&studentId=...
 export async function GET(request) {
   try {
@@ -47,17 +18,7 @@ export async function GET(request) {
     const collection = getMonthlyReportsCollection();
     const reports = await collection.find(query).sort({ issuedAt: -1 }).toArray();
 
-    // If no reports found in DB, return the default institutional verified report so the parent always has data
-    if (reports.length === 0) {
-      const fallbackReport = getDefaultReport(studentEmail, null, studentId);
-      return NextResponse.json({
-        success: true,
-        count: 1,
-        reports: [fallbackReport],
-        isFallback: true,
-      });
-    }
-
+    // Return true database reports without injecting fake fallback reports
     return NextResponse.json({
       success: true,
       count: reports.length,
@@ -65,14 +26,12 @@ export async function GET(request) {
     });
   } catch (error) {
     console.error("Error fetching monthly reports:", error);
-    // Return fallback report gracefully
-    const fallbackReport = getDefaultReport();
     return NextResponse.json({
-      success: true,
-      count: 1,
-      reports: [fallbackReport],
-      isFallback: true,
-    });
+      success: false,
+      count: 0,
+      reports: [],
+      message: "মাসিক রিপোর্ট লোড করা যায়নি",
+    }, { status: 500 });
   }
 }
 

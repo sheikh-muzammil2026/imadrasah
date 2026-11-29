@@ -121,7 +121,15 @@ export default function Navbar() {
                   href={getDashboardLink()}
                   className="btn-primary"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  {user?.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name || "User"}
+                      className="w-4 h-4 rounded-full object-cover border border-white/60 shrink-0"
+                    />
+                  ) : (
+                    <LayoutDashboard className="w-3.5 h-3.5" />
+                  )}
                   <span>ড্যাশবোর্ড</span>
                 </Link>
                 <button
@@ -156,9 +164,16 @@ export default function Navbar() {
             {user ? (
               <Link
                 href={getDashboardLink()}
-                className="bg-[#0D47A1] text-white text-xs font-bold px-3 py-1.5 rounded-md"
+                className="bg-[#0D47A1] text-white text-xs font-bold px-3 py-1.5 rounded-md flex items-center gap-1.5"
               >
-                ড্যাশবোর্ড
+                {user?.image && (
+                  <img
+                    src={user.image}
+                    alt={user.name || "User"}
+                    className="w-4 h-4 rounded-full object-cover border border-white/60 shrink-0"
+                  />
+                )}
+                <span>ড্যাশবোর্ড</span>
               </Link>
             ) : (
               <Link

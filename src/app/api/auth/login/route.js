@@ -40,6 +40,7 @@ export async function POST(request) {
           name: user.name,
           email: user.email,
           role: user.role || "student",
+          image: user.image || null,
           studentId: user.studentId || null,
           teacherId: user.teacherId || null,
         },

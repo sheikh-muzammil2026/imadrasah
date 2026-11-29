@@ -109,7 +109,7 @@ export default function StudentDashboard() {
   const studentId =
     currentUser?.studentId ||
     approvedEnrollments.find((e) => e.studentId)?.studentId ||
-    "0401";
+    null;
 
   // Filter student's submissions
   const mySubmissions = submissions.filter(
@@ -126,14 +126,13 @@ export default function StudentDashboard() {
       ? "মুমতায (A+)"
       : mySubmissions.length > 0
       ? "মূল্যায়ন চলছে"
-      : "শুরু হয়নি";
+      : "এখনও শুরু হয়নি";
 
   // Calculate overall progress percentage
-  const totalTasks = assignments.length || 1;
-  const progressPercent = Math.min(
-    100,
-    Math.round((mySubmissions.length / totalTasks) * 100)
-  );
+  const totalTasks = assignments.length;
+  const progressPercent = totalTasks > 0
+    ? Math.min(100, Math.round((mySubmissions.length / totalTasks) * 100))
+    : 0;
 
   // Handle Submission
   const handleSubmitAssignment = (e) => {
@@ -159,26 +158,7 @@ export default function StudentDashboard() {
   };
 
   // Primary active monthly report
-  const activeReport = monthlyReports[0] || {
-    studentId: studentId,
-    studentName: currentUser?.name || "আহমদ আবদুল্লাহ",
-    month: "মার্চ ২০২৬ (Sha'ban - Ramadan 1447)",
-    courseTitle: siteConfig.courses[0]?.titleBn || "কুরআন রিডিং ফাউন্ডেশন",
-    totalClasses: 12,
-    attendedClasses: 11,
-    attendanceRate: "92%",
-    punctualityStatus: "সময়নিষ্ঠ (Punctual)",
-    tajweedAccuracy: "৯৪% (মাখরাজ ও গুন্নাহ চমৎকার)",
-    hifzRevision: "সূরা আল-মুলক ও আল-ক্বলম নির্ভুল তিলাওয়াত",
-    homeworkScore: "১৯ / ২০ (A+)",
-    overallGrade: "মুমতায (A+)",
-    teacherRemarks:
-      "মাশাল্লাহ! শিক্ষার্থী অত্যন্ত মনোযোগী ও আদববান। ক্লাসে মাখরাজ ও মাদ্দ-এর কায়েদাগুলো খুব দ্রুত আয়ত্ত করতে পেরেছে। অভিভাবককে অনুরোধ করা হচ্ছে প্রতিদিন মাগরিবের পর অন্তত ১৫ মিনিট বাসায় মাশক তদারকি করার জন্য।",
-    teacherName: siteConfig.identity.founder.name,
-    verifiedBy: "পরীক্ষা ও পাঠদান মনিটরিং সেল",
-    institutionName: siteConfig.identity.name.bn,
-    verificationSeal: true,
-  };
+  const activeReport = monthlyReports.length > 0 ? monthlyReports[0] : null;
 
   return (
     <div className="space-y-8">
@@ -191,7 +171,7 @@ export default function StudentDashboard() {
             </span>
             <span className="text-xs font-black text-white bg-[#0D47A1] px-3.5 py-1 rounded-full shadow-xs flex items-center gap-1.5 font-bornomala">
               <IdCard className="w-3.5 h-3.5 text-[#90CAF9]" />
-              <span>শিক্ষার্থী আইডি: {studentId}</span>
+              <span>শিক্ষার্থী আইডি: {studentId || "বরাদ্দ প্রক্রিয়াধীন"}</span>
             </span>
           </div>
           <h1 className="page-title-main">
@@ -238,7 +218,7 @@ export default function StudentDashboard() {
           <div>
             <p className="text-xs font-semibold text-slate-500">অনুমোদিত কোর্স</p>
             <h3 className="text-2xl font-black text-[#0D47A1] mt-0.5">
-              {enrolledCoursesCount || 1} টি
+              {enrolledCoursesCount} টি
             </h3>
           </div>
         </div>
@@ -306,119 +286,137 @@ export default function StudentDashboard() {
             </p>
           </div>
 
-          <button
-            onClick={() => window.print()}
-            className="btn-outline flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-          >
-            <Printer className="w-4 h-4 text-[#0D47A1]" />
-            <span>রিপোর্ট প্রিন্ট / সংরক্ষণ</span>
-          </button>
+          {activeReport && (
+            <button
+              onClick={() => window.print()}
+              className="btn-outline flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-[#0D47A1]" />
+              <span>রিপোর্ট প্রিন্ট / সংরক্ষণ</span>
+            </button>
+          )}
         </div>
 
         {/* Report Card Body */}
-        <div className="card-ice p-6 space-y-6 border border-[#90CAF9]/80 rounded-2xl">
-          {/* Header Metadata */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#90CAF9]/40 gap-4">
-            <div>
-              <p className="text-[11px] font-bold text-slate-500 uppercase">প্রতিষ্ঠান:</p>
-              <h3 className="text-sm font-black text-[#0D47A1]">
-                {siteConfig.identity.name.bn}
-              </h3>
-              <p className="text-xs text-slate-600">
-                {siteConfig.identity.name.en} &bull; {siteConfig.presence.mode}
-              </p>
-            </div>
-
-            <div className="text-left md:text-right space-y-0.5 text-xs">
-              <p className="font-bold text-slate-800">
-                মূল্যায়ন মাস: <span className="text-[#0D47A1]">{activeReport.month}</span>
-              </p>
-              <p className="text-slate-600">
-                শিক্ষার্থীর নাম: <span className="font-bold">{activeReport.studentName}</span>
-              </p>
-              <p className="text-slate-600 font-mono">
-                আইডি: <span className="font-bold text-[#0D47A1]">{activeReport.studentId}</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Metrics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <p className="text-[11px] font-semibold text-slate-500">ক্লাসে উপস্থিতি হার</p>
-              <h4 className="text-xl font-black text-emerald-700 mt-1">
-                {activeReport.attendanceRate}
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5">
-                {activeReport.attendedClasses} / {activeReport.totalClasses} টি ক্লাস সম্পন্ন
-              </p>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <p className="text-[11px] font-semibold text-slate-500">তাজবীদ ও মাখরাজ মান</p>
-              <h4 className="text-base font-black text-[#0D47A1] mt-1">
-                {activeReport.tajweedAccuracy}
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5">উচ্চারণ ও হরফ স্পষ্টতা</p>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <p className="text-[11px] font-semibold text-slate-500">হোমওয়ার্ক ও টাস্ক</p>
-              <h4 className="text-xl font-black text-[#2196F3] mt-1">
-                {activeReport.homeworkScore}
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5">নিয়মিত অনুশীলন জমা</p>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <p className="text-[11px] font-semibold text-slate-500">সার্বিক গ্রেড (মাকাম)</p>
-              <h4 className="text-xl font-black text-amber-600 mt-1">
-                {activeReport.overallGrade}
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5">
-                {activeReport.punctualityStatus}
-              </p>
-            </div>
-          </div>
-
-          {/* Hifz / Lesson Revision Details */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              চলতি মাসের হিফজ ও পাঠ অগ্রগতি (Memorization & Revision):
-            </span>
-            <p className="text-xs font-semibold text-slate-800">
-              {activeReport.hifzRevision}
+        {!activeReport ? (
+          <div className="card-ice p-8 text-center space-y-3 border border-[#90CAF9]/80 rounded-2xl">
+            <ShieldCheck className="w-10 h-10 text-[#90CAF9] mx-auto" />
+            <h3 className="text-sm font-bold text-[#0D47A1]">
+              আপনার কোনো মাসিক ভেরিফাইড অভিভাবক রিপোর্ট এখনও প্রকাশিত হয়নি
+            </h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              প্রতি মাস শেষে শিক্ষকের মূল্যায়ন ও পরীক্ষা সেল কর্তৃক যাচাইকরণের পর এখানে আপনার অফিসিয়াল অভিভাবক রিপোর্ট সংরক্ষিত ও দৃশ্যমান হবে।
             </p>
           </div>
+        ) : (
+          <div className="card-ice p-6 space-y-6 border border-[#90CAF9]/80 rounded-2xl">
+            {/* Header Metadata */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#90CAF9]/40 gap-4">
+              <div>
+                <p className="text-[11px] font-bold text-slate-500 uppercase">প্রতিষ্ঠান:</p>
+                <h3 className="text-sm font-black text-[#0D47A1]">
+                  {siteConfig.identity.name.bn}
+                </h3>
+                <p className="text-xs text-slate-600">
+                  {siteConfig.identity.name.en} &bull; {siteConfig.presence.mode}
+                </p>
+              </div>
 
-          {/* Teacher's Remarks */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
-              <span>উস্তাদের পর্যবেক্ষণ ও অভিভাবকের প্রতি পরামর্শ:</span>
-            </span>
-            <p className="text-xs text-slate-700 leading-relaxed italic bg-slate-50/60 p-3 rounded-lg border border-slate-100">
-              &ldquo;{activeReport.teacherRemarks}&rdquo;
-            </p>
-          </div>
-
-          {/* Verification & Seal Footer */}
-          <div className="pt-4 border-t border-[#90CAF9]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-600 gap-4">
-            <div className="space-y-0.5">
-              <p className="font-bold text-[#0D47A1]">
-                মূল্যায়নকারী: {activeReport.teacherName}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                যাচাইকারী কর্তৃপক্ষ: {activeReport.verifiedBy}
-              </p>
+              <div className="text-left md:text-right space-y-0.5 text-xs">
+                <p className="font-bold text-slate-800">
+                  মূল্যায়ন মাস: <span className="text-[#0D47A1]">{activeReport.month}</span>
+                </p>
+                <p className="text-slate-600">
+                  শিক্ষার্থীর নাম: <span className="font-bold">{activeReport.studentName}</span>
+                </p>
+                <p className="text-slate-600 font-mono">
+                  আইডি: <span className="font-bold text-[#0D47A1]">{activeReport.studentId || studentId || "—"}</span>
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200 text-emerald-800 font-bold text-xs">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>ডিজিটালি ভেরিফাইড প্রাতিষ্ঠানিক সনদ</span>
+            {/* Metrics Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                <p className="text-[11px] font-semibold text-slate-500">ক্লাসে উপস্থিতি হার</p>
+                <h4 className="text-xl font-black text-emerald-700 mt-1">
+                  {activeReport.attendanceRate || "১০০%"}
+                </h4>
+                <p className="text-[10px] text-slate-500 mt-0.5">
+                  {activeReport.attendedClasses || 0} / {activeReport.totalClasses || 0} টি ক্লাস সম্পন্ন
+                </p>
+              </div>
+
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                <p className="text-[11px] font-semibold text-slate-500">তাজবীদ ও মাখরাজ মান</p>
+                <h4 className="text-base font-black text-[#0D47A1] mt-1">
+                  {activeReport.tajweedAccuracy || "সন্তোষজনক"}
+                </h4>
+                <p className="text-[10px] text-slate-500 mt-0.5">উচ্চারণ ও হরফ স্পষ্টতা</p>
+              </div>
+
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                <p className="text-[11px] font-semibold text-slate-500">হোমওয়ার্ক ও টাস্ক</p>
+                <h4 className="text-xl font-black text-[#2196F3] mt-1">
+                  {activeReport.homeworkScore || "—"}
+                </h4>
+                <p className="text-[10px] text-slate-500 mt-0.5">নিয়মিত অনুশীলন জমা</p>
+              </div>
+
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                <p className="text-[11px] font-semibold text-slate-500">সার্বিক গ্রেড (মাকাম)</p>
+                <h4 className="text-xl font-black text-amber-600 mt-1">
+                  {activeReport.overallGrade || "মুমতায"}
+                </h4>
+                <p className="text-[10px] text-slate-500 mt-0.5">
+                  {activeReport.punctualityStatus || "সময়নিষ্ঠ"}
+                </p>
+              </div>
+            </div>
+
+            {/* Hifz / Lesson Revision Details */}
+            {activeReport.hifzRevision && (
+              <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  চলতি মাসের হিফজ ও পাঠ অগ্রগতি (Memorization & Revision):
+                </span>
+                <p className="text-xs font-semibold text-slate-800">
+                  {activeReport.hifzRevision}
+                </p>
+              </div>
+            )}
+
+            {/* Teacher's Remarks */}
+            {activeReport.teacherRemarks && (
+              <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
+                  <span>উস্তাদের পর্যবেক্ষণ ও অভিভাবকের প্রতি পরামর্শ:</span>
+                </span>
+                <p className="text-xs text-slate-700 leading-relaxed italic bg-slate-50/60 p-3 rounded-lg border border-slate-100">
+                  &ldquo;{activeReport.teacherRemarks}&rdquo;
+                </p>
+              </div>
+            )}
+
+            {/* Verification & Seal Footer */}
+            <div className="pt-4 border-t border-[#90CAF9]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-600 gap-4">
+              <div className="space-y-0.5">
+                <p className="font-bold text-[#0D47A1]">
+                  মূল্যায়নকারী: {activeReport.teacherName || siteConfig.identity.founder.name}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  যাচাইকারী কর্তৃপক্ষ: {activeReport.verifiedBy || "পরীক্ষা ও পাঠদান সেল"}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200 text-emerald-800 font-bold text-xs">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>ডিজিটালি ভেরিফাইড প্রাতিষ্ঠানিক সনদ</span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* SECTION: Rejected Enrollment Requests (Feedback from Admin) */}

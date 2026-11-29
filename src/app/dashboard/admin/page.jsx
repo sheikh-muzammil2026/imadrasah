@@ -43,17 +43,32 @@ export default function AdminDashboard() {
     }))
   );
 
+  // System stats state
+  const [stats, setStats] = useState({
+    registeredStudents: 0,
+    runningCourses: 0,
+    experiencedTeachers: 0,
+    certifiedStudents: 0,
+  });
+
   // Users state with account status and roles
-  const [users, setUsers] = useState([
-    { id: "1", name: siteConfig.identity.leadership.chairman.name, email: siteConfig.contact.email, role: "admin", status: "active", teacherId: "0201" },
-    { id: "2", name: "মাওলানা ক্বারী লোকমান আল মাহমুদ", email: "teacher@qurankanan.com", role: "teacher", status: "active", teacherId: "0202" },
-    { id: "3", name: "মুহাম্মদ আব্দুল্লাহ", email: "student@qurankanan.com", role: "student", status: "active", studentId: "0401" },
-  ]);
+  const [users, setUsers] = useState([]);
 
   const loadUsersAndStats = async () => {
     initStore();
     const curr = getCurrentUser();
     setCurrentUser(curr);
+
+    // Fetch live stats from API
+    try {
+      const resStats = await fetch("/api/users/stats");
+      const dataStats = await resStats.json().catch(() => ({}));
+      if (dataStats.success && dataStats.stats) {
+        setStats(dataStats.stats);
+      }
+    } catch {
+      // Ignore stats fetch error
+    }
 
     // Fetch live users
     try {
@@ -66,7 +81,7 @@ export default function AdminDashboard() {
         },
       });
       const data = await res.json().catch(() => []);
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         setUsers(
           data.map((u) => ({
             ...u,
@@ -74,11 +89,12 @@ export default function AdminDashboard() {
           }))
         );
       } else {
-        const storedUsers = getStoredData("qk_users", users);
+        const storedUsers = getStoredData("qk_users", []);
         setUsers(storedUsers.map((u) => ({ ...u, status: u.status || "active" })));
       }
     } catch {
-      // Fallback to store
+      const storedUsers = getStoredData("qk_users", []);
+      setUsers(storedUsers.map((u) => ({ ...u, status: u.status || "active" })));
     } finally {
       setLoadingUsers(false);
     }
@@ -101,6 +117,56 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadUsersAndStats();
   }, []);
+
+  // Synchronize active tab with URL hash / search params (#users, #courses, ?tab=users)
+  useEffect(() => {
+    const handleUrlSync = () => {
+      if (typeof window === "undefined") return;
+      const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = (params.get("tab") || "").toLowerCase();
+
+      const activeTarget = tabParam || hash;
+
+      if (activeTarget === "users") {
+        setActiveTab("users");
+        setTimeout(() => {
+          const el = document.getElementById("users");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 100);
+      } else if (activeTarget === "courses" || activeTarget === "overview") {
+        setActiveTab("overview");
+        setTimeout(() => {
+          const el = document.getElementById("courses");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 100);
+      }
+    };
+
+    handleUrlSync();
+    window.addEventListener("hashchange", handleUrlSync);
+    window.addEventListener("popstate", handleUrlSync);
+
+    return () => {
+      window.removeEventListener("hashchange", handleUrlSync);
+      window.removeEventListener("popstate", handleUrlSync);
+    };
+  }, []);
+
+  const handleTabClick = (tabId) => {
+    setActiveTab(tabId);
+    if (typeof window !== "undefined") {
+      const targetHash = tabId === "overview" ? "#courses" : `#${tabId}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, "", `${window.location.pathname}${targetHash}`);
+        window.dispatchEvent(new Event("hashchange"));
+      }
+    }
+  };
 
   const handleToggleStatus = async (userId, currentStatus) => {
     const newStatus = currentStatus === "suspended" ? "active" : "suspended";
@@ -266,22 +332,22 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="card-white-sm relative overflow-hidden">
           <p className="text-xs font-semibold text-slate-600">নিবন্ধিত শিক্ষার্থী</p>
-          <h3 className="text-2xl font-black text-[#0D47A1] mt-1">১২,৪০০+</h3>
+          <h3 className="text-2xl font-black text-[#0D47A1] mt-1">{stats.registeredStudents} জন</h3>
         </div>
 
         <div className="card-white-sm relative overflow-hidden">
           <p className="text-xs font-semibold text-slate-600">চলমান মূল কোর্স</p>
-          <h3 className="text-2xl font-black text-[#2196F3] mt-1">{courses.length} টি</h3>
+          <h3 className="text-2xl font-black text-[#2196F3] mt-1">{stats.runningCourses || courses.length} টি</h3>
         </div>
 
         <div className="card-white-sm relative overflow-hidden">
           <p className="text-xs font-semibold text-slate-600">অনুমোদিত শিক্ষক</p>
-          <h3 className="text-2xl font-black text-[#2196F3] mt-1">২৬ জন</h3>
+          <h3 className="text-2xl font-black text-[#2196F3] mt-1">{stats.experiencedTeachers} জন</h3>
         </div>
 
         <div className="card-white-sm relative overflow-hidden">
           <p className="text-xs font-semibold text-slate-600">সার্টিফিকেট প্রদান</p>
-          <h3 className="text-2xl font-black text-[#0D47A1] mt-1">৯১০+</h3>
+          <h3 className="text-2xl font-black text-[#0D47A1] mt-1">{stats.certifiedStudents} টি</h3>
         </div>
       </div>
 
@@ -295,7 +361,7 @@ export default function AdminDashboard() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabClick(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === tab.id
                   ? "bg-[#0D47A1] text-white shadow-xs"
@@ -311,7 +377,7 @@ export default function AdminDashboard() {
 
       {/* Tab 1: Courses Management */}
       {activeTab === "overview" && (
-        <div className="space-y-4">
+        <div id="courses" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#0D47A1]">চলমান কোর্স ও বিভাগসমূহ</h2>
             <button
@@ -404,7 +470,7 @@ export default function AdminDashboard() {
 
       {/* Tab 2: Users List */}
       {activeTab === "users" && (
-        <div className="card-white space-y-4 p-5!">
+        <div id="users" className="card-white space-y-4 p-5!">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-[#0D47A1]">সিস্টেম ব্যবহারকারী, শিক্ষক ও শিক্ষার্থী তালিকা</h2>
@@ -433,66 +499,74 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#90CAF9]/30">
-                {users.map((u) => {
-                  const userId = u._id || u.id;
-                  const isSuspended = u.status === "suspended";
-                  const roleMeta = siteConfig.roleLabels?.[u.role] || {
-                    bn: u.role,
-                    badgeClass: "badge-success",
-                  };
+                {users.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center py-8 text-xs text-slate-500 font-medium">
+                      {loadingUsers ? "ব্যবহারকারী তালিকা লোড হচ্ছে..." : "কোনো ব্যবহারকারী পাওয়া যায়নি।"}
+                    </td>
+                  </tr>
+                ) : (
+                  users.map((u) => {
+                    const userId = u._id || u.id;
+                    const isSuspended = u.status === "suspended";
+                    const roleMeta = siteConfig.roleLabels?.[u.role] || {
+                      bn: u.role,
+                      badgeClass: "badge-success",
+                    };
 
-                  return (
-                    <tr key={userId} className="hover:bg-[#E3F2FD]/20">
-                      <td className="table-td font-semibold text-[#0D47A1]">{u.name}</td>
-                      <td className="table-td text-slate-600">{u.email}</td>
-                      <td className="table-td">
-                        <span className={roleMeta.badgeClass}>
-                          {roleMeta.bn}
-                        </span>
-                      </td>
-                      <td className="table-td font-mono font-bold text-slate-700">
-                        {u.teacherId || u.studentId || "—"}
-                      </td>
-                      <td className="table-td text-center">
-                        <span className={isSuspended ? "badge-suspended" : "badge-active"}>
-                          {isSuspended ? "স্থগিত (Suspended)" : "সক্রিয় (Active)"}
-                        </span>
-                      </td>
-                      <td className="table-td text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {/* Role selector dropdown */}
-                          {u.role !== "super_admin" && (
-                            <select
-                              value={u.role || "student"}
-                              onChange={(e) => handleRoleChange(userId, e.target.value)}
-                              className="form-select text-[11px] py-1 px-1.5 h-auto rounded border border-slate-300"
-                              title="ব্যবহারকারীর রোল পরিবর্তন করুন"
-                            >
-                              <option value="student">শিক্ষার্থী</option>
-                              <option value="teacher">শিক্ষক</option>
-                              <option value="admin">অ্যাডমিন</option>
-                            </select>
-                          )}
+                    return (
+                      <tr key={userId} className="hover:bg-[#E3F2FD]/20">
+                        <td className="table-td font-semibold text-[#0D47A1]">{u.name}</td>
+                        <td className="table-td text-slate-600">{u.email}</td>
+                        <td className="table-td">
+                          <span className={roleMeta.badgeClass}>
+                            {roleMeta.bn}
+                          </span>
+                        </td>
+                        <td className="table-td font-mono font-bold text-slate-700">
+                          {u.teacherId || u.studentId || "—"}
+                        </td>
+                        <td className="table-td text-center">
+                          <span className={isSuspended ? "badge-suspended" : "badge-active"}>
+                            {isSuspended ? "স্থগিত (Suspended)" : "সক্রিয় (Active)"}
+                          </span>
+                        </td>
+                        <td className="table-td text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            {/* Role selector dropdown */}
+                            {u.role !== "super_admin" && (
+                              <select
+                                value={u.role || "student"}
+                                onChange={(e) => handleRoleChange(userId, e.target.value)}
+                                className="form-select text-[11px] py-1 px-1.5 h-auto rounded border border-slate-300"
+                                title="ব্যবহারকারীর রোল পরিবর্তন করুন"
+                              >
+                                <option value="student">শিক্ষার্থী</option>
+                                <option value="teacher">শিক্ষক</option>
+                                <option value="admin">অ্যাডমিন</option>
+                              </select>
+                            )}
 
-                          {/* Account status toggle button */}
-                          {u.role !== "super_admin" && (
-                            <button
-                              onClick={() => handleToggleStatus(userId, u.status)}
-                              className={`py-1 px-2.5 rounded text-[11px] font-bold transition cursor-pointer ${
-                                isSuspended
-                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                  : "bg-rose-600 hover:bg-rose-700 text-white"
-                              }`}
-                              title={isSuspended ? "অ্যাকাউন্ট পুনরায় সক্রিয় করুন" : "অ্যাকাউন্ট স্থগিত করুন"}
-                            >
-                              {isSuspended ? "সক্রিয় করুন" : "স্থগিত করুন"}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                            {/* Account status toggle button */}
+                            {u.role !== "super_admin" && (
+                              <button
+                                onClick={() => handleToggleStatus(userId, u.status)}
+                                className={`py-1 px-2.5 rounded text-[11px] font-bold transition cursor-pointer ${
+                                  isSuspended
+                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    : "bg-rose-600 hover:bg-rose-700 text-white"
+                                }`}
+                                title={isSuspended ? "অ্যাকাউন্ট পুনরায় সক্রিয় করুন" : "অ্যাকাউন্ট স্থগিত করুন"}
+                              >
+                                {isSuspended ? "সক্রিয় করুন" : "স্থগিত করুন"}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>

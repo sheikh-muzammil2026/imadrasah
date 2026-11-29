@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { BookOpen, User, Mail, Lock, GraduationCap, CheckCircle } from "lucide-react";
+import { BookOpen, User, Mail, Lock, GraduationCap, CheckCircle, Camera, X, Loader2 } from "lucide-react";
 import { registerUser, initStore } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
 
@@ -19,6 +19,9 @@ export default function RegisterComponent() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState("");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -26,6 +29,59 @@ export default function RegisterComponent() {
 
   const handleRoleSelect = (role) => {
     setFormData({ ...formData, role });
+  };
+
+  const handleAvatarFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("শুধুমাত্র JPG, PNG বা WebP ফরম্যাটের ছবি আপলোড করতে পারবেন।");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("ছবির আকার সর্বোচ্চ ৫ মেগাবাইট হতে পারবে।");
+      return;
+    }
+
+    // Generate local preview immediately
+    const previewUrl = URL.createObjectURL(file);
+    setAvatarPreview(previewUrl);
+    setUploadingAvatar(true);
+
+    try {
+      const uploadData = new FormData();
+      uploadData.append("file", file);
+
+      const res = await fetch("/api/users/upload-avatar", {
+        method: "POST",
+        body: uploadData,
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "ছবি আপলোড ব্যর্থ হয়েছে");
+      }
+
+      setAvatarUrl(data.url);
+      toast.success("প্রোফাইল ছবি সফলভাবে আপলোড হয়েছে!");
+    } catch (err) {
+      console.error("Avatar upload error:", err);
+      toast.error(err.message || "ছবি আপলোড করতে সমস্যা হয়েছে।");
+      setAvatarPreview(null);
+      setAvatarUrl("");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarPreview(null);
+    setAvatarUrl("");
+    const fileInput = document.getElementById("avatar-upload");
+    if (fileInput) fileInput.value = "";
   };
 
   const handleSubmit = async (e) => {
@@ -46,6 +102,11 @@ export default function RegisterComponent() {
       return;
     }
 
+    if (uploadingAvatar) {
+      toast.warning("অনুগ্রহ করে প্রোফাইল ছবি আপলোড সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন।");
+      return;
+    }
+
     setLoading(true);
     initStore();
 
@@ -54,6 +115,7 @@ export default function RegisterComponent() {
       email: formData.email.trim(),
       password: formData.password,
       role: formData.role,
+      image: avatarUrl || null,
     });
 
     setLoading(false);
@@ -114,6 +176,75 @@ export default function RegisterComponent() {
 
         {/* Registration Form */}
         <form className="space-y-4" onSubmit={handleSubmit}>
+          {/* Profile Photo Upload (Optional) */}
+          <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-[#90CAF9] bg-[#F8FAFC]">
+            <div className="relative shrink-0">
+              {avatarPreview ? (
+                <div className="relative">
+                  <img
+                    src={avatarPreview}
+                    alt="Profile Preview"
+                    className="w-16 h-16 rounded-full object-cover border-2 border-[#2196F3] shadow-xs"
+                  />
+                  {uploadingAvatar ? (
+                    <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleRemoveAvatar}
+                      className="absolute -top-1 -right-1 bg-red-600 hover:bg-red-700 text-white rounded-full p-1 shadow-sm transition cursor-pointer"
+                      title="ছবি মুছুন"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <label
+                  htmlFor="avatar-upload"
+                  className="w-16 h-16 rounded-full bg-[#E3F2FD] border-2 border-dashed border-[#90CAF9] flex flex-col items-center justify-center text-[#2196F3] hover:bg-[#90CAF9]/20 hover:border-[#2196F3] transition cursor-pointer"
+                  title="ছবি আপলোড করতে ক্লিক করুন"
+                >
+                  <Camera className="w-5 h-5 text-[#2196F3]" />
+                </label>
+              )}
+              <input
+                id="avatar-upload"
+                type="file"
+                accept="image/png, image/jpeg, image/jpg, image/webp"
+                onChange={handleAvatarFileSelect}
+                className="hidden"
+                disabled={uploadingAvatar}
+              />
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#0D47A1]">
+                  প্রোফাইল ছবি
+                </span>
+                <span className="text-[10px] text-slate-500 font-medium">ঐচ্ছিক</span>
+              </div>
+              <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                {uploadingAvatar
+                  ? "ছবি ক্লাউডে আপলোড হচ্ছে..."
+                  : avatarUrl
+                  ? "✓ ছবি সফলভাবে আপলোড সম্পন্ন হয়েছে"
+                  : "পাসপোর্ট/পরিষ্কার ছবি (JPG, PNG, WebP সর্বোচ্চ ৫MB)"}
+              </p>
+              {!avatarPreview && (
+                <label
+                  htmlFor="avatar-upload"
+                  className="inline-block mt-1 text-[11px] font-bold text-[#2196F3] hover:underline cursor-pointer"
+                >
+                  ছবি নির্বাচন করুন
+                </label>
+              )}
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-[#0D47A1] mb-1">
               আপনার পুরো নাম *

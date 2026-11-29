@@ -40,6 +40,7 @@ export async function uploadToCloudinary({
   publicId,
   fileName,
   fileSize,
+  accessMode,
   authHeaders = {},
 }) {
   const { cloudName, apiKey, apiSecret, isConfigured } = getCloudinaryConfig();
@@ -48,6 +49,7 @@ export async function uploadToCloudinary({
     const timestamp = Math.floor(Date.now() / 1000);
     const signParams = { folder, timestamp };
     if (publicId) signParams.public_id = publicId;
+    if (accessMode) signParams.access_mode = accessMode;
 
     const signature = signCloudinaryParams(signParams, apiSecret);
 
@@ -58,6 +60,7 @@ export async function uploadToCloudinary({
     formData.append("folder", folder);
     formData.append("signature", signature);
     if (publicId) formData.append("public_id", publicId);
+    if (accessMode) formData.append("access_mode", accessMode);
 
     const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(
       cloudName

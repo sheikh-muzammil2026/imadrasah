@@ -97,6 +97,20 @@ export function proxy(request) {
     }
   }
 
+  // Profile Zone (Universal Access for all authenticated roles)
+  if (pathname.startsWith("/dashboard/profile")) {
+    const allowedRoles = siteConfig.routePermissions["/dashboard/profile"] || [
+      "student",
+      "teacher",
+      "accountant",
+      "admin",
+      "super_admin",
+    ];
+    if (!allowedRoles.includes(userRole)) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+  }
+
   // 5. Authorized: Pass request downstream with verified headers
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-user-role", userRole);

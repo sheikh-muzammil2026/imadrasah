@@ -174,65 +174,7 @@ export default function PoliciesPage() {
         </div>
       </section>
 
-      {/* ===================================================================
-          POLICY 3: Teacher Recruitment Policy (শিক্ষক নিয়োগনীতি)
-          =================================================================== */}
-      <section id="recruitment" className="policy-card space-y-6 scroll-mt-24">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#90CAF9]/40 pb-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="policy-badge font-bornomala text-xs">
-                <Briefcase className="w-3.5 h-3.5 text-[#2196F3]" />
-                <span>{teacherRecruitmentPolicy.titleBn}</span>
-              </span>
-              <span className="text-xs font-bold text-[#0D47A1] font-bornomala bg-[#E3F2FD] px-2.5 py-0.5 rounded border border-[#90CAF9]/60">
-                {teacherRecruitmentPolicy.badge}
-              </span>
-            </div>
-            <h2 className="text-2xl font-extrabold text-[#0D47A1] font-bornomala tracking-tight">
-              {teacherRecruitmentPolicy.titleBn}
-            </h2>
-          </div>
-          <span className="text-xs font-bold text-[#2196F3] bg-[#E3F2FD] px-3 py-1 rounded-full self-start sm:self-auto font-ubuntu-sans">
-            ১০টি শিক্ষক মানদণ্ড
-          </span>
-        </div>
 
-        <div className="policy-quote font-bornomala flex items-start gap-3">
-          <Quote className="w-5 h-5 text-[#2196F3] shrink-0 mt-0.5" />
-          <p className="text-xs sm:text-sm font-medium text-[#0D47A1] leading-relaxed">
-            {teacherRecruitmentPolicy.leadStatement}
-          </p>
-        </div>
-
-        <p className="text-xs sm:text-sm font-bold text-[#0D47A1] font-bornomala">
-          {teacherRecruitmentPolicy.leadIn}
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-          {teacherRecruitmentPolicy.points.map((pt) => (
-            <div key={pt.id} className="policy-item font-bornomala">
-              <span className="policy-num-badge font-bornomala">
-                {pt.numBn}
-              </span>
-              <span className="text-xs sm:text-sm text-slate-700 font-bornomala leading-relaxed flex-1">
-                {pt.text}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 font-bornomala border-t border-[#90CAF9]/30">
-          <span>আন্তর্জাতিক অনলাইন শিক্ষক হিসেবে যুক্ত হতে আবেদন করুন।</span>
-          <Link
-            href="/career"
-            className="text-[#2196F3] hover:text-[#0D47A1] font-bold flex items-center gap-1 hover:underline"
-          >
-            <span>শিক্ষক নিয়োগ ফরমে যান</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      </section>
 
       {/* Auxiliary Policy Links */}
       <div className="card-white flex flex-col sm:flex-row items-center justify-between gap-4 p-6 bg-gradient-to-r from-[#E3F2FD]/60 via-white to-[#E3F2FD]/60 border border-[#90CAF9]/60">
@@ -246,10 +188,10 @@ export default function PoliciesPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0 font-bornomala">
           <Link href="/terms" className="btn-outline text-xs py-2 px-3.5">
-            ব্যবহারের শর্তাবলি (Terms)
+            ব্যবহারের শর্তাবলি
           </Link>
           <Link href="/privacy" className="btn-outline text-xs py-2 px-3.5">
-            গোপনীয়তা নীতি (Privacy)
+            গোপনীয়তা নীতি
           </Link>
         </div>
       </div>

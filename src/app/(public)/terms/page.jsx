@@ -12,7 +12,7 @@ export default function TermsPage() {
           <span>ব্যবহারের শর্তাবলি ও নিয়মাবলি</span>
         </div>
         <h1 className="page-title-main">
-          শর্তাবলি ও রিফান্ড নীতি (Terms of Service)
+          শর্তাবলি ও রিফান্ড নীতি
         </h1>
         <p className="page-subtitle-muted">
           সর্বশেষ হালনাগাদ: ২০২৬

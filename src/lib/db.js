@@ -51,6 +51,18 @@ export function getGalleryCollection() {
   return db.collection("gallery");
 }
 
+export function getCoursesCollection() {
+  return db.collection("courses");
+}
+
+export function getEbooksCollection() {
+  return db.collection("ebooks");
+}
+
+export function getEmailVerificationsCollection() {
+  return db.collection("email_verifications");
+}
+
 /**
  * Generate sequential unique Teacher ID starting from "0203"
  */

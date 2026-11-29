@@ -61,76 +61,17 @@ const INITIAL_COURSES = siteConfig.courses.map((c, idx) => ({
   createdAt: "2026-01-10",
 }));
 
-// Initial default assignments
-const INITIAL_ASSIGNMENTS = [
-  {
-    id: "assign-1",
-    courseId: siteConfig.courses[0]?.slug || "quran-foundations",
-    courseTitle: siteConfig.courses[0]?.titleBn || "Quran Reading Foundations",
-    title: "আরবি হরফের মাখরাজ উচ্চারণ রেকর্ড ও সাবমিট",
-    dueDate: "2026-12-05",
-    totalMarks: 20,
-    instructions: "হলক ও জিহ্বার মাখরাজসমূহ স্পষ্ট অডিও রেকর্ড করে গুগল ড্রাইভ লিংক জমা দিন।",
-    createdAt: "2026-11-20",
-  },
-  {
-    id: "assign-2",
-    courseId: siteConfig.courses[1]?.slug || "recitation-tajweed",
-    courseTitle: siteConfig.courses[1]?.titleBn || "Quran Recitation & Tajweed",
-    title: "সূরা নাবার প্রথম ১০ আয়াতের তাজবীদ মাশক",
-    dueDate: "2026-12-10",
-    totalMarks: 20,
-    instructions: "মাদ ও গুন্নাহর নিয়ম ঠিক রেখে তিলাওয়াতের অডিও জমা দিন।",
-    createdAt: "2026-11-22",
-  },
-];
+// Initial default assignments (empty, dynamic from teacher)
+const INITIAL_ASSIGNMENTS = [];
 
-// Initial student enrollments
-const INITIAL_ENROLLMENTS = [
-  {
-    id: "enroll-1",
-    studentId: "student-1",
-    studentName: DEMO_STUDENT.name,
-    studentEmail: DEMO_STUDENT.email,
-    courseId: siteConfig.courses[0]?.slug || "quran-foundations",
-    courseTitle: siteConfig.courses[0]?.titleBn || "Quran Reading Foundations",
-    teacherName: DEMO_TEACHER.name,
-    enrolledAt: "2026-02-15",
-    progress: 75,
-  },
-];
+// Initial student enrollments (empty, dynamic from approvals)
+const INITIAL_ENROLLMENTS = [];
 
-// Initial assignment submissions
-const INITIAL_SUBMISSIONS = [
-  {
-    id: "sub-1",
-    assignmentId: "assign-1",
-    assignmentTitle: "আরবি হরফের মাখরাজ উচ্চারণ রেকর্ড ও সাবমিট",
-    studentId: "student-1",
-    studentName: DEMO_STUDENT.name,
-    studentEmail: DEMO_STUDENT.email,
-    courseId: siteConfig.courses[0]?.slug || "quran-foundations",
-    submittedAt: "2026-11-23",
-    status: "graded",
-    grade: "১৯/২০",
-    note: "মাশাল্লাহ, হরফের সিফাত ও মাখরাজ সঠিক হয়েছে। নিয়মিত মাশক জারি রাখুন।",
-  },
-];
+// Initial assignment submissions (empty, dynamic from students)
+const INITIAL_SUBMISSIONS = [];
 
-// Initial demo attendance records
-const INITIAL_ATTENDANCE = [
-  {
-    id: "att-1",
-    courseSlug: siteConfig.courses[0]?.slug || "quran-foundations",
-    courseTitle: siteConfig.courses[0]?.titleBn,
-    date: new Date().toISOString().split("T")[0],
-    teacherId: "teacher-1",
-    lessonTopic: "হরকত ও তানভীনের মাশক",
-    records: [
-      { studentId: "0401", studentName: DEMO_STUDENT.name, studentEmail: DEMO_STUDENT.email, status: "present" },
-    ],
-  },
-];
+// Initial demo attendance records (empty, dynamic from teacher)
+const INITIAL_ATTENDANCE = [];
 
 // Safe LocalStorage Helpers
 export function getStoredData(key, fallback) {
@@ -158,22 +99,22 @@ export function initStore() {
   if (typeof window === "undefined") return;
 
   if (!localStorage.getItem("qk_users")) {
-    setStoredData("qk_users", [DEMO_SUPER_ADMIN, DEMO_ADMIN, DEMO_TEACHER, DEMO_STUDENT]);
+    setStoredData("qk_users", []);
   }
   if (!localStorage.getItem("qk_courses")) {
     setStoredData("qk_courses", INITIAL_COURSES);
   }
   if (!localStorage.getItem("qk_assignments")) {
-    setStoredData("qk_assignments", INITIAL_ASSIGNMENTS);
+    setStoredData("qk_assignments", []);
   }
   if (!localStorage.getItem("qk_enrollments")) {
-    setStoredData("qk_enrollments", INITIAL_ENROLLMENTS);
+    setStoredData("qk_enrollments", []);
   }
   if (!localStorage.getItem("qk_submissions")) {
-    setStoredData("qk_submissions", INITIAL_SUBMISSIONS);
+    setStoredData("qk_submissions", []);
   }
   if (!localStorage.getItem("qk_attendance")) {
-    setStoredData("qk_attendance", INITIAL_ATTENDANCE);
+    setStoredData("qk_attendance", []);
   }
 }
 
@@ -193,6 +134,7 @@ export function setCurrentUser(user) {
           role: user.role || "student",
           email: user.email,
           name: user.name,
+          image: user.image || null,
         })
       );
       document.cookie = `qk_role=${roleStr}; path=/; max-age=604800; SameSite=Lax`;
@@ -204,23 +146,24 @@ export function setCurrentUser(user) {
   }
 }
 
-export async function registerUser({ name, email, password, role }) {
+export async function registerUser({ name, email, password, role, image }) {
   try {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role }),
+      body: JSON.stringify({ name, email, password, role, image }),
     });
 
     const data = await res.json().catch(() => ({}));
 
     if (res.ok && data.success) {
-      const users = getStoredData("qk_users", [DEMO_SUPER_ADMIN, DEMO_ADMIN, DEMO_TEACHER, DEMO_STUDENT]);
+      const users = getStoredData("qk_users", []);
       users.push({
         id: data.user?.id || `user-${Date.now()}`,
         name: name.trim(),
         email: email.toLowerCase().trim(),
         role: role || "student",
+        image: data.user?.image || image || null,
       });
       setStoredData("qk_users", users);
       return { success: true, user: data.user, message: data.message };
@@ -391,29 +334,7 @@ export function saveAttendanceRecord(record) {
 
 // Monthly Verified Reports (Local fallback)
 export function getMonthlyReports(studentEmail) {
-  const list = getStoredData("qk_monthly_reports", [
-    {
-      id: "report-1",
-      studentId: "0401",
-      studentName: DEMO_STUDENT.name,
-      studentEmail: DEMO_STUDENT.email,
-      month: "মার্চ ২০২৬",
-      courseTitle: siteConfig.courses[0]?.titleBn || "কুরআন রিডিং ফাউন্ডেশন",
-      totalClasses: 12,
-      attendedClasses: 11,
-      attendanceRate: "92%",
-      punctualityStatus: "সময়নিষ্ঠ",
-      tajweedAccuracy: "৯৪% (মাখরাজ ও গুন্নাহ চমৎকার)",
-      hifzRevision: "সূরা আল-মুলক নির্ভুল তিলাওয়াত",
-      homeworkScore: "১৯ / ২০ (A+)",
-      overallGrade: "মুমতায (A+)",
-      teacherRemarks: "মাশাল্লাহ! ছাত্র অত্যন্ত নিয়মিত ও মনোযোগী। মাখরাজের উচ্চারণ অনেক পরিষ্কার হয়েছে।",
-      teacherName: siteConfig.identity.founder.name,
-      verifiedBy: "পরীক্ষা ও পাঠদান সেল",
-      issuedAt: new Date().toISOString().split("T")[0],
-      verificationSeal: true,
-    },
-  ]);
+  const list = getStoredData("qk_monthly_reports", []);
   if (!studentEmail) return list;
   return list.filter((r) => r.studentEmail?.toLowerCase() === studentEmail.toLowerCase());
 }

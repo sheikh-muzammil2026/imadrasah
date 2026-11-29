@@ -21,6 +21,8 @@ import {
   Settings,
   Images,
   Award,
+  User,
+  UserCircle,
 } from "lucide-react";
 import { logoutUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
@@ -41,6 +43,8 @@ const ICON_MAP = {
   Settings,
   Images,
   Award,
+  User,
+  UserCircle,
 };
 
 export default function Sidebar({ isOpen, setIsOpen, user }) {
@@ -168,19 +172,32 @@ export default function Sidebar({ isOpen, setIsOpen, user }) {
 
         {/* User Footer Profile & Action */}
         <div className="p-4 border-t border-[#90CAF9]/60 space-y-3">
-          <div className="flex items-center gap-3 px-2">
-            <div className="w-9 h-9 rounded-full bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] font-black flex items-center justify-center text-sm shrink-0">
-              {user?.name ? user.name.charAt(0) : "U"}
-            </div>
+          <Link
+            href="/dashboard/profile"
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-[#E3F2FD] transition group cursor-pointer"
+            title="প্রোফাইল সেটিংস দেখুন"
+          >
+            {user?.image ? (
+              <img
+                src={user.image}
+                alt={user.name || "User"}
+                className="w-9 h-9 rounded-full object-cover border border-[#90CAF9] shadow-xs shrink-0 group-hover:border-[#2196F3]"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] font-black flex items-center justify-center text-sm shrink-0 group-hover:border-[#2196F3]">
+                {user?.name ? user.name.charAt(0) : "U"}
+              </div>
+            )}
             <div className="overflow-hidden">
-              <p className="text-xs font-bold text-[#0D47A1] truncate">
+              <p className="text-xs font-bold text-[#0D47A1] truncate group-hover:text-[#2196F3] transition-colors">
                 {user?.name || "ব্যবহারকারী"}
               </p>
               <p className="text-[10px] text-gray-400 truncate">
                 {user?.email}
               </p>
             </div>
-          </div>
+          </Link>
 
           <div className="grid grid-cols-2 gap-2 pt-1">
             <Link

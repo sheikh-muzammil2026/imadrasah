@@ -6,6 +6,7 @@ import Sidebar from "@/components/dashboard/sidebar";
 import { Menu, LogOut, User, GraduationCap, Shield } from "lucide-react";
 import { getCurrentUser, logoutUser, initStore } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
+import Link from "next/link";
 
 export default function DashboardLayout({ children }) {
   const router = useRouter();
@@ -109,15 +110,32 @@ export default function DashboardLayout({ children }) {
               );
             })()}
 
-            {/* User Name */}
-            <div className="hidden sm:block text-right">
-              <p className="text-xs font-bold text-[#0D47A1] leading-tight">
-                {currentUser?.name}
-              </p>
-              <p className="text-[10px] text-gray-400 leading-none mt-0.5">
-                {currentUser?.email}
-              </p>
-            </div>
+            {/* User Avatar & Name -> Link to Profile */}
+            <Link
+              href="/dashboard/profile"
+              className="flex items-center gap-2.5 px-2 py-1 rounded-xl hover:bg-[#E3F2FD] transition group"
+              title="আমার প্রোফাইল দেখুন"
+            >
+              {currentUser?.image ? (
+                <img
+                  src={currentUser.image}
+                  alt={currentUser.name || "User"}
+                  className="w-8 h-8 rounded-full object-cover border border-[#90CAF9] shadow-xs shrink-0 group-hover:border-[#2196F3]"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-[#E3F2FD] border border-[#90CAF9] flex items-center justify-center text-[#0D47A1] font-bold text-xs shrink-0 group-hover:border-[#2196F3]">
+                  {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
+                </div>
+              )}
+              <div className="hidden sm:block text-right">
+                <p className="text-xs font-bold text-[#0D47A1] leading-tight group-hover:text-[#2196F3] transition-colors">
+                  {currentUser?.name}
+                </p>
+                <p className="text-[10px] text-gray-400 leading-none mt-0.5">
+                  {currentUser?.email}
+                </p>
+              </div>
+            </Link>
 
             {/* Logout Button */}
             <button

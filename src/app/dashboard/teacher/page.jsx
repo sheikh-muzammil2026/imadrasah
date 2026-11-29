@@ -86,22 +86,51 @@ export default function TeacherDashboard() {
     const storedCourses = getCourses();
     setCourses(storedCourses);
     setAssignments(getAssignments());
-    const storedEnrollments = getEnrollments();
-    setEnrollments(storedEnrollments);
     setSubmissions(getSubmissions());
 
     if (storedCourses.length > 0 && !attendanceCourse) {
       setAttendanceCourse(storedCourses[0].slug || storedCourses[0].id);
     }
 
-    // Initialize roster state for attendance
-    const initialRoster = {};
-    storedEnrollments.forEach((enr) => {
-      initialRoster[enr.id || enr.studentEmail] = "present";
-    });
-    setRosterAttendance((prev) =>
-      Object.keys(prev).length === 0 ? initialRoster : prev
-    );
+    // Fetch live course enrollments (approved students)
+    try {
+      const resEnr = await fetch("/api/course-enrollments?status=approved");
+      const dataEnr = await resEnr.json().catch(() => ({}));
+      if (dataEnr.success && Array.isArray(dataEnr.enrollments)) {
+        const liveEnrollments = dataEnr.enrollments.map((enr) => ({
+          id: enr._id || enr.id,
+          studentId: enr.studentId || "—",
+          studentName: enr.userName,
+          studentEmail: enr.userEmail,
+          courseId: enr.courseSlug,
+          courseTitle: enr.courseTitle,
+          teacherName: enr.teacherName || user?.name || "মাওলানা ক্বারী লোকমান আল মাহমুদ",
+          enrolledAt: enr.approvedAt ? new Date(enr.approvedAt).toLocaleDateString("bn-BD") : "—",
+          progress: enr.progress || 0,
+        }));
+        setEnrollments(liveEnrollments);
+
+        // Initialize roster state for attendance
+        const initialRoster = {};
+        liveEnrollments.forEach((enr) => {
+          initialRoster[enr.id || enr.studentEmail] = "present";
+        });
+        setRosterAttendance(initialRoster);
+      } else {
+        const storedEnrollments = getEnrollments();
+        setEnrollments(storedEnrollments);
+        const initialRoster = {};
+        storedEnrollments.forEach((enr) => {
+          initialRoster[enr.id || enr.studentEmail] = "present";
+        });
+        setRosterAttendance((prev) =>
+          Object.keys(prev).length === 0 ? initialRoster : prev
+        );
+      }
+    } catch {
+      const storedEnrollments = getEnrollments();
+      setEnrollments(storedEnrollments);
+    }
 
     // Fetch attendance logs (API or fallback)
     try {
@@ -113,7 +142,7 @@ export default function TeacherDashboard() {
         },
       });
       const data = await res.json();
-      if (data.success && Array.isArray(data.records) && data.records.length > 0) {
+      if (data.success && Array.isArray(data.records)) {
         setAttendanceLogs(data.records);
       } else {
         setAttendanceLogs(getAttendanceRecords());
@@ -495,7 +524,7 @@ export default function TeacherDashboard() {
                       return (
                         <tr key={key} className="hover:bg-slate-50/60">
                           <td className="table-td font-mono font-bold text-[#0D47A1]">
-                            {enr.studentId || "0401"}
+                            {enr.studentId || "—"}
                           </td>
                           <td className="table-td font-bold text-slate-800">
                             {enr.studentName}
@@ -616,44 +645,50 @@ export default function TeacherDashboard() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {courses.map((course) => (
-            <div
-              key={course.id}
-              className="card-white flex flex-col justify-between space-y-4 hover:border-[#2196F3] transition"
-            >
-              <div>
-                <div className="flex justify-between items-start gap-2">
-                  <span className="text-[10px] font-bold text-[#0D47A1] bg-[#E3F2FD] px-2.5 py-0.5 rounded border border-[#90CAF9]/60">
-                    {course.category}
-                  </span>
-                  <button
-                    onClick={() => handleDeleteCourse(course.id)}
-                    className="text-rose-400 hover:text-rose-600 transition"
-                    title="মুছে ফেলুন"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+        {courses.length === 0 ? (
+          <div className="card-white text-center py-8 text-slate-500 text-xs">
+            বর্তমানে কোনো কোর্স তৈরি করা হয়নি। উপরে "+ নতুন কোর্স যোগ করুন" বাটনে ক্লিক করে কোর্স যুক্ত করুন।
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {courses.map((course) => (
+              <div
+                key={course.id}
+                className="card-white flex flex-col justify-between space-y-4 hover:border-[#2196F3] transition"
+              >
+                <div>
+                  <div className="flex justify-between items-start gap-2">
+                    <span className="text-[10px] font-bold text-[#0D47A1] bg-[#E3F2FD] px-2.5 py-0.5 rounded border border-[#90CAF9]/60">
+                      {course.category}
+                    </span>
+                    <button
+                      onClick={() => handleDeleteCourse(course.id)}
+                      className="text-rose-400 hover:text-rose-600 transition"
+                      title="মুছে ফেলুন"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <h3 className="font-bold text-base text-[#0D47A1] mt-2">
+                    {course.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-1 line-clamp-2">
+                    {course.description || "কোর্সের বিস্তারিত তথ্য..."}
+                  </p>
+                  <div className="text-xs text-slate-500 mt-2 space-y-1">
+                    <p>সময়: {course.schedule}</p>
+                    <p>ভর্তি: {course.enrolledCount || 0} / {course.seats} আসন</p>
+                  </div>
                 </div>
-                <h3 className="font-bold text-base text-[#0D47A1] mt-2">
-                  {course.title}
-                </h3>
-                <p className="text-xs text-slate-600 mt-1 line-clamp-2">
-                  {course.description || "কোর্সের বিস্তারিত তথ্য..."}
-                </p>
-                <div className="text-xs text-slate-500 mt-2 space-y-1">
-                  <p>সময়: {course.schedule}</p>
-                  <p>ভর্তি: {course.enrolledCount || 0} / {course.seats} আসন</p>
-                </div>
-              </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-lg font-black text-[#0D47A1]">{course.fee}</span>
-                <span className="badge-success">সক্রিয়</span>
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span className="text-lg font-black text-[#0D47A1]">{course.fee}</span>
+                  <span className="badge-success">সক্রিয়</span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Enrolled Students Table */}
@@ -685,7 +720,7 @@ export default function TeacherDashboard() {
                 enrollments.map((enr) => (
                   <tr key={enr.id} className="hover:bg-slate-50/60">
                     <td className="table-td font-mono font-bold text-[#0D47A1]">
-                      {enr.studentId || "0401"}
+                      {enr.studentId || "—"}
                     </td>
                     <td className="table-td font-bold text-slate-800">
                       {enr.studentName}

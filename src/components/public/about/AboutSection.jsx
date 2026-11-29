@@ -299,7 +299,7 @@ export default function AboutSection({ isFullPage = true }) {
       <section className="space-y-4">
         <div className="text-center max-w-2xl mx-auto space-y-1">
           <div className="section-pill inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
+
             <span>দিকদর্শন ও প্রাতিষ্ঠানিক লক্ষ্য</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1]">
@@ -438,7 +438,7 @@ export default function AboutSection({ isFullPage = true }) {
             <span>প্রাতিষ্ঠানিক মূল্যবোধ</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1]">
-            আমাদের ৮টি মূলনীতি ও আদর্শ (Core Values)
+            আমাদের ৮টি মূলনীতি ও আদর্শ
           </h2>
           <p className="text-xs text-slate-600">
             প্রতিষ্ঠানের প্রতিটি সিদ্ধান্ত, পাঠদান পদ্ধতি ও কার্যক্রম যে সুদৃঢ় ভিত্তির ওপর পরিচালিত
@@ -485,11 +485,11 @@ export default function AboutSection({ isFullPage = true }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#90CAF9]/40 pb-4">
           <div className="space-y-1">
             <div className="section-pill inline-flex items-center gap-1.5">
-              <Rocket className="w-3.5 h-3.5 text-[#2196F3]" />
+
               <span>অগ্রযাত্রার রোডম্যাপ</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1]">
-              ভবিষ্যৎ উন্নয়ন পরিকল্পনা (Strategic Roadmap)
+              ভবিষ্যৎ উন্নয়ন পরিকল্পনা
             </h2>
           </div>
           <span className="text-xs font-bold text-[#2196F3] bg-[#E3F2FD] border border-[#90CAF9]/60 px-3 py-1 rounded-full self-start sm:self-auto font-ubuntu-sans">
@@ -508,11 +508,10 @@ export default function AboutSection({ isFullPage = true }) {
             return (
               <div
                 key={item.step}
-                className={`p-4 rounded-xl border transition-all flex flex-col justify-between space-y-3 ${
-                  idx === 0
-                    ? "bg-gradient-to-br from-[#E3F2FD]/60 to-white border-[#2196F3] shadow-xs"
-                    : "bg-white border-[#90CAF9]/50 hover:border-[#2196F3] shadow-2xs"
-                }`}
+                className={`p-4 rounded-xl border transition-all flex flex-col justify-between space-y-3 ${idx === 0
+                  ? "bg-gradient-to-br from-[#E3F2FD]/60 to-white border-[#2196F3] shadow-xs"
+                  : "bg-white border-[#90CAF9]/50 hover:border-[#2196F3] shadow-2xs"
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="w-7 h-7 rounded-full bg-[#0D47A1] text-white text-xs font-bold flex items-center justify-center font-bornomala shadow-xs">

@@ -335,16 +335,29 @@ export default function TeacherApplicationsPage() {
                       }`}
                     >
                       <td className="table-td">
-                        <div>
-                          <span className="font-bold text-sm text-[#0D47A1] block">
-                            {app.name}
-                          </span>
-                          <span className="text-[11px] text-slate-500 block">
-                            📞 {app.phone} | ✉️ {app.email}
-                          </span>
-                          <span className="text-[10px] text-[#2196F3] font-semibold">
-                            🌍 {app.nationality || "বাংলাদেশী"} (অবস্থান: {app.countryOfResidence || "বাংলাদেশ"})
-                          </span>
+                        <div className="flex items-center gap-3">
+                          {app.photoUrl ? (
+                            <img
+                              src={app.photoUrl}
+                              alt={app.name}
+                              className="w-10 h-10 rounded-full object-cover border border-[#90CAF9] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-[#E3F2FD] border border-[#90CAF9] text-[#0D47A1] font-bold flex items-center justify-center shrink-0 text-xs">
+                              {app.name?.charAt(0) || "উ"}
+                            </div>
+                          )}
+                          <div>
+                            <span className="font-bold text-sm text-[#0D47A1] block">
+                              {app.name}
+                            </span>
+                            <span className="text-[11px] text-slate-500 block">
+                              📞 {app.phone} | ✉️ {app.email}
+                            </span>
+                            <span className="text-[10px] text-[#2196F3] font-semibold">
+                              🌍 {app.nationality || "বাংলাদেশী"} (অবস্থান: {app.countryOfResidence || "বাংলাদেশ"})
+                            </span>
+                          </div>
                         </div>
                       </td>
 
@@ -484,10 +497,18 @@ export default function TeacherApplicationsPage() {
           <div className="card-white max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
-              <div className="flex items-center gap-2.5">
-                <div className="icon-box-primary">
-                  <User className="w-5 h-5" />
-                </div>
+              <div className="flex items-center gap-3">
+                {selectedApp.photoUrl ? (
+                  <img
+                    src={selectedApp.photoUrl}
+                    alt={selectedApp.name}
+                    className="w-12 h-12 rounded-full object-cover border-2 border-[#2196F3] shadow-xs shrink-0"
+                  />
+                ) : (
+                  <div className="icon-box-primary">
+                    <User className="w-5 h-5" />
+                  </div>
+                )}
                 <div>
                   <h3 className="text-lg font-bold text-[#0D47A1]">
                     {selectedApp.name}
@@ -589,9 +610,14 @@ export default function TeacherApplicationsPage() {
                     href={selectedApp.certificatesUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-outline py-1 px-2.5 text-[11px]"
+                    className="btn-outline py-1 px-2.5 text-[11px] flex items-center gap-1.5"
                   >
-                    <span>সনদপত্র দেখুন</span>
+                    <Award className="w-3.5 h-3.5 text-[#2196F3]" />
+                    <span>
+                      {selectedApp.certificatesType === "upload" || selectedApp.certificatesUrl.includes("cloudinary.com")
+                        ? "সনদপত্র দেখুন (আপলোডকৃত)"
+                        : "সনদপত্র দেখুন (ড্রাইভ লিংক)"}
+                    </span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
@@ -600,9 +626,14 @@ export default function TeacherApplicationsPage() {
                     href={selectedApp.photoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-outline py-1 px-2.5 text-[11px]"
+                    className="btn-outline py-1 px-2.5 text-[11px] flex items-center gap-1.5"
                   >
-                    <span>প্রোফাইল ছবি</span>
+                    <User className="w-3.5 h-3.5 text-[#2196F3]" />
+                    <span>
+                      {selectedApp.photoType === "upload" || selectedApp.photoUrl.includes("cloudinary.com")
+                        ? "প্রোফাইল ছবি (আপলোডকৃত)"
+                        : "প্রোফাইল ছবি (ড্রাইভ লিংক)"}
+                    </span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}

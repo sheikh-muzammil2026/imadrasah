@@ -50,9 +50,9 @@ export default function SuperAdminDashboard() {
 
   // System Stats
   const [stats, setStats] = useState({
-    totalAdmins: 2,
-    totalTeachers: 26,
-    totalStudents: 12400,
+    totalAdmins: 0,
+    totalTeachers: 0,
+    totalStudents: 0,
     totalLogs: 0,
   });
 
@@ -60,6 +60,22 @@ export default function SuperAdminDashboard() {
     initStore();
     const curr = getCurrentUser();
     setCurrentUser(curr);
+
+    // Fetch live system stats
+    try {
+      const resStats = await fetch("/api/users/stats");
+      const dataStats = await resStats.json().catch(() => ({}));
+      if (dataStats.success && dataStats.stats) {
+        setStats({
+          totalAdmins: dataStats.stats.totalAdmins || 0,
+          totalTeachers: dataStats.stats.experiencedTeachers || 0,
+          totalStudents: dataStats.stats.registeredStudents || 0,
+          totalLogs: dataStats.stats.totalLogs || 0,
+        });
+      }
+    } catch {
+      // Ignore stats error
+    }
 
     // 1. Fetch Audit Logs
     fetchAuditLogs();
@@ -88,54 +104,14 @@ export default function SuperAdminDashboard() {
         },
       });
       const data = await res.json().catch(() => ({}));
-      if (data.success && Array.isArray(data.logs) && data.logs.length > 0) {
+      if (data.success && Array.isArray(data.logs)) {
         setAuditLogs(data.logs);
-        setStats((prev) => ({ ...prev, totalLogs: data.count || data.logs.length }));
+        setStats((prev) => ({ ...prev, totalLogs: data.count ?? data.logs.length }));
       } else {
-        // Fallback demo audit records
-        const demoLogs = [
-          {
-            _id: "log-1",
-            action: "USER_ROLE_UPDATED",
-            actor: { name: siteConfig.identity.leadership.chairman.name, email: siteConfig.contact.email, role: "super_admin" },
-            target: { type: "user", name: "মুহাম্মদ সাইফুল ইসলাম" },
-            details: { previousRole: "teacher", newRole: "admin", note: "প্রশাসনিক সমন্বয়ের দায়িত্ব প্রদান" },
-            timestamp: new Date(Date.now() - 3600000).toISOString(),
-            ip: "127.0.0.1",
-          },
-          {
-            _id: "log-2",
-            action: "TEACHER_APPLICATION_APPROVED",
-            actor: { name: siteConfig.identity.leadership.chairman.name, email: siteConfig.contact.email, role: "super_admin" },
-            target: { type: "teacher_application", name: "মাওলানা ক্বারী লোকমান আল মাহমুদ" },
-            details: { teacherId: "0202", department: "Department of Quran Studies" },
-            timestamp: new Date(Date.now() - 7200000).toISOString(),
-            ip: "127.0.0.1",
-          },
-          {
-            _id: "log-3",
-            action: "COURSE_ENROLLMENT_APPROVED",
-            actor: { name: "অ্যাডমিন প্যানেল", email: "admin@qurankanan.com", role: "admin" },
-            target: { type: "course_enrollment", name: "মুহাম্মদ আব্দুল্লাহ" },
-            details: { studentId: "0401", courseSlug: "quran-reading" },
-            timestamp: new Date(Date.now() - 14400000).toISOString(),
-            ip: "127.0.0.1",
-          },
-          {
-            _id: "log-4",
-            action: "ATTENDANCE_RECORDED",
-            actor: { name: "মাওলানা ক্বারী লোকমান আল মাহমুদ", email: "teacher@qurankanan.com", role: "teacher" },
-            target: { type: "attendance", name: "নাযেরা ও তাজবীদ লাইভ ক্লাস" },
-            details: { date: new Date().toISOString().split("T")[0], total: 15, present: 14 },
-            timestamp: new Date(Date.now() - 28800000).toISOString(),
-            ip: "127.0.0.1",
-          },
-        ];
-        setAuditLogs(demoLogs);
-        setStats((prev) => ({ ...prev, totalLogs: demoLogs.length }));
+        setAuditLogs([]);
       }
     } catch {
-      // Offline fallback
+      setAuditLogs([]);
     } finally {
       setLoadingLogs(false);
     }
@@ -153,23 +129,18 @@ export default function SuperAdminDashboard() {
         },
       });
       const data = await res.json().catch(() => []);
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         const adminsOnly = data.filter((u) => u.role === "admin" || u.role === "super_admin");
-        setAdminUsers(adminsOnly.length > 0 ? adminsOnly : data);
+        setAdminUsers(adminsOnly);
         setStats((prev) => ({
           ...prev,
-          totalAdmins: adminsOnly.length > 0 ? adminsOnly.length : 2,
+          totalAdmins: adminsOnly.length,
         }));
       } else {
-        const storedUsers = getStoredData("qk_users", [
-          { id: "superadmin-1", name: siteConfig.identity.leadership.chairman.name, email: siteConfig.contact.email, role: "super_admin", status: "active", teacherId: "0201" },
-          { id: "admin-1", name: "মুহাম্মদ সাইফুল ইসলাম", email: "admin@qurankanan.com", role: "admin", status: "active", phone: siteConfig.contact.phone },
-        ]);
-        const adminsOnly = storedUsers.filter((u) => u.role === "admin" || u.role === "super_admin");
-        setAdminUsers(adminsOnly);
+        setAdminUsers([]);
       }
     } catch {
-      // Offline fallback
+      setAdminUsers([]);
     } finally {
       setLoadingAdmins(false);
     }
@@ -300,7 +271,7 @@ export default function SuperAdminDashboard() {
             </div>
           </div>
           <p className="text-2xl font-black text-[#0D47A1]">
-            {stats.totalLogs > 0 ? `${stats.totalLogs}+` : `${auditLogs.length}+`}
+            {stats.totalLogs > 0 ? `${stats.totalLogs} টি` : `${auditLogs.length} টি`}
           </p>
           <span className="text-[11px] text-slate-500">প্রশাসনিক অ্যাক্টিভিটি সুরক্ষিত</span>
         </div>
@@ -489,70 +460,78 @@ export default function SuperAdminDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#90CAF9]/30">
-                {adminUsers.map((admin) => {
-                  const adminId = admin._id || admin.id;
-                  const isSuperAdmin = admin.role === "super_admin";
-                  const isSuspended = admin.status === "suspended";
-                  const roleMeta = siteConfig.roleLabels?.[admin.role] || {
-                    bn: admin.role,
-                    badgeClass: "badge-admin",
-                  };
+                {adminUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center py-8 text-xs text-slate-500 font-medium">
+                      {loadingAdmins ? "অ্যাডমিন তালিকা লোড হচ্ছে..." : "কোনো অ্যাডমিন পাওয়া যায়নি।"}
+                    </td>
+                  </tr>
+                ) : (
+                  adminUsers.map((admin) => {
+                    const adminId = admin._id || admin.id;
+                    const isSuperAdmin = admin.role === "super_admin";
+                    const isSuspended = admin.status === "suspended";
+                    const roleMeta = siteConfig.roleLabels?.[admin.role] || {
+                      bn: admin.role,
+                      badgeClass: "badge-admin",
+                    };
 
-                  return (
-                    <tr key={adminId} className="hover:bg-[#E3F2FD]/20">
-                      <td className="table-td font-semibold text-[#0D47A1]">{admin.name}</td>
-                      <td className="table-td text-slate-600">{admin.email}</td>
-                      <td className="table-td">
-                        <span className={roleMeta.badgeClass}>
-                          {roleMeta.bn}
-                        </span>
-                      </td>
-                      <td className="table-td text-center">
-                        <span className={isSuspended ? "badge-suspended" : "badge-active"}>
-                          {isSuspended ? "স্থগিত" : "সক্রিয়"}
-                        </span>
-                      </td>
-                      <td className="table-td text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {isSuperAdmin ? (
-                            <button
-                              onClick={() => {
-                                setTargetAdminForRole(admin);
-                                setNewRoleConfirm("admin");
-                              }}
-                              className="btn-outline py-1 px-2 text-[11px] cursor-pointer"
-                              title="সুপার অ্যাডমিন থেকে সাধারণ অ্যাডমিনে পরিবর্তন"
-                            >
-                              অ্যাডমিনে নামান
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => {
-                                setTargetAdminForRole(admin);
-                                setNewRoleConfirm("super_admin");
-                              }}
-                              className="py-1 px-2 rounded bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] transition cursor-pointer"
-                              title="সুপার অ্যাডমিন রোলে উন্নীত করুন"
-                            >
-                              সুপার অ্যাডমিন করুন
-                            </button>
-                          )}
+                    return (
+                      <tr key={adminId} className="hover:bg-[#E3F2FD]/20">
+                        <td className="table-td font-semibold text-[#0D47A1]">{admin.name}</td>
+                        <td className="table-td text-slate-600">{admin.email}</td>
+                        <td className="table-td">
+                          <span className={roleMeta.badgeClass}>
+                            {roleMeta.bn}
+                          </span>
+                        </td>
+                        <td className="table-td text-center">
+                          <span className={isSuspended ? "badge-suspended" : "badge-active"}>
+                            {isSuspended ? "স্থগিত" : "সক্রিয়"}
+                          </span>
+                        </td>
+                        <td className="table-td text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            {isSuperAdmin ? (
+                              <button
+                                onClick={() => {
+                                  setTargetAdminForRole(admin);
+                                  setNewRoleConfirm("admin");
+                                }}
+                                className="btn-outline py-1 px-2 text-[11px] cursor-pointer"
+                                title="সুপার অ্যাডমিন থেকে সাধারণ অ্যাডমিনে পরিবর্তন"
+                              >
+                                অ্যাডমিনে নামান
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  setTargetAdminForRole(admin);
+                                  setNewRoleConfirm("super_admin");
+                                }}
+                                className="py-1 px-2 rounded bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] transition cursor-pointer"
+                                title="সুপার অ্যাডমিন রোলে উন্নীত করুন"
+                              >
+                                সুপার অ্যাডমিন করুন
+                              </button>
+                            )}
 
-                          <button
-                            onClick={() => handleToggleAdminStatus(adminId, admin.status)}
-                            className={`py-1 px-2 rounded text-[11px] font-bold transition cursor-pointer ${
-                              isSuspended
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                : "bg-rose-600 hover:bg-rose-700 text-white"
-                            }`}
-                          >
-                            {isSuspended ? "সক্রিয় করুন" : "স্থগিত করুন"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                            <button
+                              onClick={() => handleToggleAdminStatus(adminId, admin.status)}
+                              className={`py-1 px-2 rounded text-[11px] font-bold transition cursor-pointer ${
+                                isSuspended
+                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  : "bg-rose-600 hover:bg-rose-700 text-white"
+                              }`}
+                            >
+                              {isSuspended ? "সক্রিয় করুন" : "স্থগিত করুন"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
