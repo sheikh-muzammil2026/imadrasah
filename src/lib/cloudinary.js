@@ -90,10 +90,16 @@ export async function uploadToCloudinary({
   // Fallback: delegate to decoupled Express server where CLOUDINARY_* keys are configured
   const serverBase = getExpressApiBase();
   if (serverBase) {
-    const targetPath =
-      resourceType === "raw"
-        ? `${serverBase}/api/teacher-applications/upload-cv`
-        : `${serverBase}/api/gallery/upload`;
+    let targetPath = `${serverBase}/api/gallery/upload`;
+    if (resourceType === "raw") {
+      targetPath = `${serverBase}/api/teacher-applications/upload-cv`;
+    } else if (folder === "imadrasah/avatars") {
+      targetPath = `${serverBase}/api/users/upload-avatar`;
+    } else if (folder === "imadrasah/teacher-photos") {
+      targetPath = `${serverBase}/api/teacher-applications/upload-photo`;
+    } else if (folder === "imadrasah/teacher-certificates") {
+      targetPath = `${serverBase}/api/teacher-applications/upload-certificate`;
+    }
 
     const response = await fetch(targetPath, {
       method: "POST",

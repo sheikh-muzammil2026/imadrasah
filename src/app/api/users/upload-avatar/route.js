@@ -76,6 +76,19 @@ export async function POST(request) {
       );
     }
 
+    const authHeaders = {};
+    const cookieHeader = request.headers.get("cookie");
+    const authHeader = request.headers.get("authorization");
+    const userRoleHeader = request.headers.get("x-user-role");
+    const userIdHeader = request.headers.get("x-user-id");
+    const userEmailHeader = request.headers.get("x-user-email");
+
+    if (cookieHeader) authHeaders.cookie = cookieHeader;
+    if (authHeader) authHeaders.authorization = authHeader;
+    if (userRoleHeader) authHeaders["x-user-role"] = userRoleHeader;
+    if (userIdHeader) authHeaders["x-user-id"] = userIdHeader;
+    if (userEmailHeader) authHeaders["x-user-email"] = userEmailHeader;
+
     const cleanPublicId = sanitizeAvatarPublicId(fileName);
     const uploaded = await uploadToCloudinary({
       file: fileData,
@@ -84,6 +97,7 @@ export async function POST(request) {
       publicId: cleanPublicId,
       fileName: fileName || cleanPublicId,
       fileSize,
+      authHeaders,
     });
 
     return NextResponse.json(
