@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Sidebar from "@/components/dashboard/sidebar";
-import { Menu, LogOut, User, GraduationCap, Shield } from "lucide-react";
+import { Menu, LogOut, User, GraduationCap, Shield, MessageSquare } from "lucide-react";
 import { getCurrentUser, logoutUser, initStore } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
 import Link from "next/link";
@@ -14,6 +14,29 @@ export default function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentUser, setCurrUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const res = await fetch("/api/messages/conversations");
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && typeof data.totalUnread === "number") {
+        setUnreadCount(data.totalUnread);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        fetchUnreadCount();
+      }
+    }, 12000);
+    return () => clearInterval(interval);
+  }, [pathname]);
 
   useEffect(() => {
     initStore();
@@ -109,6 +132,20 @@ export default function DashboardLayout({ children }) {
                 </span>
               );
             })()}
+
+            {/* Messages Icon with Live Unread Counter */}
+            <Link
+              href="/dashboard/messages"
+              className="relative p-2 rounded-xl text-[#0D47A1] hover:text-[#2196F3] hover:bg-[#E3F2FD] transition cursor-pointer border border-[#90CAF9]/60 shrink-0"
+              title="মেসেজ / বার্তা"
+            >
+              <MessageSquare className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-600 text-white font-black text-[9px] min-w-4 h-4 px-1 rounded-full flex items-center justify-center shadow-xs animate-pulse">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </Link>
 
             {/* User Avatar & Name -> Link to Profile */}
             <Link

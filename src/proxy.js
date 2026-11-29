@@ -111,6 +111,20 @@ export function proxy(request) {
     }
   }
 
+  // Messages Zone (Universal Access for all authenticated roles)
+  if (pathname.startsWith("/dashboard/messages")) {
+    const allowedRoles = siteConfig.routePermissions["/dashboard/messages"] || [
+      "student",
+      "teacher",
+      "accountant",
+      "admin",
+      "super_admin",
+    ];
+    if (!allowedRoles.includes(userRole)) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+  }
+
   // 5. Authorized: Pass request downstream with verified headers
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-user-role", userRole);

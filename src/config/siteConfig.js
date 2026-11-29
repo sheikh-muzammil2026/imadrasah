@@ -653,6 +653,7 @@ export const siteConfig = {
     "/dashboard/teacher": ["teacher", "admin", "super_admin"],
     "/dashboard/student": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/profile": ["student", "teacher", "accountant", "admin", "super_admin"],
+    "/dashboard/messages": ["student", "teacher", "accountant", "admin", "super_admin"],
   },
 
   // Centralized Dynamic Dashboard Navigation
@@ -668,6 +669,7 @@ export const siteConfig = {
       { title: "সার্টিফিকেট জেনারেটর", href: "/dashboard/admin/certificates", icon: "Award" },
       { title: "কোর্স ও বিভাগ", href: "/dashboard/admin#courses", icon: "GraduationCap" },
       { title: "ব্যবহারকারী তালিকা", href: "/dashboard/admin#users", icon: "Users" },
+      { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       { title: "আমার প্রোফাইল", href: "/dashboard/profile", icon: "UserCircle" },
     ],
     admin: [
@@ -678,6 +680,7 @@ export const siteConfig = {
       { title: "সার্টিফিকেট জেনারেটর", href: "/dashboard/admin/certificates", icon: "Award" },
       { title: "কোর্স ও বিভাগ", href: "/dashboard/admin#courses", icon: "GraduationCap" },
       { title: "ব্যবহারকারী তালিকা", href: "/dashboard/admin#users", icon: "Users" },
+      { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       { title: "আমার প্রোফাইল", href: "/dashboard/profile", icon: "UserCircle" },
     ],
     teacher: [
@@ -686,6 +689,7 @@ export const siteConfig = {
       { title: "কোর্স ও অ্যাসাইনমেন্ট", href: "/dashboard/teacher#courses", icon: "BookOpen" },
       { title: "তালিকাভুক্ত শিক্ষার্থী", href: "/dashboard/teacher#students", icon: "Users" },
       { title: "জমা পড়া অ্যাসাইনমেন্ট", href: "/dashboard/teacher#submissions", icon: "FileCheck" },
+      { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       { title: "আমার প্রোফাইল", href: "/dashboard/profile", icon: "UserCircle" },
     ],
     student: [
@@ -695,6 +699,7 @@ export const siteConfig = {
       { title: "সকল কোর্সে ভর্তি হোন", href: "/dashboard/student#available-courses", icon: "PlusCircle" },
       { title: "অ্যাসাইনমেন্ট ও টাস্ক", href: "/dashboard/student#assignments", icon: "FileCheck" },
       { title: "শিক্ষার্থীদের আচরণবিধি", href: "/dashboard/student#conduct", icon: "ShieldCheck" },
+      { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       { title: "আমার প্রোফাইল", href: "/dashboard/profile", icon: "UserCircle" },
     ],
   },

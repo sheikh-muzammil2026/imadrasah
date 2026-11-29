@@ -23,6 +23,7 @@ import {
   Award,
   User,
   UserCircle,
+  MessageSquare,
 } from "lucide-react";
 import { logoutUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
@@ -45,6 +46,7 @@ const ICON_MAP = {
   Award,
   User,
   UserCircle,
+  MessageSquare,
 };
 
 export default function Sidebar({ isOpen, setIsOpen, user }) {

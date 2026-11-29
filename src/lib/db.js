@@ -63,6 +63,18 @@ export function getEmailVerificationsCollection() {
   return db.collection("email_verifications");
 }
 
+export function getConversationsCollection() {
+  return db.collection("conversations");
+}
+
+export function getMessagesCollection() {
+  return db.collection("messages");
+}
+
+export function getContactPermissionsCollection() {
+  return db.collection("contact_permissions");
+}
+
 /**
  * Generate sequential unique Teacher ID starting from "0203"
  */
