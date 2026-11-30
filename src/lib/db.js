@@ -75,12 +75,65 @@ export function getContactPermissionsCollection() {
   return db.collection("contact_permissions");
 }
 
+export function getFinanceCategoriesCollection() {
+  return db.collection("finance_categories");
+}
+
+export function getFinanceTransactionsCollection() {
+  return db.collection("finance_transactions");
+}
+
+export const DEFAULT_FINANCE_CATEGORIES = [
+  // Income Categories
+  { name: "কোর্স ফি ও ভর্তি আয়", type: "income", description: "শিক্ষার্থীদের নিয়মিত কোর্স ও সেমিস্টার ফি", isActive: true },
+  { name: "সদকা ও সাধারণ অনুদান", type: "income", description: "শুভাকাঙ্ক্ষীদের সাধারণ ও এককালীন দান", isActive: true },
+  { name: "কিতাব ও প্রকাশনা হাদিয়া", type: "income", description: "ডিজিটাল ও মুদ্রিত শিক্ষা উপকরণ ফি", isActive: true },
+  { name: "বিবিধ আয়", type: "income", description: "অন্যান্য প্রাতিষ্ঠানিক সেবা ও বিবিধ প্রাপ্তি", isActive: true },
+  // Expense Categories
+  { name: "শিক্ষকদের বেতন ও হাদিয়া", type: "expense", description: "বিজ্ঞ উস্তাদ ও শিক্ষিকাদের মাসিক পারিশ্রমিক", isActive: true },
+  { name: "সার্ভার, ডোমেন ও সফটওয়্যার খরচ", type: "expense", description: "ক্লাউড হোস্টিং, ডাটাবেজ ও আইটি ইনফ্রাস্ট্রাকচার", isActive: true },
+  { name: "জুম ও ক্লাসরুম লাইসেন্স", type: "expense", description: "ভার্চুয়াল ১-অন-১ লাইভ ক্লাসরুম সাবস্ক্রিপশন", isActive: true },
+  { name: "প্রশাসনিক ও স্টেশনারি খরচ", type: "expense", description: "অফিসিয়াল নথিপত্র, প্রিন্টিং ও প্রশাসনিক ব্যয়", isActive: true },
+  { name: "জরুরি ত্রাণ ও সদকা বিতরণ", type: "expense", description: "অসহায় ও এতিম শিক্ষার্থীদের সহায়তা প্রদান", isActive: true },
+  { name: "বিবিধ প্রাতিষ্ঠানিক ব্যয়", type: "expense", description: "অন্যান্য প্রাত্যহিক কার্যনির্বাহী খরচ", isActive: true },
+];
+
+export async function initFinanceCategories() {
+  try {
+    const col = getFinanceCategoriesCollection();
+    const count = await col.countDocuments();
+    if (count === 0) {
+      const docs = DEFAULT_FINANCE_CATEGORIES.map((cat) => ({
+        ...cat,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+      await col.insertMany(docs);
+    }
+  } catch (err) {
+    console.error("Error initializing finance categories:", err);
+  }
+}
+
 export function getTeacherAttendanceCollection() {
   return db.collection("teacher_attendance");
 }
 
 export function getTeacherLeavesCollection() {
   return db.collection("teacher_leaves");
+}
+
+let messagesTtlInitialized = false;
+export async function initMessagesTTLIndex() {
+  if (messagesTtlInitialized) return;
+  try {
+    const collection = getMessagesCollection();
+    // TTL index: auto-deletes documents 604800 seconds (7 days) after createdAt
+    await collection.createIndex({ createdAt: 1 }, { expireAfterSeconds: 604800 }).catch(() => {});
+    messagesTtlInitialized = true;
+  } catch (err) {
+    console.error("Error creating TTL index on messages:", err);
+  }
 }
 
 /**

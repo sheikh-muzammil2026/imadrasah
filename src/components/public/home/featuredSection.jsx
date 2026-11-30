@@ -1,115 +1,403 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Clock, CheckCircle2, UserCheck } from "lucide-react";
+import {
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  UserCheck,
+  BookOpen,
+  Calendar,
+  Sparkles,
+  ArrowUpRight,
+  Award,
+  Layers,
+} from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
 
 export default function CoursesSection() {
-  const courses = siteConfig.courses;
+  const courses = siteConfig.courses || [];
+  const [featuredCourse, secondCourse, thirdCourse, ...extraCourses] = courses;
 
   return (
-    <section className="py-14 bg-[#E3F2FD]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
-          <div>
-            <div className="section-pill mb-2">
-              আন্তর্জাতিক পাঠ্যক্রম ও কোর্সসমূহ
+    <section className="relative overflow-hidden py-16 sm:py-22 bg-gradient-to-b from-[#E3F2FD]/60 via-[#F8FBFF] to-white border-t border-[#90CAF9]/40">
+      {/* Subtle Ambient Mesh Glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-10 h-80 w-80 rounded-full bg-[#2196F3]/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-10 -left-20 h-72 w-72 rounded-full bg-[#0D47A1]/10 blur-3xl"
+      />
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Editorial Section Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 mb-10 border-b border-[#90CAF9]/50">
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#90CAF9]/80 px-3.5 py-1 text-xs font-bold text-[#0D47A1] shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
+              <span>আন্তর্জাতিক পাঠ্যক্রম ও কোর্সসমূহ</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0D47A1]">
-              চলমান কোর্স
+
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0D47A1] tracking-tight leading-tight">
+              চলমান{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0D47A1] to-[#2196F3]">
+                কোর্সসমূহ
+              </span>
             </h2>
-            <div className="w-16 h-1 bg-[#2196F3] rounded-full mt-2" />
+
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              অভিজ্ঞ হাফেজ ও সনদপ্রাপ্ত উস্তাদদের সরাসরি তত্ত্বাবধানে প্রতিটি
+              শিক্ষার্থীর বয়স ও স্তর অনুযায়ী সাজানো ১-অন-১ লাইভ কোর্স।
+            </p>
           </div>
 
           <Link
             href="/courses"
-            className="self-start sm:self-auto btn-primary"
+            className="group self-start lg:self-auto inline-flex items-center gap-2 rounded-xl bg-[#0D47A1] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0D47A1]/15 transition-all duration-200 hover:bg-[#2196F3] hover:-translate-y-0.5"
           >
+            <BookOpen className="w-4 h-4" />
             <span>সকল কোর্সের বিবরণ</span>
-            <ChevronRight className="w-4 h-4" />
+            <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
 
-        {/* 3-Column Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {courses.map((course) => (
-            <div
-              key={course.id}
-              className="bg-white rounded-2xl border border-[#90CAF9]/60 overflow-hidden shadow-soft card-interactive flex flex-col justify-between group"
-            >
-              {/* Thumbnail Image */}
-              <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                <img
-                  src={course.image}
-                  alt={course.titleBn}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                />
-                <div className="absolute top-3 left-3 bg-[#2196F3] text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow-xs">
-                  {course.badge}
+        {/* UNIQUE 3-CARD ASYMMETRIC BENTO SHOWCASE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+          {/* CARD 1: FLAGSHIP HORIZONTAL SPLIT SHOWCASE (Full 12 Columns on Desktop) */}
+          {featuredCourse && (
+            <article className="lg:col-span-12 group relative rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_18px_45px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:shadow-[0_24px_50px_-15px_rgba(33,150,243,0.22)]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                {/* Left Visual Gallery Pane (5 Columns) */}
+                <div className="lg:col-span-5 relative min-h-[240px] sm:min-h-[290px] overflow-hidden bg-[#E3F2FD]">
+                  <img
+                    src={featuredCourse.image}
+                    alt={featuredCourse.titleBn}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-tr from-[#072B66]/80 via-[#072B66]/20 to-transparent"
+                  />
+
+                  {/* Top-Left Flagship Pill */}
+                  <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3.5 py-1 text-[11px] font-extrabold text-[#0D47A1] shadow-sm">
+                    <Award className="w-3.5 h-3.5 text-[#2196F3]" />
+                    <span>{featuredCourse.badge}</span>
+                  </div>
+
+                  {/* Bottom Overlay Info */}
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
+                    <span className="inline-block rounded-lg bg-[#2196F3] px-3 py-1 text-[11px] font-bold tracking-wide text-white uppercase shadow-xs">
+                      {featuredCourse.department}
+                    </span>
+                    <span className="rounded-lg bg-[#0D47A1]/90 backdrop-blur-xs px-2.5 py-1 text-xs font-extrabold text-white">
+                      কোর্স ০১
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Content & Action Pane (7 Columns) */}
+                <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-1 text-xs font-bold text-[#0D47A1]">
+                          <Clock className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>{featuredCourse.classDuration} / ক্লাস</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-1 text-xs font-bold text-[#0D47A1]">
+                          <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>{featuredCourse.duration}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] leading-snug group-hover:text-[#2196F3] transition-colors">
+                        {featuredCourse.titleBn}
+                      </h3>
+                      <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {featuredCourse.shortDesc}
+                      </p>
+                    </div>
+
+                    {featuredCourse.specialProvision && (
+                      <div className="rounded-2xl bg-gradient-to-r from-[#E3F2FD] to-[#F4F9FF] border border-[#90CAF9]/80 px-4 py-3 text-xs font-bold text-[#0D47A1] flex items-center gap-2.5">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0D47A1] text-white">
+                          <UserCheck className="w-4 h-4" />
+                        </div>
+                        <span>{featuredCourse.specialProvision}</span>
+                      </div>
+                    )}
+
+                    {/* 2-Column Feature Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                      {featuredCourse.features.slice(0, 4).map((feat, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-start gap-2 text-xs text-slate-700 bg-[#F8FBFF] rounded-xl px-3 py-2 border border-slate-100"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
+                          <span className="line-clamp-1 font-medium">{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Bottom Docked Fee & CTA Bar */}
+                  <div className="pt-4 border-t border-[#90CAF9]/50 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="text-[11px] font-semibold text-slate-500 block">
+                        মাসিক ফি (ঘণ্টাপ্রতি ফি)
+                      </span>
+                      <span className="text-xl sm:text-2xl font-extrabold text-[#0D47A1]">
+                        {featuredCourse.fee}
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/courses/${featuredCourse.slug}`}
+                      className="group/btn inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5"
+                    >
+                      <span>ভর্তি আবেদন করুন</span>
+                      <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* CARD 2: DEEP ARCHITECTURAL NAVY CARD (Bottom Left — 6 Columns) */}
+          {secondCourse && (
+            <article className="lg:col-span-6 group relative rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white overflow-hidden shadow-[0_20px_50px_-15px_rgba(13,71,161,0.3)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between">
+              {/* Geometric Lattice Overlay */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-15 bg-lattice"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-[#2196F3]/35 blur-3xl"
+              />
+
+              <div className="relative p-6 sm:p-7 space-y-5">
+                {/* Top Inset Image + Floating Meta */}
+                <div className="relative h-48 sm:h-52 w-full rounded-2xl overflow-hidden border border-white/20 shadow-md">
+                  <img
+                    src={secondCourse.image}
+                    alt={secondCourse.titleBn}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#072B66]/85 via-transparent to-transparent"
+                  />
+                  <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0D47A1]/90 backdrop-blur-md border border-white/20 px-3 py-1 text-[11px] font-bold text-[#E3F2FD]">
+                    <Layers className="w-3 h-3 text-[#90CAF9]" />
+                    <span>{secondCourse.badge}</span>
+                  </div>
+                  <div className="absolute top-3 right-3 rounded-lg bg-white/95 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0D47A1]">
+                    ০২
+                  </div>
+                  <span className="absolute bottom-3 left-3 rounded-md bg-[#2196F3] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                    {secondCourse.department}
+                  </span>
+                </div>
+
+                {/* Title & Description */}
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-snug group-hover:text-[#90CAF9] transition-colors">
+                    {secondCourse.titleBn}
+                  </h3>
+                  <p className="mt-2 text-xs sm:text-[13px] text-[#E3F2FD]/85 line-clamp-2 leading-relaxed">
+                    {secondCourse.shortDesc}
+                  </p>
+                </div>
+
+                {/* Translucent Spec Pills */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white">
+                    <Clock className="w-3.5 h-3.5 text-[#90CAF9]" />
+                    <span>{secondCourse.classDuration} / ক্লাস</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white">
+                    <Calendar className="w-3.5 h-3.5 text-[#90CAF9]" />
+                    <span>{secondCourse.duration}</span>
+                  </span>
+                </div>
+
+                {secondCourse.specialProvision && (
+                  <div className="rounded-xl bg-white/10 border border-white/20 px-3.5 py-2.5 text-[11px] font-semibold text-[#E3F2FD] flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-[#90CAF9] shrink-0" />
+                    <span>{secondCourse.specialProvision}</span>
+                  </div>
+                )}
+
+                {/* Key Features */}
+                <div className="space-y-2 pt-1">
+                  {secondCourse.features.slice(0, 2).map((feat, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-2 text-xs text-[#E3F2FD]/90"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-[#90CAF9] shrink-0 mt-0.5" />
+                      <span className="line-clamp-1 font-medium">{feat}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Body */}
-              <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+              {/* Glass Footer Dock */}
+              <div className="relative px-6 sm:px-7 py-4 bg-white/10 backdrop-blur-md border-t border-white/15 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[11px] font-bold text-[#2196F3] tracking-wide uppercase">
-                    {course.department}
-                  </div>
-                  <h3 className="text-lg font-bold text-[#0D47A1] group-hover:text-[#2196F3] transition mt-1">
-                    {course.titleBn}
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed">
-                    {course.shortDesc}
-                  </p>
+                  <span className="text-[10px] font-medium text-[#90CAF9] block">
+                    মাসিক ফি (ঘণ্টাপ্রতি ফি)
+                  </span>
+                  <span className="text-lg sm:text-xl font-extrabold text-white">
+                    {secondCourse.fee}
+                  </span>
+                </div>
 
-                  {/* Special Provision Alert if any */}
-                  {course.specialProvision && (
-                    <div className="mt-3 bg-[#E3F2FD] border border-[#90CAF9]/50 rounded-lg p-2 text-[11px] text-[#0D47A1] font-semibold flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                      <span>{course.specialProvision}</span>
+                <Link
+                  href={`/courses/${secondCourse.slug}`}
+                  className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0D47A1] shadow-md transition-all duration-200 hover:bg-[#E3F2FD]"
+                >
+                  <span>ভর্তি আবেদন</span>
+                  <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                </Link>
+              </div>
+            </article>
+          )}
+
+          {/* CARD 3: MODERN EDITORIAL SKY-ACCENT CARD (Bottom Right — 6 Columns) */}
+          {thirdCourse && (
+            <article className="lg:col-span-6 group relative rounded-3xl bg-white border-2 border-[#90CAF9]/70 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.12)] transition-all duration-300 hover:border-[#2196F3] hover:shadow-[0_24px_45px_-15px_rgba(33,150,243,0.22)] hover:-translate-y-1.5 flex flex-col justify-between">
+              {/* Top Soft Sky Header Zone */}
+              <div className="bg-gradient-to-b from-[#E3F2FD]/80 to-white p-6 sm:p-7 pb-4 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0D47A1] px-3 py-1 text-[11px] font-bold text-white shadow-2xs">
+                    <Sparkles className="w-3 h-3 text-[#90CAF9]" />
+                    <span>{thirdCourse.badge}</span>
+                  </span>
+                  <span className="text-xs font-extrabold text-[#0D47A1] bg-white border border-[#90CAF9] px-2.5 py-0.5 rounded-lg">
+                    কোর্স ০৩
+                  </span>
+                </div>
+
+                {/* Framed Thumbnail */}
+                <div className="relative h-48 sm:h-52 w-full rounded-2xl overflow-hidden border border-[#90CAF9]/60 shadow-xs bg-[#E3F2FD]">
+                  <img
+                    src={thirdCourse.image}
+                    alt={thirdCourse.titleBn}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute bottom-3 left-3">
+                    <span className="inline-block rounded-md bg-white/95 backdrop-blur-md px-2.5 py-1 text-[10px] font-extrabold text-[#0D47A1] uppercase shadow-xs">
+                      {thirdCourse.department}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Content Body */}
+              <div className="px-6 sm:px-7 pb-6 flex-1 flex flex-col justify-between space-y-4">
+                <div className="space-y-3.5">
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] leading-snug group-hover:text-[#2196F3] transition-colors">
+                      {thirdCourse.titleBn}
+                    </h3>
+                    <p className="mt-2 text-xs sm:text-[13px] text-slate-600 line-clamp-2 leading-relaxed">
+                      {thirdCourse.shortDesc}
+                    </p>
+                  </div>
+
+                  {/* Spec Chips */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-1.5 text-[11px] font-bold text-[#0D47A1]">
+                      <Clock className="w-3.5 h-3.5 text-[#2196F3]" />
+                      <span>{thirdCourse.classDuration} / ক্লাস</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-1.5 text-[11px] font-bold text-[#0D47A1]">
+                      <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
+                      <span>{thirdCourse.duration}</span>
+                    </span>
+                  </div>
+
+                  {thirdCourse.specialProvision && (
+                    <div className="rounded-xl bg-[#E3F2FD]/70 border border-[#90CAF9]/70 px-3.5 py-2.5 text-[11px] font-bold text-[#0D47A1] flex items-center gap-2">
+                      <UserCheck className="w-4 h-4 text-[#2196F3] shrink-0" />
+                      <span>{thirdCourse.specialProvision}</span>
                     </div>
                   )}
 
-                  {/* Duration & Schedule Meta */}
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#2196F3] mt-3">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span className="text-slate-700">{course.classDuration} / ক্লাস</span>
-                    </span>
-                    <span className="text-[#90CAF9]">|</span>
-                    <span className="text-slate-700">{course.duration}</span>
-                  </div>
-
-                  {/* Highlights */}
-                  <div className="mt-4 pt-4 border-t border-[#90CAF9]/30 space-y-1.5">
-                    {course.features.slice(0, 2).map((feat, idx) => (
-                      <div key={idx} className="flex items-center gap-2 text-[11px] text-slate-600">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                        <span className="truncate">{feat}</span>
+                  {/* Features */}
+                  <div className="space-y-2 pt-1">
+                    {thirdCourse.features.slice(0, 2).map((feat, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-2 text-xs text-slate-600"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
+                        <span className="line-clamp-1 font-medium">{feat}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-
-                {/* Footer Price & Action */}
-                <div className="pt-4 border-t border-[#90CAF9]/40 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-slate-500 block">মাসিক ফি (ঘণ্টাপ্রতি ফি)</span>
-                    <span className="text-lg font-extrabold text-[#0D47A1]">
-                      {course.fee}
-                    </span>
-                  </div>
-                  <Link
-                    href={`/courses/${course.slug}`}
-                    className="btn-accent px-3.5 py-2 text-xs"
-                  >
-                    <span>ভর্তি আবেদন</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
               </div>
-            </div>
+
+              {/* Footer */}
+              <div className="px-6 sm:px-7 py-4 bg-gradient-to-r from-[#F4F9FF] to-[#E3F2FD]/70 border-t border-[#90CAF9]/60 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-500 block">
+                    মাসিক ফি (ঘণ্টাপ্রতি ফি)
+                  </span>
+                  <span className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
+                    {thirdCourse.fee}
+                  </span>
+                </div>
+
+                <Link
+                  href={`/courses/${thirdCourse.slug}`}
+                  className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-[#2196F3]/30"
+                >
+                  <span>ভর্তি আবেদন</span>
+                  <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                </Link>
+              </div>
+            </article>
+          )}
+
+          {/* Fallback if more than 3 courses exist in siteConfig */}
+          {extraCourses.map((course, idx) => (
+            <article
+              key={course.id}
+              className="lg:col-span-6 group rounded-3xl bg-white border border-[#90CAF9]/70 overflow-hidden shadow-soft flex flex-col justify-between"
+            >
+              <div className="p-6 space-y-3">
+                <span className="inline-block rounded-full bg-[#E3F2FD] px-3 py-1 text-[11px] font-bold text-[#0D47A1]">
+                  {course.badge} • ০{idx + 4}
+                </span>
+                <h3 className="text-xl font-extrabold text-[#0D47A1]">
+                  {course.titleBn}
+                </h3>
+                <p className="text-xs text-slate-600">{course.shortDesc}</p>
+              </div>
+              <div className="px-6 py-4 bg-[#F4F9FF] border-t border-[#90CAF9]/50 flex items-center justify-between">
+                <span className="text-lg font-extrabold text-[#0D47A1]">
+                  {course.fee}
+                </span>
+                <Link
+                  href={`/courses/${course.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] px-4 py-2 text-xs font-bold text-white"
+                >
+                  <span>ভর্তি আবেদন</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </article>
           ))}
         </div>
       </div>

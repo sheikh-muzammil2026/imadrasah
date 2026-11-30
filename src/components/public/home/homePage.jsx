@@ -2,6 +2,7 @@
 
 import HeroSection from "@/components/public/home/hero";
 import CoursesSection from "@/components/public/home/featuredSection";
+import FacultySection from "@/components/public/home/FacultySection";
 import EbooksSection from "@/components/public/home/ebooksSection";
 import InstitutionalTeaser from "@/components/public/home/InstitutionalTeaser";
 import GallerySection from "@/components/public/home/GallerySection";
@@ -14,6 +15,8 @@ export default function HomePage() {
       <HeroSection />
       {/* <StatsSection /> */}
       <CoursesSection />
+      {/* Esteemed Faculty / Teachers Section */}
+      <FacultySection />
       <EbooksSection />
       {/* Institutional Strengths Teaser & Cross-Links */}
       <InstitutionalTeaser />

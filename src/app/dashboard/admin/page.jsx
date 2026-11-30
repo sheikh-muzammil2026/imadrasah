@@ -532,13 +532,16 @@ export default function AdminDashboard() {
         <div id="courses" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#0D47A1]">চলমান কোর্স ও বিভাগসমূহ</h2>
-            <button
-              onClick={() => setShowAddCourse(!showAddCourse)}
-              className="btn-accent py-2 px-3.5 text-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>নতুন কোর্স যোগ করুন</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard/admin/course-management"
+                className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1 shadow-2xs"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>কোর্স ব্যবস্থাপনা হাব</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
 
           {showAddCourse && (
