@@ -32,6 +32,7 @@ import {
   initStore,
 } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
+import QRCode from "react-qr-code";
 
 export default function StudentDashboard() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -399,7 +400,7 @@ export default function StudentDashboard() {
               </div>
             )}
 
-            {/* Verification & Seal Footer */}
+            {/* Verification, QR Code & Seal Footer */}
             <div className="pt-4 border-t border-[#90CAF9]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-600 gap-4">
               <div className="space-y-0.5">
                 <p className="font-bold text-[#0D47A1]">
@@ -408,16 +409,64 @@ export default function StudentDashboard() {
                 <p className="text-[11px] text-slate-500">
                   যাচাইকারী কর্তৃপক্ষ: {activeReport.verifiedBy || "পরীক্ষা ও পাঠদান সেল"}
                 </p>
+                <p className="text-[10px] text-slate-400 font-mono">
+                  আইডি: {activeReport._id || activeReport.id || "—"}
+                </p>
               </div>
 
-              <div className="flex items-center gap-2 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200 text-emerald-800 font-bold text-xs">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>ডিজিটালি ভেরিফাইড প্রাতিষ্ঠানিক সনদ</span>
+              {/* Dynamic QR Code & Digital Verification Seal */}
+              <div className="flex items-center gap-3">
+                <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col items-center">
+                  <QRCode
+                    value={`https://imadrasah.com/verify-report/${activeReport._id || activeReport.id || ""}`}
+                    size={56}
+                    level="M"
+                  />
+                  <span className="text-[8px] font-bold text-slate-500 mt-1 uppercase tracking-wider">
+                    QR যাচাই
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200 text-emerald-800 font-bold text-xs">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <div>
+                    <div>ডিজিটালি ভেরিফাইড সনদ</div>
+                    <div className="text-[10px] font-normal text-emerald-700">কুরআন কানন ইনস্টিটিউট</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         )}
       </div>
+
+      {/* Dedicated A4 Print Style for Monthly Guardian Report */}
+      <style jsx global>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #monthly-report,
+          #monthly-report * {
+            visibility: visible;
+          }
+          #monthly-report {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 24px;
+            background: white !important;
+            border: 2px solid #0d47a1 !important;
+            border-radius: 16px;
+            page-break-inside: avoid;
+          }
+          #monthly-report button {
+            display: none !important;
+          }
+        }
+      `}</style>
 
       {/* SECTION: Rejected Enrollment Requests (Feedback from Admin) */}
       {rejectedEnrollments.length > 0 && (

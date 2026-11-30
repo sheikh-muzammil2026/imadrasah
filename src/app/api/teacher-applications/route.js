@@ -52,10 +52,13 @@ export async function POST(request) {
       name,
       fatherName,
       dateOfBirth,
+      countryCode,
       phone,
+      phoneNumber,
       email,
       nationality,
       countryOfResidence,
+      countryOther,
       idType,
       idNumber,
       qualification,
@@ -85,7 +88,9 @@ export async function POST(request) {
       multiculturalComfort,
     } = body;
 
-    if (!name || !phone || !email || !qualification || !department) {
+    const fullPhone = String(phone || (countryCode && phoneNumber ? `${countryCode} ${phoneNumber}` : phoneNumber) || "").trim();
+
+    if (!name || !fullPhone || !email || !qualification || !department) {
       return NextResponse.json(
         {
           success: false,
@@ -96,15 +101,16 @@ export async function POST(request) {
     }
 
     const resolvedCvUrl = cvUrl ? String(cvUrl).trim() : "";
-    const resolvedCvType = cvType === "pdf" ? "pdf" : "drive";
+    const isUploadedCv = cvType === "pdf" || cvType === "upload" || cvType === "file";
+    const resolvedCvType = isUploadedCv ? "upload" : "drive";
 
     if (!resolvedCvUrl) {
       return NextResponse.json(
         {
           success: false,
           message:
-            resolvedCvType === "pdf"
-              ? "অনুগ্রহ করে আপনার সিভি পিডিএফ (.pdf) ফাইল আপলোড করুন।"
+            isUploadedCv
+              ? "অনুগ্রহ করে আপনার জীবনবৃত্তান্ত / সিভি (.pdf, .doc, .docx) ফাইল আপলোড করুন।"
               : "অনুগ্রহ করে আপনার সিভির বৈধ Google Drive লিংক প্রদান করুন।",
         },
         { status: 400 }
@@ -123,14 +129,22 @@ export async function POST(request) {
       );
     }
 
+    const resolvedCountry =
+      (countryOfResidence === "other" || countryOfResidence === "অন্যান্য")
+        ? String(countryOther || "").trim() || "অন্যান্য"
+        : String(countryOfResidence || "").trim();
+
     const applicationDoc = {
       name: name.trim(),
       fatherName: fatherName ? fatherName.trim() : "",
       dateOfBirth: dateOfBirth || "",
-      phone: phone.trim(),
+      countryCode: countryCode ? countryCode.trim() : null,
+      phone: fullPhone,
+      phoneNumber: phoneNumber ? phoneNumber.trim() : fullPhone,
       email: email.trim().toLowerCase(),
-      nationality: nationality ? nationality.trim() : "বাংলাদেশী",
-      countryOfResidence: countryOfResidence ? countryOfResidence.trim() : "বাংলাদেশ",
+      nationality: nationality ? nationality.trim() : "",
+      countryOfResidence: resolvedCountry,
+      countryOther: countryOther ? countryOther.trim() : null,
       idType: idType || "nid",
       idNumber: idNumber ? idNumber.trim() : "",
       qualification: qualification.trim(),
@@ -144,9 +158,9 @@ export async function POST(request) {
       photoPublicId: photoPublicId ? String(photoPublicId).trim() : null,
       cvType: resolvedCvType,
       cvUrl: resolvedCvUrl,
-      cvPublicId: resolvedCvType === "pdf" && cvPublicId ? String(cvPublicId).trim() : null,
-      cvFileName: resolvedCvType === "pdf" && cvFileName ? String(cvFileName).trim() : null,
-      cvFileSize: resolvedCvType === "pdf" && cvFileSize ? Number(cvFileSize) : null,
+      cvPublicId: isUploadedCv && cvPublicId ? String(cvPublicId).trim() : null,
+      cvFileName: isUploadedCv && cvFileName ? String(cvFileName).trim() : null,
+      cvFileSize: isUploadedCv && cvFileSize ? Number(cvFileSize) : null,
       certificatesUrl: certificatesUrl ? certificatesUrl.trim() : "",
       certificatesType: certificatesType || (certificatesUrl ? "url" : ""),
       certificatesPublicId: certificatesPublicId ? String(certificatesPublicId).trim() : null,

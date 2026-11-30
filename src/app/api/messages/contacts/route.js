@@ -52,16 +52,21 @@ export async function GET(request) {
         .sort({ name: 1 })
         .toArray();
 
-      const contacts = users.map((u) => ({
-        id: u._id.toString(),
-        name: u.name,
-        email: u.email,
-        role: u.role || "student",
-        image: u.image || null,
-        studentId: u.studentId || null,
-        teacherId: u.teacherId || null,
-        designation: u.designation || null,
-      }));
+      const contacts = users.map((u) => {
+        const isOnline = Boolean(u.lastActiveAt && (Date.now() - new Date(u.lastActiveAt).getTime() < 90000));
+        return {
+          id: u._id.toString(),
+          name: u.name,
+          email: u.email,
+          role: u.role || "student",
+          image: u.image || null,
+          studentId: u.studentId || null,
+          teacherId: u.teacherId || null,
+          designation: u.designation || null,
+          lastActiveAt: u.lastActiveAt || null,
+          isOnline,
+        };
+      });
 
       return NextResponse.json({ success: true, contacts });
     }
@@ -115,16 +120,21 @@ export async function GET(request) {
       .sort({ name: 1 })
       .toArray();
 
-    const contacts = users.map((u) => ({
-      id: u._id.toString(),
-      name: u.name,
-      email: u.email,
-      role: u.role || "student",
-      image: u.image || null,
-      studentId: u.studentId || null,
-      teacherId: u.teacherId || null,
-      designation: u.designation || null,
-    }));
+    const contacts = users.map((u) => {
+      const isOnline = Boolean(u.lastActiveAt && (Date.now() - new Date(u.lastActiveAt).getTime() < 90000));
+      return {
+        id: u._id.toString(),
+        name: u.name,
+        email: u.email,
+        role: u.role || "student",
+        image: u.image || null,
+        studentId: u.studentId || null,
+        teacherId: u.teacherId || null,
+        designation: u.designation || null,
+        lastActiveAt: u.lastActiveAt || null,
+        isOnline,
+      };
+    });
 
     return NextResponse.json({ success: true, contacts });
   } catch (error) {

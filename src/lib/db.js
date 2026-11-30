@@ -75,6 +75,14 @@ export function getContactPermissionsCollection() {
   return db.collection("contact_permissions");
 }
 
+export function getTeacherAttendanceCollection() {
+  return db.collection("teacher_attendance");
+}
+
+export function getTeacherLeavesCollection() {
+  return db.collection("teacher_leaves");
+}
+
 /**
  * Generate sequential unique Teacher ID starting from "0203"
  */

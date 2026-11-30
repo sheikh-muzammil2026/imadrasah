@@ -18,6 +18,12 @@ import {
   Shield,
   Clock,
   RefreshCw,
+  CalendarCheck2,
+  CheckCircle2,
+  CalendarX2,
+  AlertTriangle,
+  Check,
+  X,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
@@ -53,6 +59,119 @@ export default function AdminDashboard() {
 
   // Users state with account status and roles
   const [users, setUsers] = useState([]);
+
+  // Teacher Attendance Monitoring State
+  const [teacherAttendanceRecords, setTeacherAttendanceRecords] = useState([]);
+  const [attendanceDateFilter, setAttendanceDateFilter] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+  const [attendanceStats, setAttendanceStats] = useState({
+    totalDaysPresent: 0,
+    totalClassesConducted: 0,
+    totalTeachingHours: 0,
+  });
+  const [loadingAttendance, setLoadingAttendance] = useState(false);
+
+  const fetchTeacherAttendanceAdmin = async (filterDate) => {
+    try {
+      setLoadingAttendance(true);
+      const targetDate = filterDate || attendanceDateFilter;
+      const res = await fetch(`/api/teacher-attendance?date=${encodeURIComponent(targetDate)}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setTeacherAttendanceRecords(data.records || []);
+        if (data.stats) setAttendanceStats(data.stats);
+      }
+    } catch (err) {
+      console.error("Error loading teacher attendance for admin:", err);
+    } finally {
+      setLoadingAttendance(false);
+    }
+  };
+
+  // Teacher Leaves State for Admin
+  const [teacherLeaves, setTeacherLeaves] = useState([]);
+  const [loadingLeaves, setLoadingLeaves] = useState(false);
+  const [leaveStatusFilter, setLeaveStatusFilter] = useState("all");
+  const [pendingLeavesCount, setPendingLeavesCount] = useState(0);
+  const [leaveStats, setLeaveStats] = useState({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    emergency: 0,
+  });
+  const [reviewingLeaveId, setReviewingLeaveId] = useState(null);
+  const [reviewRemarks, setReviewRemarks] = useState("");
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [selectedLeave, setSelectedLeave] = useState(null);
+  const [reviewAction, setReviewAction] = useState("approved"); // "approved" | "rejected"
+
+  const fetchTeacherLeavesAdmin = async (filterStatus) => {
+    try {
+      setLoadingLeaves(true);
+      const targetStatus = filterStatus !== undefined ? filterStatus : leaveStatusFilter;
+      const url =
+        targetStatus && targetStatus !== "all"
+          ? `/api/teacher-leaves?status=${encodeURIComponent(targetStatus)}`
+          : "/api/teacher-leaves";
+      const res = await fetch(url);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setTeacherLeaves(data.leaves || []);
+        if (data.stats) {
+          setLeaveStats(data.stats);
+          setPendingLeavesCount(data.stats.pending || 0);
+        }
+      }
+    } catch (err) {
+      console.error("Error loading teacher leaves for admin:", err);
+    } finally {
+      setLoadingLeaves(false);
+    }
+  };
+
+  const handleOpenReviewModal = (leave, action) => {
+    setSelectedLeave(leave);
+    setReviewAction(action);
+    setReviewRemarks(leave.adminRemarks || "");
+    setShowReviewModal(true);
+  };
+
+  const handleConfirmReview = async () => {
+    if (!selectedLeave) return;
+    try {
+      setReviewingLeaveId(selectedLeave._id || selectedLeave.id);
+      const res = await fetch(`/api/teacher-leaves/${selectedLeave._id || selectedLeave.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": currentUser?.id || "",
+          "x-user-role": currentUser?.role || "admin",
+          "x-user-email": currentUser?.email || "",
+        },
+        body: JSON.stringify({
+          status: reviewAction,
+          adminRemarks: reviewRemarks,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.success(data.message || "ছুটির আবেদনটি আপডেট করা হয়েছে।");
+        setShowReviewModal(false);
+        setSelectedLeave(null);
+        setReviewRemarks("");
+        fetchTeacherLeavesAdmin();
+      } else {
+        toast.error(data.message || "আপডেট করা যায়নি।");
+      }
+    } catch {
+      toast.error("সার্ভার ত্রুটি হয়েছে।");
+    } finally {
+      setReviewingLeaveId(null);
+    }
+  };
 
   const loadUsersAndStats = async () => {
     initStore();
@@ -101,14 +220,17 @@ export default function AdminDashboard() {
 
     // Fetch pending counts for notice banners
     try {
-      const [resEnr, resApp] = await Promise.all([
+      const [resEnr, resApp, resLeaves] = await Promise.all([
         fetch("/api/course-enrollments?status=pending"),
         fetch("/api/teacher-applications?status=pending"),
+        fetch("/api/teacher-leaves?status=pending"),
       ]);
       const dataEnr = await resEnr.json().catch(() => ({}));
       const dataApp = await resApp.json().catch(() => ({}));
+      const dataLeaves = await resLeaves.json().catch(() => ({}));
       if (dataEnr.success) setPendingEnrollmentsCount(dataEnr.count || 0);
       if (dataApp.success) setPendingAppsCount(dataApp.count || 0);
+      if (dataLeaves.success) setPendingLeavesCount(dataLeaves.stats?.pending || dataLeaves.count || 0);
     } catch {
       // Ignore count fetch errors
     }
@@ -116,6 +238,8 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     loadUsersAndStats();
+    fetchTeacherAttendanceAdmin();
+    fetchTeacherLeavesAdmin();
   }, []);
 
   // Synchronize active tab with URL hash / search params (#users, #courses, ?tab=users)
@@ -140,6 +264,22 @@ export default function AdminDashboard() {
         setActiveTab("overview");
         setTimeout(() => {
           const el = document.getElementById("courses");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 100);
+      } else if (activeTarget === "attendance") {
+        setActiveTab("attendance");
+        setTimeout(() => {
+          const el = document.getElementById("attendance");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 100);
+      } else if (activeTarget === "leaves" || activeTarget === "teacher-leaves") {
+        setActiveTab("leaves");
+        setTimeout(() => {
+          const el = document.getElementById("leaves");
           if (el) {
             el.scrollIntoView({ behavior: "smooth", block: "start" });
           }
@@ -356,13 +496,20 @@ export default function AdminDashboard() {
         {[
           { id: "overview", label: "কোর্স ব্যবস্থাপনা", icon: BookOpen },
           { id: "users", label: "ব্যবহারকারী তালিকা", icon: Users },
+          { id: "attendance", label: "শিক্ষক হাজিরা পর্যবেক্ষণ", icon: CalendarCheck2 },
+          {
+            id: "leaves",
+            label: "শিক্ষক ছুটির আবেদন",
+            icon: CalendarX2,
+            badge: pendingLeavesCount,
+          },
         ].map((tab) => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
               onClick={() => handleTabClick(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer relative ${
                 activeTab === tab.id
                   ? "bg-[#0D47A1] text-white shadow-xs"
                   : "bg-white text-[#0D47A1] border border-[#90CAF9] hover:bg-[#E3F2FD]"
@@ -370,6 +517,11 @@ export default function AdminDashboard() {
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
+              {Boolean(tab.badge && tab.badge > 0) && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                  {tab.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -569,6 +721,545 @@ export default function AdminDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Teacher Attendance Monitoring */}
+      {activeTab === "attendance" && (
+        <div id="attendance" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div>
+              <h2 className="text-base font-bold text-[#0D47A1] flex items-center gap-2">
+                <CalendarCheck2 className="w-5 h-5 text-emerald-600" />
+                শিক্ষক দৈনিক হাজিরা ও ক্লাস লগ পর্যবেক্ষণ
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                শিক্ষকবৃন্দের দৈনিক উপস্থিতি, পরিচালিত ক্লাসের বিবরণ ও পাঠদানের সময়কাল ট্র্যাক করুন
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                <label className="text-[11px] font-semibold text-slate-600">তারিখ:</label>
+                <input
+                  type="date"
+                  value={attendanceDateFilter}
+                  onChange={(e) => {
+                    setAttendanceDateFilter(e.target.value);
+                    fetchTeacherAttendanceAdmin(e.target.value);
+                  }}
+                  className="bg-transparent text-xs font-bold text-[#0D47A1] outline-hidden cursor-pointer"
+                />
+              </div>
+
+              <button
+                onClick={() => fetchTeacherAttendanceAdmin(attendanceDateFilter)}
+                disabled={loadingAttendance}
+                className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-[#0D47A1] hover:bg-slate-50 transition cursor-pointer"
+                title="রিফ্রেশ করুন"
+              >
+                <RefreshCw className={`w-4 h-4 ${loadingAttendance ? "animate-spin" : ""}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Daily Attendance Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="card-white-sm border-l-4 border-l-emerald-600">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-slate-600">উপস্থিত শিক্ষক</p>
+                  <h3 className="text-2xl font-black text-emerald-700 mt-1">
+                    {attendanceStats.totalDaysPresent || teacherAttendanceRecords.length} জন
+                  </h3>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+
+            <div className="card-white-sm border-l-4 border-l-[#2196F3]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-slate-600">মোট পরিচালিত ক্লাস</p>
+                  <h3 className="text-2xl font-black text-[#0D47A1] mt-1">
+                    {attendanceStats.totalClassesConducted || 0} টি
+                  </h3>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0D47A1] flex items-center justify-center">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+
+            <div className="card-white-sm border-l-4 border-l-amber-500">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-slate-600">মোট পাঠদানের সময়কাল</p>
+                  <h3 className="text-2xl font-black text-amber-700 mt-1">
+                    {attendanceStats.totalTeachingHours || 0} ঘণ্টা
+                  </h3>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Teacher Attendance & Class Log Table */}
+          <div className="table-responsive">
+            <table className="table-default">
+              <thead className="table-thead">
+                <tr>
+                  <th className="table-th">শিক্ষক ও আইডি</th>
+                  <th className="table-th">চেক-ইন সময়</th>
+                  <th className="table-th text-center">স্ট্যাটাস</th>
+                  <th className="table-th text-center">মোট ক্লাস ও সময়</th>
+                  <th className="table-th">পরিচালিত ক্লাসের বিবরণ ও বিষয়</th>
+                </tr>
+              </thead>
+              <tbody className="table-tbody">
+                {loadingAttendance ? (
+                  <tr>
+                    <td colSpan={5} className="table-td text-center py-8 text-slate-400">
+                      <div className="flex items-center justify-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin text-[#0D47A1]" />
+                        <span>হাজিরা তথ্য লোড হচ্ছে...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : teacherAttendanceRecords.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="table-td text-center py-10 text-slate-400">
+                      <div className="flex flex-col items-center justify-center gap-1">
+                        <CalendarCheck2 className="w-8 h-8 text-slate-300 mb-1" />
+                        <p className="text-sm font-semibold text-slate-600">
+                          উক্ত তারিখে ({attendanceDateFilter}) কোনো শিক্ষকের হাজিরার তথ্য পাওয়া যায়নি।
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          শিক্ষকগণ ড্যাশবোর্ড থেকে দৈনিক চেক-ইন ও ক্লাস লগ এন্ট্রি দিলে এখানে তালিকাভুক্ত হবে।
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  teacherAttendanceRecords.map((rec) => {
+                    const recId = rec._id || `${rec.teacherEmail}-${rec.date}`;
+                    const classes = Array.isArray(rec.classesConducted) ? rec.classesConducted : [];
+                    return (
+                      <tr key={recId} className="hover:bg-[#E3F2FD]/20">
+                        <td className="table-td">
+                          <div className="font-bold text-[#0D47A1]">{rec.teacherName}</div>
+                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            ID: {rec.teacherId || "0203"} • {rec.teacherEmail}
+                          </div>
+                        </td>
+                        <td className="table-td text-slate-700 font-semibold whitespace-nowrap">
+                          {rec.checkInTime || "—"}
+                        </td>
+                        <td className="table-td text-center whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              rec.status === "present"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : rec.status === "late"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                            }`}
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            {rec.status === "present"
+                              ? "উপস্থিত"
+                              : rec.status === "late"
+                              ? "বিলম্বিত"
+                              : "অনুপস্থিত"}
+                          </span>
+                        </td>
+                        <td className="table-td text-center whitespace-nowrap">
+                          <span className="font-bold text-[#0D47A1]">{rec.totalClasses || classes.length} টি ক্লাস</span>
+                          <div className="text-[11px] text-slate-500 font-medium">
+                            {rec.totalHours || 0} ঘণ্টা
+                          </div>
+                        </td>
+                        <td className="table-td">
+                          {classes.length > 0 ? (
+                            <div className="space-y-1.5 max-w-md">
+                              {classes.map((cls, idx) => (
+                                <div
+                                  key={idx}
+                                  className="text-xs bg-slate-50 p-2 rounded-lg border border-slate-200/80"
+                                >
+                                  <div className="flex items-center justify-between font-bold text-[#0D47A1] gap-2">
+                                    <span>{cls.courseTitle || "সাধারণ ক্লাস"}</span>
+                                    <span className="text-[11px] font-semibold text-slate-600 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                                      {cls.durationHours || 1} ঘণ্টা • {cls.studentCount || 0} জন
+                                    </span>
+                                  </div>
+                                  {cls.topic && (
+                                    <div className="text-slate-700 text-[11px] mt-0.5">
+                                      <span className="font-semibold text-slate-500">বিষয়:</span> {cls.topic}
+                                    </div>
+                                  )}
+                                  {cls.notes && (
+                                    <div className="text-slate-500 text-[10px] italic mt-0.5">
+                                      {cls.notes}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">কোনো ক্লাসের লগ নেই</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Teacher Leaves Management */}
+      {activeTab === "leaves" && (
+        <div id="leaves" className="space-y-4">
+          {/* Header & Filter Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div>
+              <h2 className="text-base font-bold text-[#0D47A1] flex items-center gap-2">
+                <CalendarX2 className="w-5 h-5 text-amber-600" />
+                শিক্ষক ছুটির আবেদন ও পর্যালোচনা
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                শিক্ষকবৃন্দের ছুটির আবেদনসমূহ পর্যালোচনা করুন, ৭ দিনের পূর্ব বিজ্ঞপ্তি নীতি ও জরুরি ছুটি যাচাই করে অনুমোদন বা বাতিল করুন।
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => fetchTeacherLeavesAdmin(leaveStatusFilter)}
+                disabled={loadingLeaves}
+                className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-[#0D47A1] hover:bg-slate-50 transition cursor-pointer"
+                title="রিফ্রেশ করুন"
+              >
+                <RefreshCw className={`w-4 h-4 ${loadingLeaves ? "animate-spin" : ""}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Metric Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="card-white-sm border-l-4 border-l-[#2196F3]">
+              <p className="text-xs font-semibold text-slate-600">মোট আবেদন</p>
+              <h3 className="text-2xl font-black text-[#0D47A1] mt-1">{leaveStats.total || 0} টি</h3>
+            </div>
+            <div className="card-white-sm border-l-4 border-l-amber-500">
+              <p className="text-xs font-semibold text-slate-600">অপেক্ষমাণ আবেদন</p>
+              <h3 className="text-2xl font-black text-amber-600 mt-1">{leaveStats.pending || 0} টি</h3>
+            </div>
+            <div className="card-white-sm border-l-4 border-l-emerald-600">
+              <p className="text-xs font-semibold text-slate-600">অনুমোদিত আবেদন</p>
+              <h3 className="text-2xl font-black text-emerald-700 mt-1">{leaveStats.approved || 0} টি</h3>
+            </div>
+            <div className="card-white-sm border-l-4 border-l-rose-500">
+              <p className="text-xs font-semibold text-slate-600">জরুরি ছুটি (Emergency)</p>
+              <h3 className="text-2xl font-black text-rose-700 mt-1">{leaveStats.emergency || 0} টি</h3>
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: "all", label: "সকল আবেদন" },
+              { id: "pending", label: "অপেক্ষমাণ", count: leaveStats.pending },
+              { id: "approved", label: "অনুমোদিত", count: leaveStats.approved },
+              { id: "rejected", label: "প্রত্যাখ্যাত", count: leaveStats.rejected },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => {
+                  setLeaveStatusFilter(f.id);
+                  fetchTeacherLeavesAdmin(f.id);
+                }}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  leaveStatusFilter === f.id
+                    ? "bg-[#0D47A1] text-white shadow-xs"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                <span>{f.label}</span>
+                {f.count !== undefined && f.count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                      leaveStatusFilter === f.id
+                        ? "bg-white text-[#0D47A1]"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {f.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Leaves Table */}
+          <div className="table-responsive">
+            <table className="table-default">
+              <thead className="table-thead">
+                <tr>
+                  <th className="table-th">শিক্ষক ও আইডি</th>
+                  <th className="table-th">ছুটির ধরন ও মেয়াদ</th>
+                  <th className="table-th">নীতিমালা ও কারণ</th>
+                  <th className="table-th">বিকল্প শিক্ষক</th>
+                  <th className="table-th text-center">স্ট্যাটাস</th>
+                  <th className="table-th text-right">কার্যক্রম</th>
+                </tr>
+              </thead>
+              <tbody className="table-tbody">
+                {loadingLeaves ? (
+                  <tr>
+                    <td colSpan={6} className="table-td text-center py-8 text-slate-400">
+                      <div className="flex items-center justify-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin text-[#0D47A1]" />
+                        <span>ছুটির আবেদন লোড হচ্ছে...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : teacherLeaves.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="table-td text-center py-10 text-slate-400">
+                      <div className="flex flex-col items-center justify-center gap-1">
+                        <CalendarX2 className="w-8 h-8 text-slate-300 mb-1" />
+                        <p className="text-sm font-semibold text-slate-600">
+                          কোনো ছুটির আবেদন পাওয়া যায়নি।
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  teacherLeaves.map((leave) => {
+                    const lid = leave._id || leave.id;
+                    const typeLabel =
+                      leave.leaveType === "medical"
+                        ? "অসুস্থতাজনিত"
+                        : leave.leaveType === "umrah_hajj"
+                        ? "হজ্জ / ওমরাহ"
+                        : leave.leaveType === "educational"
+                        ? "শিক্ষামূলক"
+                        : leave.leaveType === "other"
+                        ? "অন্যান্য"
+                        : "ব্যক্তিগত / পারিবারিক";
+
+                    return (
+                      <tr key={lid} className="hover:bg-[#E3F2FD]/20">
+                        <td className="table-td">
+                          <div className="font-bold text-[#0D47A1]">{leave.teacherName}</div>
+                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            ID: {leave.teacherId || "0203"} • {leave.teacherEmail}
+                          </div>
+                        </td>
+                        <td className="table-td">
+                          <div className="font-semibold text-slate-800 text-xs">{typeLabel}</div>
+                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            {leave.startDate} হতে {leave.endDate}
+                          </div>
+                          <div className="text-[11px] font-bold text-[#0D47A1] mt-0.5">
+                            {leave.daysCount} দিন
+                          </div>
+                        </td>
+                        <td className="table-td max-w-xs">
+                          {leave.isEmergency ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 mb-1">
+                              <ShieldAlert className="w-3 h-3" />
+                              জরুরি ছুটি (Emergency)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 mb-1">
+                              ✓ ৭ দিনের সাধারণ ছুটি
+                            </span>
+                          )}
+                          <p className="text-xs text-slate-700 line-clamp-2">{leave.reason}</p>
+                          {leave.emergencyReason && leave.isEmergency && (
+                            <p className="text-[11px] text-rose-700 italic mt-0.5">
+                              জরুরি কারণ: {leave.emergencyReason}
+                            </p>
+                          )}
+                          {leave.adminRemarks && (
+                            <div className="text-[11px] bg-slate-100 p-1.5 rounded text-slate-600 mt-1">
+                              <span className="font-semibold text-[#0D47A1]">নোট:</span> {leave.adminRemarks}
+                            </div>
+                          )}
+                        </td>
+                        <td className="table-td text-xs text-slate-600">
+                          {leave.substituteTeacher || <span className="text-slate-400">—</span>}
+                        </td>
+                        <td className="table-td text-center whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              leave.status === "approved"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : leave.status === "rejected"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                            }`}
+                          >
+                            {leave.status === "approved"
+                              ? "অনুমোদিত"
+                              : leave.status === "rejected"
+                              ? "প্রত্যাখ্যাত"
+                              : "অপেক্ষমাণ"}
+                          </span>
+                        </td>
+                        <td className="table-td text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {leave.status === "pending" ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenReviewModal(leave, "approved")}
+                                  className="btn-primary text-[11px] py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"
+                                  title="ছুটি অনুমোদন করুন"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>অনুমোদন</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenReviewModal(leave, "rejected")}
+                                  className="py-1 px-2 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer"
+                                  title="ছুটি বাতিল করুন"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>বাতিল</span>
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenReviewModal(leave, leave.status)}
+                                className="text-[11px] text-slate-600 hover:text-[#0D47A1] underline cursor-pointer"
+                              >
+                                মন্তব্য পরিবর্তন
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Leave Review Modal */}
+      {showReviewModal && selectedLeave && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-[#90CAF9] shadow-2xl p-6 space-y-4 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between border-b border-[#90CAF9]/40 pb-3">
+              <h3 className="text-sm font-bold text-[#0D47A1] flex items-center gap-1.5">
+                <CalendarX2 className="w-4 h-4 text-amber-600" />
+                ছুটির আবেদন পর্যালোচনা
+              </h3>
+              <button
+                onClick={() => {
+                  setShowReviewModal(false);
+                  setSelectedLeave(null);
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+              <div className="font-bold text-[#0D47A1]">{selectedLeave.teacherName}</div>
+              <div className="text-slate-600">
+                তারিখ: {selectedLeave.startDate} হতে {selectedLeave.endDate} ({selectedLeave.daysCount} দিন)
+              </div>
+              <div className="text-slate-600">
+                <span className="font-semibold">কারণ:</span> {selectedLeave.reason}
+              </div>
+              {selectedLeave.isEmergency && (
+                <div className="text-rose-700 font-bold">
+                  🚨 জরুরি ছুটি: {selectedLeave.emergencyReason}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="form-label text-xs">সিদ্ধান্ত নির্বাচন করুন *</label>
+                <div className="grid grid-cols-2 gap-2 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setReviewAction("approved")}
+                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                      reviewAction === "approved"
+                        ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    অনুমোদন করুন (Approve)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReviewAction("rejected")}
+                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                      reviewAction === "rejected"
+                        ? "bg-rose-600 text-white border-rose-600 shadow-xs"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    প্রত্যাখ্যান করুন (Reject)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="form-label text-xs">প্রশাসনিক মন্তব্য / নোট (ঐচ্ছিক)</label>
+                <textarea
+                  rows={2}
+                  value={reviewRemarks}
+                  onChange={(e) => setReviewRemarks(e.target.value)}
+                  placeholder="শিক্ষকের জ্ঞাতার্থে কোনো দিকনির্দেশনা বা নোট..."
+                  className="form-textarea text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#90CAF9]/40">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReviewModal(false);
+                  setSelectedLeave(null);
+                }}
+                className="btn-outline text-xs py-2 px-3.5"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReview}
+                disabled={Boolean(reviewingLeaveId)}
+                className={`text-xs py-2 px-5 font-bold rounded-xl text-white transition cursor-pointer ${
+                  reviewAction === "approved"
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-rose-600 hover:bg-rose-700"
+                }`}
+              >
+                {reviewingLeaveId ? "সংরক্ষণ হচ্ছে..." : "সিদ্ধান্ত নিশ্চিত করুন"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -74,6 +74,9 @@ export default function MessagesPage() {
   const [mobileShowChat, setMobileShowChat] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const chatContainerRef = useRef(null);
+  const isNearBottomRef = useRef(true);
+  const activeConvIdRef = useRef(null);
   const fileInputRef = useRef(null);
 
   // Scroll to bottom of chat
@@ -81,9 +84,38 @@ export default function MessagesPage() {
     messagesEndRef.current?.scrollIntoView({ behavior });
   };
 
+  const handleChatScroll = () => {
+    if (!chatContainerRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+    isNearBottomRef.current = scrollHeight - scrollTop - clientHeight < 60;
+  };
+
   useEffect(() => {
-    scrollToBottom("auto");
-  }, [messages]);
+    if (!activeConversation?.id) return;
+    const convChanged = activeConvIdRef.current !== activeConversation.id;
+    if (convChanged) {
+      activeConvIdRef.current = activeConversation.id;
+      isNearBottomRef.current = true;
+      scrollToBottom("auto");
+      return;
+    }
+
+    if (isNearBottomRef.current) {
+      scrollToBottom("smooth");
+    }
+  }, [messages, activeConversation?.id]);
+
+  // Periodic heartbeat while tab is active
+  useEffect(() => {
+    const sendHeartbeat = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        fetch("/api/messages/heartbeat", { method: "POST" }).catch(() => {});
+      }
+    };
+    sendHeartbeat();
+    const interval = setInterval(sendHeartbeat, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Load User on Mount
   useEffect(() => {
@@ -181,6 +213,7 @@ export default function MessagesPage() {
   const handleSelectConversation = (conv) => {
     setActiveConversation(conv);
     setMobileShowChat(true);
+    isNearBottomRef.current = true;
     fetchMessages(conv.id);
   };
 
@@ -235,6 +268,8 @@ export default function MessagesPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success && data.message) {
         setMessages((prev) => [...prev, data.message]);
+        isNearBottomRef.current = true;
+        scrollToBottom("smooth");
         fetchConversations(true);
       } else {
         toast.error(data.message || "বার্তা পাঠাতে ব্যর্থ হয়েছে।");
@@ -499,6 +534,12 @@ export default function MessagesPage() {
                           {other.name ? other.name.charAt(0).toUpperCase() : "U"}
                         </div>
                       )}
+                      {other.isOnline && (
+                        <span
+                          className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full shadow-xs"
+                          title="অনলাইন আছেন"
+                        />
+                      )}
                       {conv.unreadCount > 0 && (
                         <span className="absolute -top-1 -right-1 bg-red-600 text-white font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                           {conv.unreadCount}
@@ -566,9 +607,11 @@ export default function MessagesPage() {
                   {/* Mobile Back Button */}
                   <button
                     onClick={() => setMobileShowChat(false)}
-                    className="p-1 text-slate-500 hover:text-[#0D47A1] md:hidden cursor-pointer"
+                    className="px-2 py-1 bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#90CAF9]/40 rounded-lg text-xs font-bold md:hidden cursor-pointer flex items-center gap-1 border border-[#90CAF9]/50 shadow-2xs"
+                    title="সকল চ্যাট তালিকায় ফিরে যান"
                   >
-                    <ArrowLeft className="w-5 h-5" />
+                    <ArrowLeft className="w-4 h-4" />
+                    <span className="text-[11px]">সব চ্যাট</span>
                   </button>
 
                   {/* Recipient Avatar */}
@@ -586,6 +629,12 @@ export default function MessagesPage() {
                           : "U"}
                       </div>
                     )}
+                    {activeConversation.recipient?.isOnline && (
+                      <span
+                        className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full shadow-xs"
+                        title="অনলাইন আছেন"
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -597,6 +646,21 @@ export default function MessagesPage() {
                         {siteConfig.roleLabels?.[activeConversation.recipient?.role]?.bn ||
                           "ব্যবহারকারী"}
                       </span>
+                      {activeConversation.recipient?.isOnline ? (
+                        <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span>অনলাইন</span>
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">
+                          {activeConversation.recipient?.lastActiveAt
+                            ? `সর্বশেষ: ${new Date(activeConversation.recipient.lastActiveAt).toLocaleTimeString("bn-BD", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}`
+                            : "অফলাইন"}
+                        </span>
+                      )}
                     </div>
                     <p className="text-[10px] text-slate-400">
                       {activeConversation.recipient?.email}
@@ -614,7 +678,11 @@ export default function MessagesPage() {
               </div>
 
               {/* Messages Body */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFD]/60">
+              <div
+                ref={chatContainerRef}
+                onScroll={handleChatScroll}
+                className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFD]/60"
+              >
                 {loadingMessages ? (
                   <div className="flex items-center justify-center h-full">
                     <Loader2 className="w-6 h-6 text-[#0D47A1] animate-spin" />
@@ -868,17 +936,25 @@ export default function MessagesPage() {
                     onClick={() => handleStartConversationWithContact(contact.id)}
                     className="w-full p-2.5 text-left flex items-center gap-3 hover:bg-[#E3F2FD]/50 rounded-xl transition cursor-pointer"
                   >
-                    {contact.image ? (
-                      <img
-                        src={contact.image}
-                        alt={contact.name}
-                        className="w-9 h-9 rounded-full object-cover border border-[#90CAF9]"
-                      />
-                    ) : (
-                      <div className="w-9 h-9 rounded-full bg-[#E3F2FD] border border-[#90CAF9] text-[#0D47A1] font-bold text-xs flex items-center justify-center">
-                        {contact.name.charAt(0)}
-                      </div>
-                    )}
+                    <div className="relative shrink-0">
+                      {contact.image ? (
+                        <img
+                          src={contact.image}
+                          alt={contact.name}
+                          className="w-9 h-9 rounded-full object-cover border border-[#90CAF9]"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full bg-[#E3F2FD] border border-[#90CAF9] text-[#0D47A1] font-bold text-xs flex items-center justify-center">
+                          {contact.name.charAt(0)}
+                        </div>
+                      )}
+                      {contact.isOnline && (
+                        <span
+                          className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full shadow-xs"
+                          title="অনলাইন আছেন"
+                        />
+                      )}
+                    </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-[#0D47A1] truncate">{contact.name}</p>
                       <p className="text-[10px] text-slate-400 truncate">{contact.email}</p>

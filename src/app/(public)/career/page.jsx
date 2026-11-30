@@ -27,6 +27,108 @@ import {
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 
+export const COUNTRY_DIAL_CODES = [
+  { code: "+880", label: "🇧🇩 বাংলাদেশ (+880)" },
+  { code: "+966", label: "🇸🇦 সৌদি আরব (+966)" },
+  { code: "+971", label: "🇦🇪 সংযুক্ত আরব আমিরাত (+971)" },
+  { code: "+974", label: "🇶🇦 কাতার (+974)" },
+  { code: "+965", label: "🇰🇼 কুয়েত (+965)" },
+  { code: "+968", label: "🇴🇲 ওমান (+968)" },
+  { code: "+973", label: "🇧🇭 বাহরাইন (+973)" },
+  { code: "+60", label: "🇲🇾 মালয়েশিয়া (+60)" },
+  { code: "+65", label: "🇸🇬 সিঙ্গাপুর (+65)" },
+  { code: "+44", label: "🇬🇧 যুক্তরাজ্য (+44)" },
+  { code: "+1", label: "🇺🇸 যুক্তরাষ্ট্র / কানাডা (+1)" },
+  { code: "+39", label: "🇮🇹 ইতালি (+39)" },
+  { code: "+49", label: "🇩🇪 জার্মানি (+49)" },
+  { code: "+33", label: "🇫🇷 ফ্রান্স (+33)" },
+  { code: "+61", label: "🇦🇺 অস্ট্রেলিয়া (+61)" },
+  { code: "+91", label: "🇮🇳 ভারত (+91)" },
+  { code: "+92", label: "🇵🇰 পাকিস্তান (+92)" },
+  { code: "+90", label: "🇹🇷 তুরস্ক (+90)" },
+  { code: "+20", label: "🇪🇬 মিশর (+20)" },
+  { code: "+81", label: "🇯🇵 জাপান (+81)" },
+  { code: "+82", label: "🇰🇷 দক্ষিণ কোরিয়া (+82)" },
+  { code: "+34", label: "🇪🇸 স্পেন (+34)" },
+  { code: "+46", label: "🇸🇪 সুইডেন (+46)" },
+  { code: "+41", label: "🇨🇭 সুইজারল্যান্ড (+41)" },
+  { code: "+31", label: "🇳🇱 নেদারল্যান্ডস (+31)" },
+  { code: "+353", label: "🇮🇪 আয়ারল্যান্ড (+353)" },
+  { code: "+64", label: "🇳🇿 নিউজিল্যান্ড (+64)" },
+  { code: "+27", label: "🇿🇦 দক্ষিণ আফ্রিকা (+27)" },
+];
+
+export const COUNTRIES_LIST = [
+  { id: "afghanistan", nameBn: "আফগানিস্তান (Afghanistan)" },
+  { id: "albania", nameBn: "আলবেনিয়া (Albania)" },
+  { id: "algeria", nameBn: "আলজেরিয়া (Algeria)" },
+  { id: "argentina", nameBn: "আর্জেন্টিনা (Argentina)" },
+  { id: "australia", nameBn: "অস্ট্রেলিয়া (Australia)" },
+  { id: "austria", nameBn: "অস্ট্রিয়া (Austria)" },
+  { id: "azerbaijan", nameBn: "আজারবাইজান (Azerbaijan)" },
+  { id: "bahrain", nameBn: "বাহরাইন (Bahrain)" },
+  { id: "bangladesh", nameBn: "বাংলাদেশ (Bangladesh)" },
+  { id: "belgium", nameBn: "বেলজিয়াম (Belgium)" },
+  { id: "bhutan", nameBn: "ভুটান (Bhutan)" },
+  { id: "brazil", nameBn: "ব্রাজিল (Brazil)" },
+  { id: "brunei", nameBn: "ব্রুনাই (Brunei)" },
+  { id: "canada", nameBn: "কানাডা (Canada)" },
+  { id: "china", nameBn: "চীন (China)" },
+  { id: "cyprus", nameBn: "সাইপ্রাস (Cyprus)" },
+  { id: "denmark", nameBn: "ডেনমার্ক (Denmark)" },
+  { id: "egypt", nameBn: "মিশর (Egypt)" },
+  { id: "finland", nameBn: "ফিনল্যান্ড (Finland)" },
+  { id: "france", nameBn: "ফ্রান্স (France)" },
+  { id: "germany", nameBn: "জার্মানি (Germany)" },
+  { id: "greece", nameBn: "গ্রিস (Greece)" },
+  { id: "hong_kong", nameBn: "হংকং (Hong Kong)" },
+  { id: "india", nameBn: "ভারত (India)" },
+  { id: "indonesia", nameBn: "ইন্দোনেশিয়া (Indonesia)" },
+  { id: "iran", nameBn: "ইরান (Iran)" },
+  { id: "iraq", nameBn: "ইরাক (Iraq)" },
+  { id: "ireland", nameBn: "আয়ারল্যান্ড (Ireland)" },
+  { id: "italy", nameBn: "ইতালি (Italy)" },
+  { id: "japan", nameBn: "জাপান (Japan)" },
+  { id: "jordan", nameBn: "জর্ডান (Jordan)" },
+  { id: "kenya", nameBn: "কেনিয়া (Kenya)" },
+  { id: "kuwait", nameBn: "কুয়েত (Kuwait)" },
+  { id: "lebanon", nameBn: "লেবানন (Lebanon)" },
+  { id: "libya", nameBn: "লিবিয়া (Libya)" },
+  { id: "malaysia", nameBn: "মালয়েশিয়া (Malaysia)" },
+  { id: "maldives", nameBn: "মালদ্বীপ (Maldives)" },
+  { id: "morocco", nameBn: "মরক্কো (Morocco)" },
+  { id: "myanmar", nameBn: "মিয়ানমার (Myanmar)" },
+  { id: "nepal", nameBn: "নেপাল (Nepal)" },
+  { id: "netherlands", nameBn: "নেদারল্যান্ডস (Netherlands)" },
+  { id: "new_zealand", nameBn: "নিউজিল্যান্ড (New Zealand)" },
+  { id: "nigeria", nameBn: "নাইজেরিয়া (Nigeria)" },
+  { id: "norway", nameBn: "নরওয়ে (Norway)" },
+  { id: "oman", nameBn: "ওমান (Oman)" },
+  { id: "pakistan", nameBn: "পাকিস্তান (Pakistan)" },
+  { id: "palestine", nameBn: "ফিলিস্তিন (Palestine)" },
+  { id: "philippines", nameBn: "ফিলিপাইন (Philippines)" },
+  { id: "poland", nameBn: "পোল্যান্ড (Poland)" },
+  { id: "portugal", nameBn: "পর্তুগাল (Portugal)" },
+  { id: "qatar", nameBn: "কাতার (Qatar)" },
+  { id: "russia", nameBn: "রাশিয়া (Russia)" },
+  { id: "saudi_arabia", nameBn: "সৌদি আরব (Saudi Arabia)" },
+  { id: "singapore", nameBn: "সিঙ্গাপুর (Singapore)" },
+  { id: "south_africa", nameBn: "দক্ষিণ আফ্রিকা (South Africa)" },
+  { id: "south_korea", nameBn: "দক্ষিণ কোরিয়া (South Korea)" },
+  { id: "spain", nameBn: "স্পেন (Spain)" },
+  { id: "sri_lanka", nameBn: "শ্রীলঙ্কা (Sri Lanka)" },
+  { id: "sweden", nameBn: "সুইডেন (Sweden)" },
+  { id: "switzerland", nameBn: "সুইজারল্যান্ড (Switzerland)" },
+  { id: "syria", nameBn: "সিরিয়া (Syria)" },
+  { id: "thailand", nameBn: "থাইল্যান্ড (Thailand)" },
+  { id: "turkey", nameBn: "তুরস্ক (Turkey)" },
+  { id: "uae", nameBn: "সংযুক্ত আরব আমিরাত (United Arab Emirates)" },
+  { id: "uk", nameBn: "যুক্তরাজ্য (United Kingdom)" },
+  { id: "usa", nameBn: "যুক্তরাষ্ট্র (United States)" },
+  { id: "yemen", nameBn: "ইয়েমেন (Yemen)" },
+  { id: "other", nameBn: "অন্যান্য (Other)" },
+];
+
 export default function CareerPage() {
   const policy = siteConfig.teacherRecruitmentPolicy;
 
@@ -34,10 +136,12 @@ export default function CareerPage() {
     name: "",
     fatherName: "",
     dateOfBirth: "",
+    countryCode: "+880",
     phone: "",
     email: "",
     nationality: "বাংলাদেশী",
-    countryOfResidence: "বাংলাদেশ",
+    countryOfResidence: "", // Neutral, no pre-selection
+    countryOther: "",
     idType: "nid", // "nid" or "passport"
     idNumber: "",
     qualification: siteConfig.teacherQualifications[6] || "দাওরায়ে হাদীস (কওমি মাদরাসা)",
@@ -49,7 +153,7 @@ export default function CareerPage() {
     photoType: "upload", // "upload" | "url"
     photoUrl: "",
     photoPublicId: "",
-    cvType: "pdf", // "pdf" | "drive"
+    cvType: "upload", // "upload" | "drive"
     cvUrl: "",
     cvPublicId: "",
     cvFileName: "",
@@ -70,7 +174,7 @@ export default function CareerPage() {
   });
 
   const [driveCvUrl, setDriveCvUrl] = useState("");
-  const [uploadedPdf, setUploadedPdf] = useState(null); // { url, publicId, fileName, fileSize }
+  const [uploadedCv, setUploadedCv] = useState(null); // { url, publicId, fileName, fileSize, isDoc }
   const [uploadingCv, setUploadingCv] = useState(false);
   const cvFileInputRef = useRef(null);
 
@@ -88,7 +192,7 @@ export default function CareerPage() {
   const [submitted, setSubmitted] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
 
-  const MAX_CV_PDF_BYTES = 5 * 1024 * 1024; // 5MB
+  const MAX_CV_FILE_BYTES = 5 * 1024 * 1024; // 5MB
 
   const handleCvModeSwitch = (mode) => {
     setFormData((prev) => ({
@@ -97,20 +201,25 @@ export default function CareerPage() {
     }));
   };
 
-  const handleCvPdfChange = (e) => {
+  const handleCvFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const isPdfMime = file.type === "application/pdf";
-    const isPdfExt = file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdfMime && !isPdfExt) {
-      toast.error("শুধুমাত্র পিডিএফ (.pdf) ফাইল আপলোড করা যাবে।");
+    const fileNameLower = (file.name || "").toLowerCase();
+    const isPdf = file.type === "application/pdf" || fileNameLower.endsWith(".pdf");
+    const isDoc =
+      file.type === "application/msword" ||
+      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      /\.(docx?)$/i.test(fileNameLower);
+
+    if (!isPdf && !isDoc) {
+      toast.error("শুধুমাত্র পিডিএফ (.pdf) অথবা ওয়ার্ড (.doc, .docx) ফাইল আপলোড করা যাবে।");
       e.target.value = "";
       return;
     }
 
-    if (file.size > MAX_CV_PDF_BYTES) {
-      toast.error("সিভি পিডিএফ ফাইলের আকার সর্বোচ্চ ৫ মেগাবাইটের মধ্যে হতে হবে।");
+    if (file.size > MAX_CV_FILE_BYTES) {
+      toast.error("সিভি ফাইলের আকার সর্বোচ্চ ৫ মেগাবাইটের মধ্যে হতে হবে।");
       e.target.value = "";
       return;
     }
@@ -120,15 +229,12 @@ export default function CareerPage() {
     reader.onload = async () => {
       try {
         const rawResult = typeof reader.result === "string" ? reader.result : "";
-        const normalizedDataUri = rawResult.startsWith("data:application/pdf;base64,")
-          ? rawResult
-          : rawResult.replace(/^data:[^;]*;base64,/, "data:application/pdf;base64,");
 
         const res = await fetch("/api/teacher-applications/upload-cv", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            fileData: normalizedDataUri,
+            fileData: rawResult,
             fileName: file.name,
             fileSize: file.size,
           }),
@@ -141,23 +247,24 @@ export default function CareerPage() {
             publicId: data.publicId || "",
             fileName: data.fileName || file.name,
             fileSize: data.fileSize || file.size,
+            isDoc,
           };
-          setUploadedPdf(uploadedMeta);
+          setUploadedCv(uploadedMeta);
           setFormData((prev) => ({
             ...prev,
-            cvType: "pdf",
+            cvType: "upload",
             cvUrl: uploadedMeta.url,
             cvPublicId: uploadedMeta.publicId,
             cvFileName: uploadedMeta.fileName,
             cvFileSize: uploadedMeta.fileSize,
           }));
-          toast.success("সিভি পিডিএফ সফলভাবে আপলোড হয়েছে!");
+          toast.success("জীবনবৃত্তান্ত / সিভি ফাইল সফলভাবে আপলোড হয়েছে!");
         } else {
-          toast.error(data.message || "সিভি পিডিএফ আপলোড করতে সমস্যা হয়েছে।");
+          toast.error(data.message || "সিভি ফাইল আপলোড করতে সমস্যা হয়েছে।");
           if (cvFileInputRef.current) cvFileInputRef.current.value = "";
         }
       } catch {
-        toast.error("পিডিএফ আপলোডে নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+        toast.error("সিভি আপলোডে নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
         if (cvFileInputRef.current) cvFileInputRef.current.value = "";
       } finally {
         setUploadingCv(false);
@@ -170,8 +277,8 @@ export default function CareerPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleRemoveUploadedPdf = () => {
-    setUploadedPdf(null);
+  const handleRemoveUploadedCv = () => {
+    setUploadedCv(null);
     setFormData((prev) => ({
       ...prev,
       cvUrl: "",
@@ -377,8 +484,21 @@ export default function CareerPage() {
       return;
     }
 
+    if (!formData.countryOfResidence) {
+      toast.error("অনুগ্রহ করে আপনার বর্তমানে বসবাসের দেশ নির্বাচন করুন।");
+      return;
+    }
+
+    if (
+      (formData.countryOfResidence === "other" || formData.countryOfResidence.includes("অন্যান্য")) &&
+      !formData.countryOther.trim()
+    ) {
+      toast.error("অনুগ্রহ করে আপনার দেশের নাম লিখুন।");
+      return;
+    }
+
     if (uploadingCv) {
-      toast.info("সিভি পিডিএফ আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      toast.info("সিভি ফাইল আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
       return;
     }
 
@@ -392,14 +512,15 @@ export default function CareerPage() {
       return;
     }
 
-    const activeCvType = formData.cvType === "pdf" ? "pdf" : "drive";
+    const activeCvType =
+      formData.cvType === "upload" || formData.cvType === "pdf" ? "upload" : "drive";
     const resolvedCvUrl =
-      activeCvType === "pdf" ? uploadedPdf?.url || "" : driveCvUrl.trim();
+      activeCvType === "upload" ? uploadedCv?.url || "" : driveCvUrl.trim();
 
     if (!resolvedCvUrl) {
       toast.error(
-        activeCvType === "pdf"
-          ? "অনুগ্রহ করে আপনার সিভি পিডিএফ (.pdf) ফাইল আপলোড করুন অথবা Google Drive লিংক ট্যাবে গিয়ে লিংক দিন।"
+        activeCvType === "upload"
+          ? "অনুগ্রহ করে আপনার জীবনবৃত্তান্ত / সিভি (.pdf, .doc, .docx) ফাইল আপলোড করুন অথবা Google Drive লিংক দিন।"
           : "অনুগ্রহ করে আপনার সিভির Google Drive লিংক প্রদান করুন।"
       );
       return;
@@ -432,16 +553,27 @@ export default function CareerPage() {
       return;
     }
 
+    const fullPhone = `${formData.countryCode} ${formData.phone.trim()}`;
+    const resolvedCountry =
+      (formData.countryOfResidence === "other" || formData.countryOfResidence.includes("অন্যান্য"))
+        ? formData.countryOther.trim()
+        : formData.countryOfResidence;
+
     const payload = {
       ...formData,
+      countryCode: formData.countryCode,
+      phoneNumber: formData.phone.trim(),
+      phone: fullPhone,
+      countryOfResidence: resolvedCountry,
+      countryOther: formData.countryOther ? formData.countryOther.trim() : null,
       photoType: activePhotoType,
       photoUrl: resolvedPhotoUrl,
       photoPublicId: activePhotoType === "upload" ? uploadedPhoto?.publicId || "" : "",
       cvType: activeCvType,
       cvUrl: resolvedCvUrl,
-      cvPublicId: activeCvType === "pdf" ? uploadedPdf?.publicId || "" : "",
-      cvFileName: activeCvType === "pdf" ? uploadedPdf?.fileName || "" : "",
-      cvFileSize: activeCvType === "pdf" ? uploadedPdf?.fileSize || null : null,
+      cvPublicId: activeCvType === "upload" ? uploadedCv?.publicId || "" : "",
+      cvFileName: activeCvType === "upload" ? uploadedCv?.fileName || "" : "",
+      cvFileSize: activeCvType === "upload" ? uploadedCv?.fileSize || null : null,
       certificatesType: activeCertType,
       certificatesUrl: resolvedCertUrl,
       certificatesPublicId: activeCertType === "upload" ? uploadedCert?.publicId || "" : "",
@@ -671,7 +803,7 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="form-group">
                         <label className="form-label font-bornomala">জন্ম তারিখ *</label>
                         <input
@@ -680,19 +812,6 @@ export default function CareerPage() {
                           required
                           value={formData.dateOfBirth}
                           onChange={handleChange}
-                          className="form-input"
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label className="form-label font-bornomala">মোবাইল / হোয়াটসঅ্যাপ নম্বর *</label>
-                        <input
-                          name="phone"
-                          type="tel"
-                          required
-                          value={formData.phone}
-                          onChange={handleChange}
-                          placeholder="+8801..."
                           className="form-input"
                         />
                       </div>
@@ -713,33 +832,87 @@ export default function CareerPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">জাতীয়তা *</label>
+                        <label className="form-label font-bornomala">মোবাইল / হোয়াটসঅ্যাপ নম্বর *</label>
+                        <div className="flex rounded-xl overflow-hidden border border-[#90CAF9] focus-within:border-[#2196F3] focus-within:ring-2 focus-within:ring-[#2196F3]/20 bg-white transition shadow-2xs">
+                          <select
+                            name="countryCode"
+                            value={formData.countryCode}
+                            onChange={handleChange}
+                            className="bg-slate-50 border-r border-[#90CAF9] px-2.5 sm:px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0D47A1] focus:outline-none shrink-0 max-w-[145px] sm:max-w-[170px] cursor-pointer"
+                          >
+                            {COUNTRY_DIAL_CODES.map((item) => (
+                              <option key={item.code} value={item.code}>
+                                {item.label}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            name="phone"
+                            type="tel"
+                            required
+                            value={formData.phone}
+                            onChange={handleChange}
+                            placeholder="০১XXXXXXXXX / স্থানীয় নম্বর"
+                            className="flex-1 min-w-0 px-3 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
+                          />
+                        </div>
+                        <span className="text-[11px] text-slate-500 font-bornomala mt-1 block">
+                          কান্ট্রি কোড নির্বাচন করুন এবং স্থানীয় মোবাইল নম্বর লিখুন
+                        </span>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label font-bornomala">বর্তমানে বসবাসের দেশ *</label>
+                        <select
+                          name="countryOfResidence"
+                          required
+                          value={formData.countryOfResidence}
+                          onChange={handleChange}
+                          className="form-select cursor-pointer"
+                        >
+                          <option value="" disabled>
+                            -- দেশ নির্বাচন করুন --
+                          </option>
+                          {COUNTRIES_LIST.map((c) => (
+                            <option key={c.id} value={c.nameBn}>
+                              {c.nameBn}
+                            </option>
+                          ))}
+                        </select>
+                        {(formData.countryOfResidence === "other" ||
+                          formData.countryOfResidence.includes("অন্যান্য")) && (
+                          <div className="mt-2.5">
+                            <input
+                              type="text"
+                              name="countryOther"
+                              required
+                              value={formData.countryOther}
+                              onChange={handleChange}
+                              placeholder="আপনার দেশের নাম বাংলায় বা ইংরেজিতে লিখুন *"
+                              className="form-input text-xs"
+                            />
+                          </div>
+                        )}
+                        <span className="text-[11px] text-slate-500 font-bornomala mt-1 block">
+                          তালিকায় না পেলে 'অন্যান্য' নির্বাচন করে টাইপ করুন
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="form-group">
+                        <label className="form-label font-bornomala">জাতীয়তা *</label>
                         <input
                           name="nationality"
                           type="text"
                           required
                           value={formData.nationality}
                           onChange={handleChange}
+                          placeholder="যেমন: বাংলাদেশী / প্রবাসী"
                           className="form-input"
                         />
                       </div>
 
-                      <div className="form-group">
-                        <label className="form-label font-bornomala">বর্তমানে বসবাসের দেশ *</label>
-                        <input
-                          name="countryOfResidence"
-                          type="text"
-                          required
-                          value={formData.countryOfResidence}
-                          onChange={handleChange}
-                          placeholder="যেমন: বাংলাদেশ, সৌদি আরব, ইউকে..."
-                          className="form-input"
-                        />
-                      </div>
-                    </div>
-
-                    {/* ID Type & Number */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="form-group">
                         <label className="form-label font-bornomala">পরিচয়পত্রের ধরন *</label>
                         <select
@@ -753,7 +926,7 @@ export default function CareerPage() {
                         </select>
                       </div>
 
-                      <div className="form-group sm:col-span-2">
+                      <div className="form-group">
                         <label className="form-label font-bornomala">
                           {formData.idType === "nid" ? "এনআইডি নম্বর *" : "পাসপোর্ট নম্বর *"}
                         </label>
@@ -852,7 +1025,7 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    {/* Dual-Mode CV / Resume Submission (Direct PDF Upload OR Google Drive URL) */}
+                    {/* Dual-Mode CV / Resume Submission (Direct File Upload: PDF/DOC/DOCX OR Google Drive URL) */}
                     <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div>
@@ -860,22 +1033,22 @@ export default function CareerPage() {
                             জীবনবৃত্তান্ত / সিভি জমা দিন (CV / Resume) *
                           </label>
                           <p className="text-[11px] text-slate-500 font-bornomala">
-                            সরাসরি PDF ফাইল আপলোড করুন অথবা Google Drive লিংক পেস্ট করুন
+                            সরাসরি PDF, DOC বা DOCX ফাইল আপলোড করুন অথবা Google Drive লিংক পেস্ট করুন
                           </p>
                         </div>
 
                         <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80 self-start sm:self-auto shrink-0">
                           <button
                             type="button"
-                            onClick={() => handleCvModeSwitch("pdf")}
+                            onClick={() => handleCvModeSwitch("upload")}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.cvType === "pdf"
+                              formData.cvType === "upload" || formData.cvType === "pdf"
                                 ? "bg-[#0D47A1] text-white shadow-2xs"
                                 : "text-[#0D47A1] hover:bg-[#E3F2FD]"
                             }`}
                           >
                             <Upload className="w-3.5 h-3.5" />
-                            <span>PDF আপলোড</span>
+                            <span>ফাইল আপলোড (PDF / Word)</span>
                           </button>
                           <button
                             type="button"
@@ -892,24 +1065,29 @@ export default function CareerPage() {
                         </div>
                       </div>
 
-                      {formData.cvType === "pdf" ? (
+                      {formData.cvType === "upload" || formData.cvType === "pdf" ? (
                         <div>
-                          {uploadedPdf ? (
-                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                          {uploadedCv ? (
+                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
                                   <FileText className="w-4 h-4" />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="text-xs font-bold text-[#0D47A1] truncate">
-                                    {uploadedPdf.fileName}
-                                  </p>
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-xs font-bold text-[#0D47A1] truncate">
+                                      {uploadedCv.fileName}
+                                    </p>
+                                    <span className="text-[10px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                      {uploadedCv.isDoc ? "Word DOC" : "PDF"}
+                                    </span>
+                                  </div>
                                   <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
                                     <CheckCircle2 className="w-3 h-3" />
                                     <span>
-                                      পিডিএফ আপলোড সম্পন্ন
-                                      {uploadedPdf.fileSize
-                                        ? ` (${(uploadedPdf.fileSize / 1024 / 1024).toFixed(2)} MB)`
+                                      সিভি ফাইল আপলোড সম্পন্ন
+                                      {uploadedCv.fileSize
+                                        ? ` (${(uploadedCv.fileSize / 1024 / 1024).toFixed(2)} MB)`
                                         : ""}
                                     </span>
                                   </p>
@@ -918,17 +1096,17 @@ export default function CareerPage() {
 
                               <div className="flex items-center gap-2">
                                 <a
-                                  href={uploadedPdf.url}
+                                  href={uploadedCv.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="btn-outline py-1 px-2.5 text-[11px]"
                                 >
-                                  <span>প্রিভিউ</span>
+                                  <span>প্রিভিউ / ডাউনলোড</span>
                                   <ExternalLink className="w-3 h-3" />
                                 </a>
                                 <button
                                   type="button"
-                                  onClick={handleRemoveUploadedPdf}
+                                  onClick={handleRemoveUploadedCv}
                                   className="btn-danger py-1 px-2.5 text-[11px]"
                                   title="ফাইল সরান"
                                 >
@@ -946,9 +1124,9 @@ export default function CareerPage() {
                               <input
                                 ref={cvFileInputRef}
                                 type="file"
-                                accept="application/pdf,.pdf"
+                                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                                 disabled={uploadingCv}
-                                onChange={handleCvPdfChange}
+                                onChange={handleCvFileChange}
                                 className="hidden"
                               />
                               <div className="flex flex-col items-center gap-1.5">
@@ -956,7 +1134,7 @@ export default function CareerPage() {
                                   <>
                                     <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
                                     <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      আপনার সিভি পিডিএফ আপলোড হচ্ছে...
+                                      আপনার সিভি ফাইল আপলোড হচ্ছে...
                                     </span>
                                   </>
                                 ) : (
@@ -965,10 +1143,10 @@ export default function CareerPage() {
                                       <Upload className="w-5 h-5" />
                                     </div>
                                     <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      সিভি পিডিএফ (.pdf) নির্বাচন করতে এখানে ক্লিক করুন
+                                      সিভি ফাইল (.pdf, .doc, .docx) নির্বাচন করতে এখানে ক্লিক করুন
                                     </span>
                                     <span className="text-[11px] text-slate-500 font-bornomala">
-                                      শুধুমাত্র PDF ফরম্যাট গ্রহণযোগ্য • সর্বোচ্চ ফাইল সাইজ ৫ MB
+                                      PDF, DOC অথবা DOCX ফরম্যাট গ্রহণযোগ্য • সর্বোচ্চ ফাইল সাইজ ৫ MB
                                     </span>
                                   </>
                                 )}

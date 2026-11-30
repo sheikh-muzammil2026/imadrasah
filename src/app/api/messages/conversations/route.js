@@ -37,11 +37,36 @@ export async function GET(request) {
       );
     }
 
+    const usersCollection = getUsersCollection();
+    // Heartbeat update caller's lastActiveAt
+    await usersCollection.updateOne(
+      { _id: ObjectId.isValid(user.id) ? new ObjectId(user.id) : user.id },
+      { $set: { lastActiveAt: new Date() } }
+    ).catch(() => {});
+
     const conversationsCollection = getConversationsCollection();
     const threads = await conversationsCollection
       .find({ participantIds: user.id })
       .sort({ updatedAt: -1 })
       .toArray();
+
+    // Collect recipient user IDs to fetch real-time online status
+    const recipientUserIds = threads.map((c) => {
+      const other = (c.participants || []).find((p) => String(p.userId) !== String(user.id));
+      return other?.userId ? String(other.userId) : null;
+    }).filter(Boolean);
+
+    const recipientObjectIds = recipientUserIds.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
+    const activeUsersList = await usersCollection.find(
+      { $or: [{ _id: { $in: recipientObjectIds } }, { id: { $in: recipientUserIds } }] },
+      { projection: { _id: 1, id: 1, lastActiveAt: 1 } }
+    ).toArray().catch(() => []);
+
+    const userActivityMap = {};
+    activeUsersList.forEach((u) => {
+      if (u._id) userActivityMap[u._id.toString()] = u.lastActiveAt;
+      if (u.id) userActivityMap[String(u.id)] = u.lastActiveAt;
+    });
 
     let totalUnread = 0;
     const conversations = threads.map((c) => {
@@ -56,12 +81,20 @@ export async function GET(request) {
         image: null,
       };
 
+      const otherUserIdStr = String(otherParticipant.userId || "");
+      const otherLastActive = userActivityMap[otherUserIdStr] || otherParticipant.lastActiveAt || null;
+      const isOnline = Boolean(otherLastActive && (Date.now() - new Date(otherLastActive).getTime() < 90000));
+
       return {
         id: c._id.toString(),
         type: c.type || "direct",
         participantIds: c.participantIds,
         participants: c.participants,
-        recipient: otherParticipant,
+        recipient: {
+          ...otherParticipant,
+          lastActiveAt: otherLastActive,
+          isOnline,
+        },
         lastMessage: c.lastMessage || null,
         unreadCount: unread,
         updatedAt: c.updatedAt || c.createdAt,
