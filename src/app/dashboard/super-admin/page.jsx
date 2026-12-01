@@ -227,7 +227,7 @@ export default function SuperAdminDashboard() {
             <div className="flex items-center gap-2">
               <span className="badge-superadmin">
                 <ShieldAlert className="w-3.5 h-3.5" />
-                সর্বোচ্চ প্রশাসনিক গভর্ন্যান্স জোন (Super Admin Core)
+                সর্বোচ্চ প্রশাসনিক গভর্ন্যান্স জোন
               </span>
             </div>
             <h1 className="text-2xl font-black text-[#0D47A1]">
@@ -312,11 +312,10 @@ export default function SuperAdminDashboard() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                activeTab === tab.id
-                  ? "bg-[#0D47A1] text-white shadow-xs"
-                  : "bg-white text-[#0D47A1] border border-[#90CAF9] hover:bg-[#E3F2FD]"
-              }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === tab.id
+                ? "bg-[#0D47A1] text-white shadow-xs"
+                : "bg-white text-[#0D47A1] border border-[#90CAF9] hover:bg-[#E3F2FD]"
+                }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
@@ -420,6 +419,17 @@ export default function SuperAdminDashboard() {
                   সকল প্রাতিষ্ঠানিক পরিচয় ও ব্র্যান্ডিং `siteConfig.js` এবং রঙের থিম `globals.css` দ্বারা নিয়ন্ত্রিত।
                 </p>
               </div>
+              <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
+                <p className="font-bold text-[#0D47A1]">৫. রিডিজাইন নীতি</p>
+                <p className="text-slate-500">
+                  ## UI & Design System Consistency Rules (MUST FOLLOW):
+                  1. **Palette & Theme:** Strictly follow the 4-color Institutional Blue palette (`#072B66`, `#0D47A1`, `#2196F3`, `#90CAF9`, `#E3F2FD`) with `bg-lattice` subtle textures on dark navy banners and `font-bornomala` / `font-ubuntu-sans` typography.
+                  2. **Layout & Geometry:** Use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` (`max-w-5xl` for standalone forms), `rounded-3xl` cards with soft blue shadows (`shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)]`), and `hover:-translate-y-1` transitions.
+                  3. **Headers & Rhythm:** Use the Editorial Split Header pattern (pill badge + dual-tone gradient H2 on the left, description/CTA on the right with `border-b border-[#90CAF9]/50`), and overlapping floating cards (`-mt-16`) below dark navy hero headers.
+                  4. **Card Variety:** Avoid monotonous uniform grids—use asymmetric 12-column Bento layouts mixing crisp white cards, `#F4F9FF` tinted cards, and dark navy spotlight cards with docked footers.
+                  5. **Language:** Keep all UI copy in natural, polite Bengali with Bengali numerals (`০১`, `০২`) and preserve existing `siteConfig.js` and API logic intact.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -518,11 +528,10 @@ export default function SuperAdminDashboard() {
 
                             <button
                               onClick={() => handleToggleAdminStatus(adminId, admin.status)}
-                              className={`py-1 px-2 rounded text-[11px] font-bold transition cursor-pointer ${
-                                isSuspended
-                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                  : "bg-rose-600 hover:bg-rose-700 text-white"
-                              }`}
+                              className={`py-1 px-2 rounded text-[11px] font-bold transition cursor-pointer ${isSuspended
+                                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                : "bg-rose-600 hover:bg-rose-700 text-white"
+                                }`}
                             >
                               {isSuspended ? "সক্রিয় করুন" : "স্থগিত করুন"}
                             </button>
@@ -605,9 +614,9 @@ export default function SuperAdminDashboard() {
               <thead className="table-head">
                 <tr>
                   <th className="table-th">অ্যাকশন</th>
-                  <th className="table-th">ব্যবহারকারী (Actor)</th>
+                  <th className="table-th">ব্যবহারকারী</th>
                   <th className="table-th">টার্গেট</th>
-                  <th className="table-th">বিবরণ (Details)</th>
+                  <th className="table-th">বিবরণ</th>
                   <th className="table-th">তারিখ ও সময়</th>
                   <th className="table-th">আইপি এড্রেস</th>
                 </tr>

@@ -1,163 +1,523 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Search, ChevronRight, Clock, CheckCircle2, UserCheck } from "lucide-react";
+import {
+  Search,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  UserCheck,
+  BookOpen,
+  Sparkles,
+  Award,
+  Calendar,
+  ArrowUpRight,
+  Layers,
+  ShieldCheck,
+} from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
 import TeachingMethodology from "@/components/public/courses/TeachingMethodology";
+
+const toBengaliNum = (num) => {
+  const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  const padded = num < 10 ? `0${num}` : `${num}`;
+  return padded.replace(/\d/g, (d) => bnDigits[Number(d)]);
+};
 
 export default function CoursesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
-  const courses = siteConfig.courses;
+  const courses = siteConfig.courses || [];
 
-  const categories = [
-    { id: "all", name: "সকল কোর্স" },
-    ...siteConfig.courses.map((c) => ({ id: c.slug, name: c.level })),
-  ];
+  const categories = useMemo(
+    () => [
+      { id: "all", name: "সকল কোর্স" },
+      ...courses.map((c) => ({ id: c.slug, name: c.level })),
+    ],
+    [courses]
+  );
 
-  const filteredCourses = courses.filter((c) => {
-    const matchesSearch =
-      c.titleBn.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.titleEn.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.shortDesc.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || c.slug === selectedCategory || c.level === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredCourses = useMemo(() => {
+    return courses.filter((c) => {
+      const matchesSearch =
+        c.titleBn.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.titleEn.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.shortDesc.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory =
+        selectedCategory === "all" ||
+        c.slug === selectedCategory ||
+        c.level === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [courses, searchTerm, selectedCategory]);
+
+  const isDefaultUnfilteredView =
+    selectedCategory === "all" && !searchTerm.trim();
 
   return (
-    <div className="page-shell">
-      {/* Title & Header */}
-      <div className="page-header-block">
-        <div className="section-pill mb-2">
-          আন্তর্জাতিক সিলেবাস
-        </div>
-        <h1 className="page-title-main">
-          চলমান কোর্স
-        </h1>
-        <p className="page-subtitle-muted">
-          ৪৫ মিনিটের ১-অন-১ লাইভ ক্লাসে আন্তর্জাতিক সনদপ্রাপ্ত শিক্ষকদের সরাসরি তত্ত্বাবধানে সহীহ কুরআন শিক্ষা
-        </p>
-        <div className="mt-3 flex items-center justify-center gap-2 text-xs font-bold text-[#2196F3] font-bornomala">
-          <Link href="/policies#admission" className="hover:underline hover:text-[#0D47A1] inline-flex items-center gap-1 bg-[#E3F2FD] border border-[#90CAF9]/60 px-3 py-1 rounded-full">
-            <span>কোর্সে আবেদনের পূর্বে প্রাতিষ্ঠানিক ভর্তি নীতিমালা ও শিক্ষার্থীদের আচরণবিধি দেখুন →</span>
-          </Link>
-        </div>
-      </div>
+    <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-white to-[#E3F2FD]/45 font-bornomala">
+      {/* UPPER DARK ARCHITECTURAL HERO BAND */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white pt-12 pb-28 sm:pt-16 sm:pb-32">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15 bg-lattice"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-1/4 h-80 w-80 rounded-full bg-[#2196F3]/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-10 h-64 w-64 rounded-full bg-[#90CAF9]/15 blur-3xl"
+        />
 
-      {/* Filter and Search Bar */}
-      <div className="card-white-sm mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Categories */}
-        <div className="flex flex-wrap items-center gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedCategory === cat.id
-                  ? "bg-[#0D47A1] text-white shadow-xs"
-                  : "bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/50 hover:bg-[#90CAF9]/30"
-                }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative w-full md:w-72">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="কোর্স বা স্তর খুঁজুন..."
-            className="form-input pl-9"
-          />
-          <Search className="w-4 h-4 text-[#2196F3] absolute left-3 top-3" />
-        </div>
-      </div>
-
-      {/* Course Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredCourses.map((course) => (
-          <div
-            key={course.id}
-            className="card-white card-interactive flex flex-col justify-between overflow-hidden p-0!"
-          >
-            {/* Image */}
-            <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-              <img
-                src={course.image}
-                alt={course.titleBn}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-3 left-3 bg-[#2196F3] text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow-xs">
-                {course.badge}
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-              <div>
-                <div className="text-[11px] font-bold text-[#2196F3] uppercase">
-                  {course.department}
-                </div>
-                <h3 className="text-lg font-bold text-[#0D47A1] mt-0.5">
-                  {course.titleBn}
-                </h3>
-                <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                  {course.shortDesc}
-                </p>
-
-                {/* Special Provision */}
-                {course.specialProvision && (
-                  <div className="mt-3 bg-[#E3F2FD] border border-[#90CAF9]/50 rounded-lg p-2 text-[11px] text-[#0D47A1] font-semibold flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                    <span>{course.specialProvision}</span>
-                  </div>
-                )}
-
-                {/* Duration & Class Length */}
-                <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#2196F3] mt-3">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span className="text-slate-700">{course.classDuration} / ক্লাস</span>
-                  </span>
-                  <span className="text-[#90CAF9]">|</span>
-                  <span className="text-slate-700">{course.schedule}</span>
-                </div>
-
-                {/* Highlights */}
-                <div className="mt-3 pt-3 border-t border-[#90CAF9]/30 space-y-1">
-                  {course.features.slice(0, 3).map((feat, idx) => (
-                    <div key={idx} className="flex items-center gap-1.5 text-[11px] text-slate-600">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                      <span className="truncate">{feat}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Price & Action */}
-              <div className="border-t border-[#90CAF9]/40 pt-3 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-500 block">মাসিক ফি (ঘণ্টাপ্রতি)</span>
-                  <span className="text-lg font-extrabold text-[#0D47A1]">
-                    {course.fee}
-                  </span>
-                </div>
-                <Link
-                  href={`/courses/${course.slug}`}
-                  className="btn-accent px-3.5 py-2 text-xs"
-                >
-                  <span>ভর্তি আবেদন</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 px-4 py-1.5 text-xs font-bold text-[#90CAF9] mb-4">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>আন্তর্জাতিক সিলেবাস ও পাঠ্যক্রম</span>
           </div>
-        ))}
+
+          <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.2] text-white">
+            চলমান{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#90CAF9] to-white">
+              কোর্সসমূহ
+            </span>
+          </h1>
+
+          <p className="mt-3.5 text-xs sm:text-base text-[#E3F2FD]/90 max-w-2xl mx-auto leading-relaxed">
+            ৪৫ মিনিটের ১-অন-১ লাইভ ক্লাসে আন্তর্জাতিক সনদপ্রাপ্ত শিক্ষকদের
+            সরাসরি তত্ত্বাবধানে সহীহ কুরআন শিক্ষা ও পূর্ণাঙ্গ হিফজ প্রোগ্রাম।
+          </p>
+
+          <div className="mt-5 flex items-center justify-center">
+            <Link
+              href="/policies#admission"
+              className="group inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 px-4 py-1.5 text-xs font-bold text-[#E3F2FD] transition"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#90CAF9] shrink-0" />
+              <span>
+                কোর্সে আবেদনের পূর্বে প্রাতিষ্ঠানিক ভর্তি নীতিমালা ও শিক্ষার্থীদের
+                আচরণবিধি দেখুন
+              </span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#90CAF9] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* OVERLAPPING FLOATING FILTER & SEARCH DOCK (-mt-16) */}
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
+        <div className="rounded-3xl bg-white border border-[#90CAF9]/80 p-5 sm:p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.16)] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+          {/* Categories */}
+          <div className="flex flex-wrap items-center gap-2">
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${isSelected
+                      ? "bg-[#0D47A1] text-white shadow-xs"
+                      : "bg-[#F4F9FF] text-[#0D47A1] border border-[#90CAF9]/70 hover:bg-[#E3F2FD]"
+                    }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search Input */}
+          <div className="relative w-full lg:w-80 shrink-0">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="কোর্স বা স্তর খুঁজুন..."
+              className="w-full rounded-2xl border border-[#90CAF9] bg-[#F4F9FF]/60 focus:bg-white pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#2196F3] focus:ring-2 focus:ring-[#2196F3]/20 transition"
+            />
+            <Search className="w-4 h-4 text-[#2196F3] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN COURSES SHOWCASE SECTION */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-18 pb-6 space-y-10">
+        {/* Editorial Split Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#90CAF9]/50">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#90CAF9]/80 px-3.5 py-1 text-xs font-bold text-[#0D47A1] shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
+              <span>বয়স ও স্তরভিত্তিক ১-অন-১ কোর্স</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0D47A1] tracking-tight">
+              আপনার উপযুক্ত{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0D47A1] to-[#2196F3]">
+                কোর্স নির্বাচন করুন
+              </span>
+            </h2>
+          </div>
+
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md lg:text-right">
+            মোট{" "}
+            <span className="font-extrabold text-[#0D47A1]">
+              {toBengaliNum(filteredCourses.length)}টি
+            </span>{" "}
+            কোর্স প্রদর্শিত হচ্ছে — প্রতিটি কোর্সেই রয়েছে ব্যক্তিগত পরিচর্যা ও
+            ভেরিফাইড সনদ।
+          </p>
+        </div>
+
+        {/* Empty State */}
+        {filteredCourses.length === 0 ? (
+          <div className="rounded-3xl bg-white border-2 border-dashed border-[#90CAF9] p-12 text-center max-w-lg mx-auto space-y-3 shadow-soft">
+            <BookOpen className="w-10 h-10 text-[#2196F3] mx-auto" />
+            <h3 className="text-lg font-extrabold text-[#0D47A1]">
+              কোনো কোর্স খুঁজে পাওয়া যায়নি
+            </h3>
+            <p className="text-xs text-slate-600">
+              অন্য কোনো কীওয়ার্ড দিয়ে অনুসন্ধান করুন অথবা সব কোর্স দেখতে
+              ফিল্টার রিসেট করুন।
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setSelectedCategory("all");
+              }}
+              className="btn-outline text-xs mt-2"
+            >
+              সব কোর্স দেখুন
+            </button>
+          </div>
+        ) : (
+          /* ASYMMETRIC 12-COLUMN BENTO GRID */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+            {filteredCourses.map((course, idx) => {
+              const numBn = toBengaliNum(idx + 1);
+
+              // CARD STYLE 1: Flagship Horizontal Showcase Card (12 Columns when unfiltered first item)
+              if (idx === 0 && isDefaultUnfilteredView) {
+                return (
+                  <article
+                    key={course.id}
+                    className="lg:col-span-12 group relative rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:-translate-y-1"
+                  >
+                    <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                      {/* Left Visual Gallery Pane (5 Columns) */}
+                      <div className="lg:col-span-5 relative min-h-[240px] sm:min-h-[300px] overflow-hidden bg-[#E3F2FD]">
+                        <img
+                          src={course.image}
+                          alt={course.titleBn}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-tr from-[#072B66]/80 via-[#072B66]/20 to-transparent"
+                        />
+
+                        <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3.5 py-1 text-[11px] font-extrabold text-[#0D47A1] shadow-sm">
+                          <Award className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>{course.badge}</span>
+                        </div>
+
+                        <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
+                          <span className="inline-block rounded-lg bg-[#2196F3] px-3 py-1 text-[11px] font-bold tracking-wide text-white uppercase shadow-xs">
+                            {course.department}
+                          </span>
+                          <span className="rounded-lg bg-[#0D47A1]/90 backdrop-blur-xs px-2.5 py-1 text-xs font-extrabold text-white">
+                            কোর্স {numBn}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right Content & Docked Action Pane (7 Columns) */}
+                      <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-1.5 text-xs font-bold text-[#0D47A1]">
+                              <Clock className="w-3.5 h-3.5 text-[#2196F3]" />
+                              <span>{course.classDuration} / ক্লাস</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-1.5 text-xs font-bold text-[#0D47A1]">
+                              <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
+                              <span>{course.schedule}</span>
+                            </span>
+                          </div>
+
+                          <div>
+                            <h3 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] leading-snug group-hover:text-[#2196F3] transition-colors">
+                              {course.titleBn}
+                            </h3>
+                            <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                              {course.shortDesc}
+                            </p>
+                          </div>
+
+                          {course.specialProvision && (
+                            <div className="rounded-2xl bg-gradient-to-r from-[#E3F2FD] to-[#F4F9FF] border border-[#90CAF9]/80 px-4 py-3 text-xs font-bold text-[#0D47A1] flex items-center gap-2.5">
+                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0D47A1] text-white">
+                                <UserCheck className="w-4 h-4" />
+                              </div>
+                              <span>{course.specialProvision}</span>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            {course.features.slice(0, 4).map((feat, fIdx) => (
+                              <div
+                                key={fIdx}
+                                className="flex items-start gap-2 text-xs text-slate-700 bg-[#F4F9FF]/70 rounded-xl px-3 py-2 border border-[#90CAF9]/40"
+                              >
+                                <CheckCircle2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
+                                <span className="line-clamp-1 font-medium">
+                                  {feat}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Docked Footer */}
+                        <div className="pt-4 border-t border-[#90CAF9]/50 flex flex-wrap items-center justify-between gap-4">
+                          <div>
+                            <span className="text-[11px] font-semibold text-slate-500 block">
+                              মাসিক ফি (ঘণ্টাপ্রতি)
+                            </span>
+                            <span className="text-xl sm:text-2xl font-extrabold text-[#0D47A1]">
+                              {course.fee}
+                            </span>
+                          </div>
+
+                          <Link
+                            href={`/courses/${course.slug}`}
+                            className="group/btn inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5"
+                          >
+                            <span>ভর্তি আবেদন করুন</span>
+                            <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              }
+
+              // CARD STYLE 2: Dark Navy Architectural Spotlight Card (Second item when unfiltered)
+              if (idx === 1 && isDefaultUnfilteredView) {
+                return (
+                  <article
+                    key={course.id}
+                    className="lg:col-span-6 group relative rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.28)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-15 bg-lattice"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-[#2196F3]/35 blur-3xl"
+                    />
+
+                    <div className="relative p-6 sm:p-7 space-y-5">
+                      <div className="relative h-48 sm:h-52 w-full rounded-2xl overflow-hidden border border-white/20 shadow-md">
+                        <img
+                          src={course.image}
+                          alt={course.titleBn}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-[#072B66]/85 via-transparent to-transparent"
+                        />
+                        <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0D47A1]/90 backdrop-blur-md border border-white/20 px-3 py-1 text-[11px] font-bold text-[#E3F2FD]">
+                          <Layers className="w-3 h-3 text-[#90CAF9]" />
+                          <span>{course.badge}</span>
+                        </div>
+                        <div className="absolute top-3 right-3 rounded-lg bg-white/95 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0D47A1]">
+                          {numBn}
+                        </div>
+                        <span className="absolute bottom-3 left-3 rounded-md bg-[#2196F3] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                          {course.department}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-snug group-hover:text-[#90CAF9] transition-colors">
+                          {course.titleBn}
+                        </h3>
+                        <p className="mt-2 text-xs sm:text-[13px] text-[#E3F2FD]/85 line-clamp-2 leading-relaxed">
+                          {course.shortDesc}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white">
+                          <Clock className="w-3.5 h-3.5 text-[#90CAF9]" />
+                          <span>{course.classDuration} / ক্লাস</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white">
+                          <Calendar className="w-3.5 h-3.5 text-[#90CAF9]" />
+                          <span>{course.schedule}</span>
+                        </span>
+                      </div>
+
+                      {course.specialProvision && (
+                        <div className="rounded-xl bg-white/10 border border-white/20 px-3.5 py-2.5 text-[11px] font-semibold text-[#E3F2FD] flex items-center gap-2">
+                          <UserCheck className="w-4 h-4 text-[#90CAF9] shrink-0" />
+                          <span>{course.specialProvision}</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-2 pt-1">
+                        {course.features.slice(0, 3).map((feat, fIdx) => (
+                          <div
+                            key={fIdx}
+                            className="flex items-start gap-2 text-xs text-[#E3F2FD]/90"
+                          >
+                            <CheckCircle2 className="w-4 h-4 text-[#90CAF9] shrink-0 mt-0.5" />
+                            <span className="line-clamp-1 font-medium">
+                              {feat}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Docked Glass Footer */}
+                    <div className="relative px-6 sm:px-7 py-4 bg-white/10 backdrop-blur-md border-t border-white/15 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-medium text-[#90CAF9] block">
+                          মাসিক ফি (ঘণ্টাপ্রতি)
+                        </span>
+                        <span className="text-lg sm:text-xl font-extrabold text-white">
+                          {course.fee}
+                        </span>
+                      </div>
+
+                      <Link
+                        href={`/courses/${course.slug}`}
+                        className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0D47A1] shadow-md transition-all duration-200 hover:bg-[#E3F2FD]"
+                      >
+                        <span>ভর্তি আবেদন</span>
+                        <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              }
+
+              // CARD STYLE 3: Crisp White & #F4F9FF Tinted Cards (6 Cols when unfiltered, 4 Cols when filtered)
+              const colSpan = isDefaultUnfilteredView
+                ? "lg:col-span-6"
+                : "lg:col-span-4";
+              const isTinted = idx % 2 === 0;
+
+              return (
+                <article
+                  key={course.id}
+                  className={`${colSpan} group relative rounded-3xl overflow-hidden border shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:-translate-y-1 flex flex-col justify-between ${isTinted
+                      ? "bg-[#F4F9FF] border-[#90CAF9]/80"
+                      : "bg-white border-[#90CAF9]/70"
+                    }`}
+                >
+                  <div>
+                    <div className="relative aspect-video w-full overflow-hidden bg-[#E3F2FD]">
+                      <img
+                        src={course.image}
+                        alt={course.titleBn}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#072B66]/70 via-transparent to-transparent"
+                      />
+                      <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3 py-1 text-[11px] font-extrabold text-[#0D47A1] shadow-xs">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#2196F3]" />
+                        <span>{course.badge}</span>
+                      </div>
+                      <div className="absolute top-3.5 right-3.5 rounded-lg bg-[#0D47A1]/90 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                        {numBn}
+                      </div>
+                      <span className="absolute bottom-3 left-3.5 rounded-md bg-[#2196F3] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                        {course.department}
+                      </span>
+                    </div>
+
+                    <div className="p-6 pb-5 space-y-4">
+                      <div>
+                        <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1] leading-snug group-hover:text-[#2196F3] transition-colors">
+                          {course.titleBn}
+                        </h3>
+                        <p className="mt-2 text-xs sm:text-[13px] text-slate-600 line-clamp-2 leading-relaxed">
+                          {course.shortDesc}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#90CAF9]/70 px-3 py-1.5 text-[11px] font-bold text-[#0D47A1]">
+                          <Clock className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>{course.classDuration} / ক্লাস</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#90CAF9]/70 px-3 py-1.5 text-[11px] font-bold text-[#0D47A1]">
+                          <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>{course.schedule}</span>
+                        </span>
+                      </div>
+
+                      {course.specialProvision && (
+                        <div className="rounded-xl bg-[#E3F2FD]/75 border border-[#90CAF9]/70 px-3.5 py-2.5 text-[11px] font-bold text-[#0D47A1] flex items-center gap-2">
+                          <UserCheck className="w-4 h-4 text-[#2196F3] shrink-0" />
+                          <span>{course.specialProvision}</span>
+                        </div>
+                      )}
+
+                      <div className="pt-3 border-t border-[#90CAF9]/40 space-y-2">
+                        {course.features.slice(0, 3).map((feat, fIdx) => (
+                          <div
+                            key={fIdx}
+                            className="flex items-start gap-2 text-xs text-slate-600"
+                          >
+                            <CheckCircle2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
+                            <span className="line-clamp-1 font-medium">
+                              {feat}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Docked Footer */}
+                  <div
+                    className={`px-6 py-4 border-t border-[#90CAF9]/50 flex items-center justify-between gap-3 ${isTinted ? "bg-white" : "bg-[#F4F9FF]/80"
+                      }`}
+                  >
+                    <div>
+                      <span className="text-[10px] font-semibold text-slate-500 block">
+                        মাসিক ফি (ঘণ্টাপ্রতি)
+                      </span>
+                      <span className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
+                        {course.fee}
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/courses/${course.slug}`}
+                      className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-[#2196F3]/30"
+                    >
+                      <span>ভর্তি আবেদন</span>
+                      <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Institutional Educational Philosophy & Teaching Methodology */}

@@ -8,20 +8,29 @@ import {
   Clock,
   Users,
   BookOpen,
-  PhoneCall,
   ChevronRight,
   AlertCircle,
-  ExternalLink,
   ShieldCheck,
   UserCheck,
   X,
   Send,
   FileText,
   Quote,
+  Sparkles,
+  Award,
+  Video,
+  Mail,
+  Layers,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 import { getCurrentUser, initStore } from "@/lib/store";
+
+const toBengaliNum = (num) => {
+  const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  const padded = num < 10 ? `0${num}` : `${num}`;
+  return padded.replace(/\d/g, (d) => bnDigits[Number(d)]);
+};
 
 export default function CourseDetailsPage({ params }) {
   const router = useRouter();
@@ -50,12 +59,12 @@ export default function CourseDetailsPage({ params }) {
   const [showAdmissionPolicyModal, setShowAdmissionPolicyModal] = useState(false);
   const [showConductModal, setShowConductModal] = useState(false);
 
-  // Student admission form fields (Doc compliant)
+  // Student admission form fields
   const [studentForm, setStudentForm] = useState({
     fatherName: "",
-    country: "Bangladesh (বাংলাদেশ)",
+    country: "",
     whatsapp: "",
-    nationality: "বাংলাদেশী",
+    nationality: "",
     dateOfBirth: "",
     languagesUnderstood: "বাংলা, ইংরেজি",
     preferredSchedule: "সন্ধ্যা ৭:৩০ - ৮:১৫",
@@ -82,10 +91,16 @@ export default function CourseDetailsPage({ params }) {
   const checkEnrollmentStatus = async (email, courseSlug) => {
     try {
       const res = await fetch(
-        `/api/course-enrollments?userEmail=${encodeURIComponent(email)}&courseSlug=${encodeURIComponent(courseSlug)}`
+        `/api/course-enrollments?userEmail=${encodeURIComponent(
+          email
+        )}&courseSlug=${encodeURIComponent(courseSlug)}`
       );
       const data = await res.json();
-      if (data.success && Array.isArray(data.enrollments) && data.enrollments.length > 0) {
+      if (
+        data.success &&
+        Array.isArray(data.enrollments) &&
+        data.enrollments.length > 0
+      ) {
         const latest = data.enrollments[0];
         setEnrollmentStatus(latest.status);
         setEnrollmentData(latest);
@@ -110,13 +125,21 @@ export default function CourseDetailsPage({ params }) {
 
   const handleAdmissionSubmit = async (e) => {
     e.preventDefault();
-    if (!studentForm.fatherName.trim() || !studentForm.country.trim() || !studentForm.whatsapp.trim()) {
-      toast.error("অনুগ্রহ করে পিতার নাম, দেশ এবং হোয়াটসঅ্যাপ নম্বর প্রদান করুন।");
+    if (
+      !studentForm.fatherName.trim() ||
+      !studentForm.country.trim() ||
+      !studentForm.whatsapp.trim()
+    ) {
+      toast.error(
+        "অনুগ্রহ করে পিতার নাম, দেশ এবং হোয়াটসঅ্যাপ নম্বর প্রদান করুন।"
+      );
       return;
     }
 
     if (!studentForm.policyAgreed) {
-      toast.error("ভর্তি নীতিমালা ও শিক্ষার্থীদের আচরণবিধিতে সম্মত হওয়া আবশ্যক।");
+      toast.error(
+        "ভর্তি নীতিমালা ও শিক্ষার্থীদের আচরণবিধিতে সম্মত হওয়া আবশ্যক।"
+      );
       return;
     }
 
@@ -150,284 +173,423 @@ export default function CourseDetailsPage({ params }) {
         setEnrollmentStatus("pending");
         setEnrollmentData(data.enrollment);
         setShowAdmissionModal(false);
-        toast.success("ভর্তির আবেদন সফলভাবে জমা হয়েছে! অ্যাডমিন পর্যালোচনার পর অনুমোদন ও শিক্ষার্থী আইডি বরাদ্দ করা হবে।");
+        toast.success(
+          "ভর্তির আবেদন সফলভাবে জমা হয়েছে! অ্যাডমিন পর্যালোচনার পর অনুমোদন ও শিক্ষার্থী আইডি বরাদ্দ করা হবে।"
+        );
       } else {
         if (data.status) setEnrollmentStatus(data.status);
-        toast.error(data.message || "আবেদন প্রক্রিয়াকরণে সমস্যা হয়েছে।");
+        toast.error(data.message || "আবেদন প্রক্রিয়াকরণে সমস্যা হয়েছে।");
       }
     } catch (err) {
       console.error("Enrollment submission error:", err);
       setEnrollmentStatus("pending");
       setShowAdmissionModal(false);
-      toast.success("আবেদন সফলভাবে গৃহীত হয়েছে!");
+      toast.success("আবেদন সফলভাবে গৃহীত হয়েছে!");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="page-shell">
-      {/* Breadcrumb */}
-      <div className="text-xs text-slate-500 mb-6 flex items-center gap-2">
-        <Link href="/" className="hover:text-[#2196F3]">হোম</Link>
-        <span>/</span>
-        <Link href="/courses" className="hover:text-[#2196F3]">সকল কোর্স</Link>
-        <span>/</span>
-        <span className="text-[#0D47A1] font-bold">{course.titleBn}</span>
-      </div>
+    <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-white to-[#E3F2FD]/45 font-bornomala">
+      {/* UPPER DARK ARCHITECTURAL HERO BAND */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white pt-10 pb-28 sm:pt-14 sm:pb-32">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15 bg-lattice"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-1/4 h-80 w-80 rounded-full bg-[#2196F3]/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-10 h-64 w-64 rounded-full bg-[#90CAF9]/15 blur-3xl"
+        />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left 2 Cols: Course Overview & Curriculum */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="card-white space-y-4">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#90CAF9]"
+          >
+            <Link href="/" className="hover:text-white transition">
+              হোম
+            </Link>
+            <span className="text-white/40">/</span>
+            <Link href="/courses" className="hover:text-white transition">
+              সকল কোর্স
+            </Link>
+            <span className="text-white/40">/</span>
+            <span className="text-white font-bold">{course.titleBn}</span>
+          </nav>
+
+          {/* Hero Title & Summary */}
+          <div className="max-w-4xl space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="bg-[#2196F3] text-white text-xs font-bold px-3 py-1 rounded-md shadow-2xs">
-                {course.badge}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2196F3] text-white text-xs font-extrabold px-3.5 py-1 shadow-xs">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{course.badge}</span>
               </span>
-              <span className="bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/60 text-xs font-bold px-3 py-1 rounded-md">
-                {course.department}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[#E3F2FD] text-xs font-bold px-3.5 py-1">
+                <span>{course.department}</span>
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0D47A1]">
+            <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.2] text-white">
               {course.titleBn}
             </h1>
-            <p className="text-sm text-slate-700 leading-relaxed">
+
+            <p className="text-xs sm:text-base text-[#E3F2FD]/90 leading-relaxed max-w-3xl">
               {course.fullDesc}
             </p>
-
-            {course.specialProvision && (
-              <div className="bg-[#E3F2FD] border border-[#90CAF9] rounded-xl p-3.5 text-xs text-[#0D47A1] font-bold flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-[#2196F3] shrink-0" />
-                <span>বিশেষ ব্যবস্থা: {course.specialProvision}</span>
-              </div>
-            )}
-
-            {/* Core Meta Highlights */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-[#90CAF9]/40 text-xs font-semibold text-[#0D47A1]">
-              <div className="flex items-center gap-2.5 bg-[#E3F2FD]/50 border border-[#90CAF9]/40 p-3 rounded-xl">
-                <Clock className="w-4 h-4 text-[#2196F3] shrink-0" />
-                <div>
-                  <span className="text-[10px] text-slate-500 block">ক্লাসের দৈর্ঘ্য</span>
-                  <span>{course.classDuration} / সেশন</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5 bg-[#E3F2FD]/50 border border-[#90CAF9]/40 p-3 rounded-xl">
-                <BookOpen className="w-4 h-4 text-[#2196F3] shrink-0" />
-                <div>
-                  <span className="text-[10px] text-slate-500 block">কোর্সের মেয়াদ</span>
-                  <span>{course.duration}</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5 bg-[#E3F2FD]/50 border border-[#90CAF9]/40 p-3 rounded-xl col-span-2 sm:col-span-1">
-                <Users className="w-4 h-4 text-[#2196F3] shrink-0" />
-                <div>
-                  <span className="text-[10px] text-slate-500 block">ব্যাচ প্যাটার্ন</span>
-                  <span>{course.batchSize}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Detailed Curriculum */}
-          <div className="card-white space-y-4">
-            <div className="flex items-center justify-between border-b border-[#90CAF9]/40 pb-3">
-              <h2 className="text-xl font-bold text-[#0D47A1]">
-                কোর্স পাঠ্যসূচি ও সিলেবাস
-              </h2>
-              <span className="text-xs font-bold text-[#2196F3] bg-[#E3F2FD] border border-[#90CAF9]/50 px-2.5 py-0.5 rounded-full">
-                {course.syllabus.length} টি মডিউল
-              </span>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              {course.syllabus.map((topic, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#E3F2FD]/30 border border-[#90CAF9]/40 text-xs sm:text-sm text-slate-800 font-medium hover:bg-[#E3F2FD]/60 transition"
-                >
-                  <span className="w-5 h-5 rounded-full bg-[#2196F3] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                    {idx + 1}
-                  </span>
-                  <span className="leading-relaxed">{topic}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Key Features */}
-          <div className="card-white space-y-4">
-            <h2 className="text-xl font-bold text-[#0D47A1]">
-              কোর্সের বিশেষ বৈশিষ্ট্যসমূহ
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              {course.features.map((feat, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-2.5 p-3 rounded-lg bg-white border border-[#90CAF9]/40 text-xs text-slate-700"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
-                  <span className="font-semibold leading-relaxed">{feat}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Institutional Admission Policy Card */}
-          <div className="policy-card space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#90CAF9]/40 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="policy-badge font-bornomala text-xs">
-                  <BookOpen className="w-3.5 h-3.5 text-[#2196F3]" />
-                  <span>{admissionPolicy.headingBn}</span>
-                </span>
-                <span className="text-xs font-bold text-[#0D47A1] font-bornomala bg-[#E3F2FD] px-2 py-0.5 rounded border border-[#90CAF9]/60">
-                  {admissionPolicy.badge}
-                </span>
-              </div>
-              <span className="text-xs font-bold text-[#2196F3] bg-[#E3F2FD] px-2.5 py-0.5 rounded-full font-bornomala">
-                ৮টি ভর্তি নিয়মাবলি
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <h2 className="text-xl font-extrabold text-[#0D47A1] font-bornomala tracking-tight">
-                {admissionPolicy.headingBn}
-              </h2>
-              <p className="text-xs text-slate-600 font-bornomala leading-relaxed">
-                {admissionPolicy.intro}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              {admissionPolicy.points.map((pt) => (
-                <div key={pt.id} className="policy-item font-bornomala">
-                  <span className="policy-num-badge font-bornomala">
-                    {pt.numBn}
-                  </span>
-                  <span className="text-xs text-slate-700 font-bornomala leading-relaxed flex-1">
-                    {pt.text}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
+      </section>
 
-        {/* Right Col: Sticky Enrollment Card */}
-        <div className="lg:col-span-1">
-          <div className="card-white sticky top-24 space-y-5">
-            <div className="space-y-1">
-              <span className="text-xs text-slate-500 font-medium">কোর্স ফি (আন্তর্জাতিক USD):</span>
-              <div className="text-2xl font-extrabold text-[#0D47A1]">
-                {course.fee}
-              </div>
-              <span className="text-[11px] text-[#2196F3] font-bold block">
-                ঘণ্টাপ্রতি: {course.hourlyFee} | ক্লাসের দৈর্ঘ্য: {course.classDuration}
+      {/* OVERLAPPING FLOATING METADATA CARDS (-mt-16) */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/70 p-5 sm:p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] flex items-center gap-4 transition-transform duration-200 hover:-translate-y-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#0D47A1] flex items-center justify-center shrink-0">
+              <Clock className="w-6 h-6 text-[#2196F3]" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold text-slate-500 block">
+                ক্লাসের দৈর্ঘ্য
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
+                {course.classDuration} / সেশন
               </span>
             </div>
+          </div>
 
-            {/* Routine Summary */}
-            <div className="space-y-3 text-xs text-slate-700 border-t border-b border-[#90CAF9]/40 py-4">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-slate-500 shrink-0">শিডিউল:</span>
-                <span className="font-bold text-[#0D47A1] text-right">{course.schedule}</span>
-              </div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-slate-500 shrink-0">ক্লাস মাধ্যম:</span>
-                <span className="font-bold text-[#2196F3] text-right">{course.classPlatform}</span>
-              </div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-slate-500 shrink-0">সার্টিফিকেট:</span>
-                <span className="font-bold text-emerald-700 text-right">ভেরিফাইড সনদপত্র</span>
-              </div>
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/70 p-5 sm:p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] flex items-center gap-4 transition-transform duration-200 hover:-translate-y-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#0D47A1] flex items-center justify-center shrink-0">
+              <BookOpen className="w-6 h-6 text-[#2196F3]" />
             </div>
-
-            {/* Rejection Alert */}
-            {enrollmentStatus === "rejected" && (
-              <div className="bg-rose-50 border border-rose-200 p-3.5 rounded-xl space-y-1 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-rose-700">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>আগের আবেদনটি বাতিল হয়েছিল</span>
-                </div>
-                {enrollmentData?.adminFeedback && (
-                  <p className="text-slate-600 italic text-[11px] leading-relaxed">
-                    কারণ: "{enrollmentData.adminFeedback}"
-                  </p>
-                )}
-                <p className="text-[11px] text-slate-500">
-                  সঠিক তথ্য দিয়ে পুনরায় আবেদন করতে নিচের বাটনে চাপুন।
-                </p>
-              </div>
-            )}
-
-            {/* Action Button */}
             <div>
-              {enrollmentStatus === "approved" ? (
-                <Link
-                  href="/dashboard/student#my-courses"
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-xs transition duration-150 text-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>ভর্তি সম্পন্ন হয়েছে (ড্যাশবোর্ডে যান)</span>
-                </Link>
-              ) : enrollmentStatus === "pending" ? (
-                <button
-                  disabled
-                  className="w-full bg-amber-100 border border-amber-300 text-amber-900 font-bold py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-not-allowed shadow-2xs"
-                >
-                  <Clock className="w-4 h-4 text-amber-700 animate-pulse" />
-                  <span>আবেদন প্রক্রিয়াধীন (Pending)</span>
-                </button>
-              ) : (
-                <button
-                  onClick={handleEnrollClick}
-                  disabled={submitting}
-                  className="btn-accent w-full py-3.5 text-sm"
-                >
-                  <span>এখনই কোর্সে ভর্তি হোন</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
+              <span className="text-[11px] font-bold text-slate-500 block">
+                কোর্সের মেয়াদ
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
+                {course.duration}
+              </span>
             </div>
+          </div>
 
-            {/* Helpline */}
-            <div className="text-center pt-2 space-y-1">
-              <p className="text-xs text-slate-500">ভর্তি সংক্রান্ত যেকোনো তথ্যের জন্য:</p>
-              <a
-                href={`mailto:${siteConfig.contact.email}`}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D47A1] hover:text-[#2196F3] transition"
-              >
-                <span>{siteConfig.contact.email}</span>
-              </a>
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/70 p-5 sm:p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] flex items-center gap-4 transition-transform duration-200 hover:-translate-y-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#0D47A1] text-white flex items-center justify-center shrink-0">
+              <Users className="w-6 h-6 text-[#90CAF9]" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold text-slate-500 block">
+                ব্যাচ প্যাটার্ন
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
+                {course.batchSize}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Student Admission Modal (Doc Compliant) */}
+      {/* MAIN ASYMMETRIC 12-COLUMN BENTO CONTENT */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* LEFT 8 COLUMNS: Course Visual, Special Provision, Syllabus, Features & Admission Policy */}
+          <div className="lg:col-span-8 space-y-8">
+            {/* Course Banner Image + Special Provision Callout */}
+            {course.image && (
+              <div className="rounded-3xl bg-white border border-[#90CAF9]/70 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)]">
+                <div className="relative aspect-video sm:aspect-[21/9] w-full overflow-hidden bg-[#E3F2FD]">
+                  <img
+                    src={course.image}
+                    alt={course.titleBn}
+                    className="w-full h-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#072B66]/75 via-transparent to-transparent"
+                  />
+                  <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-center justify-between gap-2 text-white">
+                    <span className="text-xs font-bold bg-[#0D47A1]/90 backdrop-blur-xs px-3 py-1 rounded-lg border border-white/20">
+                      {course.schedule}
+                    </span>
+                    <span className="text-xs font-bold bg-[#2196F3] px-3 py-1 rounded-lg">
+                      {course.classPlatform}
+                    </span>
+                  </div>
+                </div>
+
+                {course.specialProvision && (
+                  <div className="p-4 sm:p-5 bg-gradient-to-r from-[#E3F2FD] via-[#F4F9FF] to-white border-t border-[#90CAF9]/60 flex items-center gap-3 text-xs sm:text-sm font-bold text-[#0D47A1]">
+                    <div className="w-9 h-9 rounded-xl bg-[#0D47A1] text-white flex items-center justify-center shrink-0">
+                      <UserCheck className="w-4 h-4 text-[#90CAF9]" />
+                    </div>
+                    <span>বিশেষ ব্যবস্থা: {course.specialProvision}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SECTION 1: Detailed Curriculum & Syllabus */}
+            <section className="rounded-3xl bg-white border border-[#90CAF9]/70 p-6 sm:p-8 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] space-y-6">
+              {/* Editorial Split Header */}
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#90CAF9]/50">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F9FF] border border-[#90CAF9]/80 px-3 py-0.5 text-[11px] font-bold text-[#0D47A1]">
+                    <Layers className="w-3.5 h-3.5 text-[#2196F3]" />
+                    <span>কাঠামোগত পাঠ্যক্রম</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] tracking-tight">
+                    কোর্স{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0D47A1] to-[#2196F3]">
+                      পাঠ্যসূচি ও সিলেবাস
+                    </span>
+                  </h2>
+                </div>
+
+                <span className="text-xs font-extrabold text-[#0D47A1] bg-[#E3F2FD] border border-[#90CAF9]/70 px-3.5 py-1.5 rounded-full self-start sm:self-auto">
+                  {toBengaliNum(course.syllabus.length)} টি মডিউল
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3">
+                {course.syllabus.map((topic, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex items-start gap-3.5 p-4 rounded-2xl border text-xs sm:text-sm text-slate-800 font-medium transition-all duration-200 hover:border-[#2196F3] hover:-translate-y-0.5 ${idx % 2 === 0
+                        ? "bg-[#F4F9FF] border-[#90CAF9]/60"
+                        : "bg-white border-[#90CAF9]/50"
+                      }`}
+                  >
+                    <span className="w-7 h-7 rounded-xl bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0 shadow-2xs">
+                      {toBengaliNum(idx + 1)}
+                    </span>
+                    <span className="leading-relaxed pt-0.5">{topic}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION 2: Key Features */}
+            <section className="rounded-3xl bg-[#F4F9FF] border border-[#90CAF9]/80 p-6 sm:p-8 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#90CAF9]/50">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#90CAF9]/80 px-3 py-0.5 text-[11px] font-bold text-[#0D47A1]">
+                    <Award className="w-3.5 h-3.5 text-[#2196F3]" />
+                    <span>শিক্ষণ সুবিধা</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] tracking-tight">
+                    কোর্সের{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0D47A1] to-[#2196F3]">
+                      বিশেষ বৈশিষ্ট্যসমূহ
+                    </span>
+                  </h2>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {course.features.map((feat, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-[#90CAF9]/60 text-xs text-slate-700 shadow-2xs hover:border-[#2196F3] transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
+                    <span className="font-bold text-[#0D47A1] leading-relaxed">
+                      {feat}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION 3: Institutional Admission Policy Card */}
+            <section className="rounded-3xl bg-white border border-[#90CAF9]/70 p-6 sm:p-8 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#90CAF9]/50">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F9FF] border border-[#90CAF9]/80 px-3 py-0.5 text-[11px] font-bold text-[#0D47A1]">
+                      <BookOpen className="w-3.5 h-3.5 text-[#2196F3]" />
+                      <span>{admissionPolicy.headingBn}</span>
+                    </span>
+                    <span className="text-[11px] font-bold text-[#0D47A1] bg-[#E3F2FD] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/60">
+                      {admissionPolicy.badge}
+                    </span>
+                  </div>
+
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] tracking-tight pt-1">
+                    {admissionPolicy.headingBn}
+                  </h2>
+                </div>
+
+                <span className="text-xs font-extrabold text-[#0D47A1] bg-[#E3F2FD] border border-[#90CAF9]/70 px-3.5 py-1.5 rounded-full self-start sm:self-auto">
+                  ৮টি ভর্তি নিয়মাবলি
+                </span>
+              </div>
+
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {admissionPolicy.intro}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {admissionPolicy.points.map((pt) => (
+                  <div
+                    key={pt.id}
+                    className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/60"
+                  >
+                    <span className="w-6 h-6 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                      {pt.numBn}
+                    </span>
+                    <span className="text-xs text-slate-700 leading-relaxed flex-1">
+                      {pt.text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* RIGHT 4 COLUMNS: Sticky Dark-Header Enrollment Dock */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+            <div className="rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_20px_50px_-15px_rgba(13,71,161,0.18)]">
+              {/* Top Dark Navy Fee Header */}
+              <div className="relative bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] p-6 sm:p-7 text-white overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-15 bg-lattice"
+                />
+                <div className="relative space-y-1.5">
+                  <span className="text-xs font-bold text-[#90CAF9] block">
+                    কোর্স ফি (আন্তর্জাতিক USD)
+                  </span>
+                  <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                    {course.fee}
+                  </div>
+                  <span className="inline-block mt-1 rounded-lg bg-white/15 border border-white/20 px-2.5 py-1 text-[11px] font-bold text-[#E3F2FD]">
+                    ঘণ্টাপ্রতি: {course.hourlyFee} • {course.classDuration}
+                  </span>
+                </div>
+              </div>
+
+              {/* Body Routine Summary & Action */}
+              <div className="p-6 sm:p-7 space-y-5">
+                <div className="space-y-3 text-xs text-slate-700">
+                  <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <span className="text-slate-500 shrink-0">শিডিউল:</span>
+                    <span className="font-extrabold text-[#0D47A1] text-right">
+                      {course.schedule}
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <span className="text-slate-500 shrink-0">ক্লাস মাধ্যম:</span>
+                    <span className="font-extrabold text-[#2196F3] text-right flex items-center gap-1">
+                      <Video className="w-3.5 h-3.5" />
+                      <span>{course.classPlatform}</span>
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-slate-500 shrink-0">সার্টিফিকেট:</span>
+                    <span className="font-extrabold text-emerald-700 text-right flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>QR ভেরিফাইড সনদপত্র</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Rejection Alert */}
+                {enrollmentStatus === "rejected" && (
+                  <div className="bg-rose-50 border border-rose-200 p-3.5 rounded-2xl space-y-1 text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-rose-700">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>আগের আবেদনটি বাতিল হয়েছিল</span>
+                    </div>
+                    {enrollmentData?.adminFeedback && (
+                      <p className="text-slate-600 italic text-[11px] leading-relaxed">
+                        কারণ: &ldquo;{enrollmentData.adminFeedback}&rdquo;
+                      </p>
+                    )}
+                    <p className="text-[11px] text-slate-500">
+                      সঠিক তথ্য দিয়ে পুনরায় আবেদন করতে নিচের বাটনে চাপুন।
+                    </p>
+                  </div>
+                )}
+
+                {/* Action Button */}
+                <div>
+                  {enrollmentStatus === "approved" ? (
+                    <Link
+                      href="/dashboard/student#my-courses"
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition duration-150 text-sm flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>ভর্তি সম্পন্ন হয়েছে (ড্যাশবোর্ডে যান)</span>
+                    </Link>
+                  ) : enrollmentStatus === "pending" ? (
+                    <button
+                      disabled
+                      className="w-full bg-amber-100 border border-amber-300 text-amber-900 font-bold py-3.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 cursor-not-allowed shadow-2xs"
+                    >
+                      <Clock className="w-4 h-4 text-amber-700 animate-pulse" />
+                      <span>আবেদন প্রক্রিয়াধীন (Pending)</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEnrollClick}
+                      disabled={submitting}
+                      className="group w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer"
+                    >
+                      <span>এখনই কোর্সে ভর্তি হোন</span>
+                      <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Docked Helpline Footer */}
+              <div className="px-6 py-4 bg-[#F4F9FF] border-t border-[#90CAF9]/50 text-center space-y-1">
+                <p className="text-[11px] text-slate-500 font-medium">
+                  ভর্তি সংক্রান্ত যেকোনো তথ্যের জন্য:
+                </p>
+                <a
+                  href={`mailto:${siteConfig.contact.email}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0D47A1] hover:text-[#2196F3] transition font-ubuntu-sans"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#2196F3]" />
+                  <span>{siteConfig.contact.email}</span>
+                </a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* Student Admission Modal */}
       {showAdmissionModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="card-white max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/80 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white flex items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold text-[#2196F3] bg-[#E3F2FD] px-2 py-0.5 rounded">
+                <span className="text-[11px] font-bold text-[#90CAF9] block">
                   {course.titleBn}
                 </span>
-                <h3 className="text-base font-bold text-[#0D47A1] mt-1">
+                <h3 className="text-base sm:text-lg font-extrabold mt-0.5">
                   শিক্ষার্থী ভর্তি আবেদন ফরম
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowAdmissionModal(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer"
+                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAdmissionSubmit} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={handleAdmissionSubmit} className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="form-group mb-0">
                   <label className="form-label">শিক্ষার্থীর নাম *</label>
                   <input
@@ -445,48 +607,67 @@ export default function CourseDetailsPage({ params }) {
                     type="text"
                     required
                     value={studentForm.fatherName}
-                    onChange={(e) => setStudentForm({ ...studentForm, fatherName: e.target.value })}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        fatherName: e.target.value,
+                      })
+                    }
                     placeholder="পিতার নাম লিখুন"
                     className="form-input"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="form-group mb-0">
                   <label className="form-label">আপনার দেশ *</label>
                   <input
                     type="text"
                     required
                     value={studentForm.country}
-                    onChange={(e) => setStudentForm({ ...studentForm, country: e.target.value })}
-                    placeholder="যেমন: বাংলাদেশ / Saudi Arabia / UK"
+                    onChange={(e) =>
+                      setStudentForm({ ...studentForm, country: e.target.value })
+                    }
+                    placeholder="যেমন: Saudi Arabia / UK / বাংলাদেশ"
                     className="form-input"
                   />
                 </div>
 
                 <div className="form-group mb-0">
-                  <label className="form-label">হোয়াটসঅ্যাপ নম্বর (কান্ট্রি কোড সহ) *</label>
+                  <label className="form-label">
+                    হোয়াটসঅ্যাপ নম্বর (কান্ট্রি কোড সহ) *
+                  </label>
                   <input
                     type="tel"
                     required
                     value={studentForm.whatsapp}
-                    onChange={(e) => setStudentForm({ ...studentForm, whatsapp: e.target.value })}
-                    placeholder="+8801XXXXXXXXX"
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        whatsapp: e.target.value,
+                      })
+                    }
+                    placeholder="+9665XXXXXXXX / +8801XXXXXXXXX"
                     className="form-input"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="form-group mb-0">
                   <label className="form-label">জাতীয়তা *</label>
                   <input
                     type="text"
                     required
                     value={studentForm.nationality}
-                    onChange={(e) => setStudentForm({ ...studentForm, nationality: e.target.value })}
-                    placeholder="জাতীয়তা"
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        nationality: e.target.value,
+                      })
+                    }
+                    placeholder="জাতীয়তা লিখুন"
                     className="form-input"
                   />
                 </div>
@@ -497,44 +678,70 @@ export default function CourseDetailsPage({ params }) {
                     type="date"
                     required
                     value={studentForm.dateOfBirth}
-                    onChange={(e) => setStudentForm({ ...studentForm, dateOfBirth: e.target.value })}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        dateOfBirth: e.target.value,
+                      })
+                    }
                     className="form-input"
                   />
                 </div>
               </div>
 
               <div className="form-group mb-0">
-                <label className="form-label">কী কী ভাষা বুঝেন ও বলতে পারেন? *</label>
+                <label className="form-label">
+                  কী কী ভাষা বুঝেন ও বলতে পারেন? *
+                </label>
                 <input
                   type="text"
                   required
                   value={studentForm.languagesUnderstood}
-                  onChange={(e) => setStudentForm({ ...studentForm, languagesUnderstood: e.target.value })}
+                  onChange={(e) =>
+                    setStudentForm({
+                      ...studentForm,
+                      languagesUnderstood: e.target.value,
+                    })
+                  }
                   placeholder="যেমন: বাংলা, ইংরেজি, হিন্দি, আরবি"
                   className="form-input"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="form-group mb-0">
-                  <label className="form-label">পছন্দমতো ক্লাসের সময়সূচি *</label>
+                  <label className="form-label">
+                    পছন্দমতো ক্লাসের সময়সূচি *
+                  </label>
                   <input
                     type="text"
                     required
                     value={studentForm.preferredSchedule}
-                    onChange={(e) => setStudentForm({ ...studentForm, preferredSchedule: e.target.value })}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        preferredSchedule: e.target.value,
+                      })
+                    }
                     placeholder="যেমন: সকাল ৯:০০ অথবা রাত ৮:৩০"
                     className="form-input"
                   />
                 </div>
 
                 <div className="form-group mb-0">
-                  <label className="form-label">সপ্তাহের কোন কোন দিন ক্লাস করতে চান? *</label>
+                  <label className="form-label">
+                    সপ্তাহের কোন কোন দিন ক্লাস করতে চান? *
+                  </label>
                   <input
                     type="text"
                     required
                     value={studentForm.preferredDays}
-                    onChange={(e) => setStudentForm({ ...studentForm, preferredDays: e.target.value })}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        preferredDays: e.target.value,
+                      })
+                    }
                     placeholder="যেমন: শনি, সোম, বুধ"
                     className="form-input"
                   />
@@ -542,26 +749,34 @@ export default function CourseDetailsPage({ params }) {
               </div>
 
               {/* Policy & Code of Conduct Agreement */}
-              <div className="pt-2 border-t border-[#90CAF9]/40 space-y-2">
-                <div className="p-3 bg-[#E3F2FD]/50 border border-[#90CAF9]/70 rounded-xl space-y-1.5">
-                  <label className="flex items-start gap-2 cursor-pointer text-xs font-bold text-[#0D47A1] font-bornomala">
+              <div className="pt-2 border-t border-[#90CAF9]/40">
+                <div className="p-3.5 bg-[#F4F9FF] border border-[#90CAF9]/80 rounded-2xl space-y-2">
+                  <label className="flex items-start gap-2.5 cursor-pointer text-xs font-bold text-[#0D47A1]">
                     <input
                       type="checkbox"
                       checked={studentForm.policyAgreed}
-                      onChange={(e) => setStudentForm({ ...studentForm, policyAgreed: e.target.checked })}
+                      onChange={(e) =>
+                        setStudentForm({
+                          ...studentForm,
+                          policyAgreed: e.target.checked,
+                        })
+                      }
                       className="w-4 h-4 rounded text-[#2196F3] focus:ring-[#90CAF9] mt-0.5 cursor-pointer"
                     />
-                    <span>আমি Quran Kanan-এর ভর্তি নীতিমালা ও শিক্ষার্থীদের আচরণবিধি পড়ে সম্মতি জানাচ্ছি *</span>
+                    <span>
+                      আমি {siteConfig.identity.name.shortBn}-এর ভর্তি নীতিমালা ও
+                      শিক্ষার্থীদের আচরণবিধি পড়ে সম্মতি জানাচ্ছি *
+                    </span>
                   </label>
 
-                  <div className="flex flex-wrap items-center gap-3 pl-6 text-xs font-bold text-[#2196F3] font-bornomala">
+                  <div className="flex flex-wrap items-center gap-3 pl-6 text-xs font-bold text-[#2196F3]">
                     <button
                       type="button"
                       onClick={() => setShowAdmissionPolicyModal(true)}
                       className="hover:text-[#0D47A1] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span>ভর্তি নীতিমালা পড়ুন</span>
+                      <span>ভর্তি নীতিমালা পড়ুন</span>
                     </button>
                     <span className="text-[#90CAF9]">•</span>
                     <button
@@ -570,7 +785,7 @@ export default function CourseDetailsPage({ params }) {
                       className="hover:text-[#0D47A1] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>শিক্ষার্থীদের আচরণবিধি পড়ুন</span>
+                      <span>শিক্ষার্থীদের আচরণবিধি পড়ুন</span>
                     </button>
                   </div>
                 </div>
@@ -580,14 +795,14 @@ export default function CourseDetailsPage({ params }) {
                 <button
                   type="button"
                   onClick={() => setShowAdmissionModal(false)}
-                  className="btn-outline font-bornomala"
+                  className="btn-outline"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-primary font-bornomala"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-5 py-2.5 text-xs font-bold text-white shadow-md cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{submitting ? "জমা হচ্ছে..." : "ভর্তি আবেদন জমা দিন"}</span>
@@ -600,43 +815,46 @@ export default function CourseDetailsPage({ params }) {
 
       {/* Admission Policy Modal Preview */}
       {showAdmissionPolicyModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="policy-modal-container space-y-5 p-6 sm:p-8 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/80 max-w-3xl w-full space-y-5 p-6 sm:p-8 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="policy-badge font-bornomala text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] px-3 py-0.5 text-xs font-bold text-[#0D47A1]">
                     <BookOpen className="w-3.5 h-3.5 text-[#2196F3]" />
                     <span>{admissionPolicy.headingBn}</span>
                   </span>
-                  <span className="text-xs font-bold text-[#0D47A1] font-bornomala bg-[#E3F2FD] px-2 py-0.5 rounded">
+                  <span className="text-xs font-bold text-[#0D47A1] bg-[#F4F9FF] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/60">
                     {admissionPolicy.badge}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1] font-bornomala">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
                   {admissionPolicy.headingBn}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAdmissionPolicyModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-700 font-bornomala leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
               {admissionPolicy.intro}
             </p>
 
             <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
               {admissionPolicy.points.map((pt) => (
-                <div key={pt.id} className="policy-item font-bornomala">
-                  <span className="policy-num-badge font-bornomala">
+                <div
+                  key={pt.id}
+                  className="flex items-start gap-3 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/60 p-3.5"
+                >
+                  <span className="w-6 h-6 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
                     {pt.numBn}
                   </span>
-                  <span className="text-xs sm:text-sm text-slate-700 font-bornomala leading-relaxed flex-1">
+                  <span className="text-xs sm:text-sm text-slate-700 leading-relaxed flex-1">
                     {pt.text}
                   </span>
                 </div>
@@ -650,7 +868,7 @@ export default function CourseDetailsPage({ params }) {
                   setStudentForm((prev) => ({ ...prev, policyAgreed: true }));
                   setShowAdmissionPolicyModal(false);
                 }}
-                className="btn-primary text-xs py-2 px-5 font-bold font-bornomala"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#2196F3] text-white text-xs py-2.5 px-6 font-bold transition cursor-pointer"
               >
                 বুঝেছি ও একমত
               </button>
@@ -661,33 +879,33 @@ export default function CourseDetailsPage({ params }) {
 
       {/* Student Code of Conduct Modal Preview */}
       {showConductModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="policy-modal-container space-y-5 p-6 sm:p-8 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/80 max-w-3xl w-full space-y-5 p-6 sm:p-8 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="policy-badge font-ubuntu-sans text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] px-3 py-0.5 text-xs font-bold text-[#0D47A1] font-ubuntu-sans">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#2196F3]" />
                     <span>{studentCodeOfConduct.tag}</span>
                   </span>
-                  <span className="text-xs font-bold text-[#0D47A1] font-bornomala bg-[#E3F2FD] px-2 py-0.5 rounded">
+                  <span className="text-xs font-bold text-[#0D47A1] bg-[#F4F9FF] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/60">
                     {studentCodeOfConduct.badge}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1] font-bornomala">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
                   {studentCodeOfConduct.headingBn}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowConductModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="policy-quote font-bornomala flex items-start gap-2.5">
+            <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 flex items-start gap-2.5">
               <Quote className="w-5 h-5 text-[#2196F3] shrink-0 mt-0.5" />
               <p className="text-xs sm:text-sm font-medium text-[#0D47A1] leading-relaxed">
                 {studentCodeOfConduct.intro}
@@ -696,11 +914,14 @@ export default function CourseDetailsPage({ params }) {
 
             <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
               {studentCodeOfConduct.rules.map((rule) => (
-                <div key={rule.id} className="policy-item font-bornomala">
-                  <span className="policy-num-badge font-bornomala">
+                <div
+                  key={rule.id}
+                  className="flex items-start gap-3 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/60 p-3.5"
+                >
+                  <span className="w-6 h-6 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
                     {rule.numBn}
                   </span>
-                  <span className="text-xs sm:text-sm text-slate-700 font-bornomala leading-relaxed flex-1">
+                  <span className="text-xs sm:text-sm text-slate-700 leading-relaxed flex-1">
                     {rule.text}
                   </span>
                 </div>
@@ -714,7 +935,7 @@ export default function CourseDetailsPage({ params }) {
                   setStudentForm((prev) => ({ ...prev, policyAgreed: true }));
                   setShowConductModal(false);
                 }}
-                className="btn-primary text-xs py-2 px-5 font-bold font-bornomala"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#2196F3] text-white text-xs py-2.5 px-6 font-bold transition cursor-pointer"
               >
                 বুঝেছি ও একমত
               </button>

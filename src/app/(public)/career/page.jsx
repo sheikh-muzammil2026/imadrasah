@@ -8,15 +8,10 @@ import {
   CheckCircle2,
   Clock,
   Send,
-  User,
-  Phone,
-  Mail,
   Award,
-  Globe2,
   FileText,
   Upload,
   ShieldCheck,
-  HelpCircle,
   Quote,
   X,
   Link2,
@@ -27,35 +22,36 @@ import {
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 
+// Alphabetical / Neutral dial codes (no country prioritized at top)
 export const COUNTRY_DIAL_CODES = [
-  { code: "+880", label: "🇧🇩 বাংলাদেশ (+880)" },
-  { code: "+966", label: "🇸🇦 সৌদি আরব (+966)" },
-  { code: "+971", label: "🇦🇪 সংযুক্ত আরব আমিরাত (+971)" },
-  { code: "+974", label: "🇶🇦 কাতার (+974)" },
-  { code: "+965", label: "🇰🇼 কুয়েত (+965)" },
-  { code: "+968", label: "🇴🇲 ওমান (+968)" },
-  { code: "+973", label: "🇧🇭 বাহরাইন (+973)" },
-  { code: "+60", label: "🇲🇾 মালয়েশিয়া (+60)" },
-  { code: "+65", label: "🇸🇬 সিঙ্গাপুর (+65)" },
-  { code: "+44", label: "🇬🇧 যুক্তরাজ্য (+44)" },
-  { code: "+1", label: "🇺🇸 যুক্তরাষ্ট্র / কানাডা (+1)" },
-  { code: "+39", label: "🇮🇹 ইতালি (+39)" },
-  { code: "+49", label: "🇩🇪 জার্মানি (+49)" },
-  { code: "+33", label: "🇫🇷 ফ্রান্স (+33)" },
-  { code: "+61", label: "🇦🇺 অস্ট্রেলিয়া (+61)" },
-  { code: "+91", label: "🇮🇳 ভারত (+91)" },
-  { code: "+92", label: "🇵🇰 পাকিস্তান (+92)" },
-  { code: "+90", label: "🇹🇷 তুরস্ক (+90)" },
-  { code: "+20", label: "🇪🇬 মিশর (+20)" },
-  { code: "+81", label: "🇯🇵 জাপান (+81)" },
-  { code: "+82", label: "🇰🇷 দক্ষিণ কোরিয়া (+82)" },
-  { code: "+34", label: "🇪🇸 স্পেন (+34)" },
-  { code: "+46", label: "🇸🇪 সুইডেন (+46)" },
-  { code: "+41", label: "🇨🇭 সুইজারল্যান্ড (+41)" },
-  { code: "+31", label: "🇳🇱 নেদারল্যান্ডস (+31)" },
-  { code: "+353", label: "🇮🇪 আয়ারল্যান্ড (+353)" },
-  { code: "+64", label: "🇳🇿 নিউজিল্যান্ড (+64)" },
-  { code: "+27", label: "🇿🇦 দক্ষিণ আফ্রিকা (+27)" },
+  { code: "+61", label: "🇦🇺 +61 (Australia)" },
+  { code: "+973", label: "🇧🇭 +973 (Bahrain)" },
+  { code: "+880", label: "🇧🇩 +880 (Bangladesh)" },
+  { code: "+20", label: "🇪🇬 +20 (Egypt)" },
+  { code: "+33", label: "🇫🇷 +33 (France)" },
+  { code: "+49", label: "🇩🇪 +49 (Germany)" },
+  { code: "+91", label: "🇮🇳 +91 (India)" },
+  { code: "+353", label: "🇮🇪 +353 (Ireland)" },
+  { code: "+39", label: "🇮🇹 +39 (Italy)" },
+  { code: "+81", label: "🇯🇵 +81 (Japan)" },
+  { code: "+965", label: "🇰🇼 +965 (Kuwait)" },
+  { code: "+60", label: "🇲🇾 +60 (Malaysia)" },
+  { code: "+31", label: "🇳🇱 +31 (Netherlands)" },
+  { code: "+64", label: "🇳🇿 +64 (New Zealand)" },
+  { code: "+968", label: "🇴🇲 +968 (Oman)" },
+  { code: "+92", label: "🇵🇰 +92 (Pakistan)" },
+  { code: "+974", label: "🇶🇦 +974 (Qatar)" },
+  { code: "+966", label: "🇸🇦 +966 (Saudi Arabia)" },
+  { code: "+65", label: "🇸🇬 +65 (Singapore)" },
+  { code: "+27", label: "🇿🇦 +27 (South Africa)" },
+  { code: "+82", label: "🇰🇷 +82 (South Korea)" },
+  { code: "+34", label: "🇪🇸 +34 (Spain)" },
+  { code: "+46", label: "🇸🇪 +46 (Sweden)" },
+  { code: "+41", label: "🇨🇭 +41 (Switzerland)" },
+  { code: "+90", label: "🇹🇷 +90 (Turkey)" },
+  { code: "+971", label: "🇦🇪 +971 (UAE)" },
+  { code: "+44", label: "🇬🇧 +44 (UK)" },
+  { code: "+1", label: "🇺🇸 +1 (USA / Canada)" },
 ];
 
 export const COUNTRIES_LIST = [
@@ -136,55 +132,58 @@ export default function CareerPage() {
     name: "",
     fatherName: "",
     dateOfBirth: "",
-    countryCode: "+880",
+    countryCode: "", // Neutral default
     phone: "",
     email: "",
-    nationality: "বাংলাদেশী",
+    nationality: "",
     countryOfResidence: "", // Neutral, no pre-selection
     countryOther: "",
-    idType: "nid", // "nid" or "passport"
+    idType: "nid",
     idNumber: "",
-    qualification: siteConfig.teacherQualifications[6] || "দাওরায়ে হাদীস (কওমি মাদরাসা)",
-    fieldOfStudy: siteConfig.fieldsOfStudy[0] || "কুরআন ও কিরাত",
+    qualification:
+      siteConfig.teacherQualifications?.[6] || "দাওরায়ে হাদীস (কওমি মাদরাসা)",
+    fieldOfStudy: siteConfig.fieldsOfStudy?.[0] || "কুরআন ও কিরাত",
     institutionAttended: "",
     languages: "বাংলা, ইংরেজি",
     department: "কুরআন শিক্ষা বিভাগ",
     experience: "৩-৫ বছর",
-    photoType: "upload", // "upload" | "url"
+    photoType: "upload",
     photoUrl: "",
     photoPublicId: "",
-    cvType: "upload", // "upload" | "drive"
+    cvType: "upload",
     cvUrl: "",
     cvPublicId: "",
     cvFileName: "",
     cvFileSize: null,
-    certificatesType: "upload", // "upload" | "url"
+    certificatesType: "upload",
     certificatesUrl: "",
     certificatesPublicId: "",
     certificatesFileName: "",
-    // Teacher Readiness Questionnaire (Doc compliant)
     hoursAvailable: "২–৪ ঘণ্টা",
     devices: ["ল্যাপটপ", "হেডফোন / মাইক্রোফোন"],
     internetQuality: "ভালো",
-    environment: "হ্যাঁ, নিরিবিলি পরিবেশ রয়েছে।",
-    techSkills: ["Zoom / Google Meet পরিচালনা", "স্ক্রিন শেয়ারিং"],
-    specialSkills: ["কুরআন তিলাওয়াত ও তাজবিদ শিক্ষা", "শিক্ষার্থীদের ব্যক্তিগতভাবে পাঠদান ও দিকনির্দেশনা"],
+    environment: "হ্যাঁ, নিরিবিলি পরিবেশ রয়েছে।",
+    techSkills: ["Zoom / Google Meet পরিচালনা", "স্ক্রিন শেয়ারিং"],
+    specialSkills: [
+      "কুরআন তিলাওয়াত ও তাজবিদ শিক্ষা",
+      "শিক্ষার্থীদের ব্যক্তিগতভাবে পাঠদান ও দিকনির্দেশনা",
+    ],
     multiculturalComfort: "হ্যাঁ",
     policyAgreed: true,
   });
 
   const [driveCvUrl, setDriveCvUrl] = useState("");
-  const [uploadedCv, setUploadedCv] = useState(null); // { url, publicId, fileName, fileSize, isDoc }
+  const [uploadedCv, setUploadedCv] = useState(null);
   const [uploadingCv, setUploadingCv] = useState(false);
   const cvFileInputRef = useRef(null);
 
   const [drivePhotoUrl, setDrivePhotoUrl] = useState("");
-  const [uploadedPhoto, setUploadedPhoto] = useState(null); // { url, publicId, fileName }
+  const [uploadedPhoto, setUploadedPhoto] = useState(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoFileInputRef = useRef(null);
 
   const [driveCertUrl, setDriveCertUrl] = useState("");
-  const [uploadedCert, setUploadedCert] = useState(null); // { url, publicId, fileName, resourceType }
+  const [uploadedCert, setUploadedCert] = useState(null);
   const [uploadingCert, setUploadingCert] = useState(false);
   const certFileInputRef = useRef(null);
 
@@ -192,7 +191,7 @@ export default function CareerPage() {
   const [submitted, setSubmitted] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
 
-  const MAX_CV_FILE_BYTES = 5 * 1024 * 1024; // 5MB
+  const MAX_CV_FILE_BYTES = 5 * 1024 * 1024;
 
   const handleCvModeSwitch = (mode) => {
     setFormData((prev) => ({
@@ -206,14 +205,18 @@ export default function CareerPage() {
     if (!file) return;
 
     const fileNameLower = (file.name || "").toLowerCase();
-    const isPdf = file.type === "application/pdf" || fileNameLower.endsWith(".pdf");
+    const isPdf =
+      file.type === "application/pdf" || fileNameLower.endsWith(".pdf");
     const isDoc =
       file.type === "application/msword" ||
-      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      file.type ===
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
       /\.(docx?)$/i.test(fileNameLower);
 
     if (!isPdf && !isDoc) {
-      toast.error("শুধুমাত্র পিডিএফ (.pdf) অথবা ওয়ার্ড (.doc, .docx) ফাইল আপলোড করা যাবে।");
+      toast.error(
+        "শুধুমাত্র পিডিএফ (.pdf) অথবা ওয়ার্ড (.doc, .docx) ফাইল আপলোড করা যাবে।"
+      );
       e.target.value = "";
       return;
     }
@@ -228,7 +231,8 @@ export default function CareerPage() {
     const reader = new FileReader();
     reader.onload = async () => {
       try {
-        const rawResult = typeof reader.result === "string" ? reader.result : "";
+        const rawResult =
+          typeof reader.result === "string" ? reader.result : "";
 
         const res = await fetch("/api/teacher-applications/upload-cv", {
           method: "POST",
@@ -258,13 +262,15 @@ export default function CareerPage() {
             cvFileName: uploadedMeta.fileName,
             cvFileSize: uploadedMeta.fileSize,
           }));
-          toast.success("জীবনবৃত্তান্ত / সিভি ফাইল সফলভাবে আপলোড হয়েছে!");
+          toast.success("জীবনবৃত্তান্ত / সিভি ফাইল সফলভাবে আপলোড হয়েছে!");
         } else {
-          toast.error(data.message || "সিভি ফাইল আপলোড করতে সমস্যা হয়েছে।");
+          toast.error(data.message || "সিভি ফাইল আপলোড করতে সমস্যা হয়েছে।");
           if (cvFileInputRef.current) cvFileInputRef.current.value = "";
         }
       } catch {
-        toast.error("সিভি আপলোডে নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+        toast.error(
+          "সিভি আপলোডে নেটওয়ার্ক ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+        );
         if (cvFileInputRef.current) cvFileInputRef.current.value = "";
       } finally {
         setUploadingCv(false);
@@ -272,7 +278,7 @@ export default function CareerPage() {
     };
     reader.onerror = () => {
       setUploadingCv(false);
-      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
+      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
     };
     reader.readAsDataURL(file);
   };
@@ -303,7 +309,9 @@ export default function CareerPage() {
     const allowedMimes = ["image/jpeg", "image/png", "image/webp"];
     const isAllowedExt = /\.(jpe?g|png|webp)$/i.test(file.name);
     if (!allowedMimes.includes(file.type) && !isAllowedExt) {
-      toast.error("শুধুমাত্র .jpg, .jpeg, .png অথবা .webp ফরম্যাটের ছবি আপলোড করা যাবে।");
+      toast.error(
+        "শুধুমাত্র .jpg, .jpeg, .png অথবা .webp ফরম্যাটের ছবি আপলোড করা যাবে।"
+      );
       e.target.value = "";
       return;
     }
@@ -343,13 +351,15 @@ export default function CareerPage() {
             photoUrl: meta.url,
             photoPublicId: meta.publicId,
           }));
-          toast.success("প্রোফাইল ছবি সফলভাবে আপলোড হয়েছে!");
+          toast.success("প্রোফাইল ছবি সফলভাবে আপলোড হয়েছে!");
         } else {
-          toast.error(data.message || "প্রোফাইল ছবি আপলোড করতে সমস্যা হয়েছে।");
+          toast.error(
+            data.message || "প্রোফাইল ছবি আপলোড করতে সমস্যা হয়েছে।"
+          );
           if (photoFileInputRef.current) photoFileInputRef.current.value = "";
         }
       } catch {
-        toast.error("ছবি আপলোডে নেটওয়ার্ক সমস্যা হয়েছে।");
+        toast.error("ছবি আপলোডে নেটওয়ার্ক সমস্যা হয়েছে।");
         if (photoFileInputRef.current) photoFileInputRef.current.value = "";
       } finally {
         setUploadingPhoto(false);
@@ -357,7 +367,7 @@ export default function CareerPage() {
     };
     reader.onerror = () => {
       setUploadingPhoto(false);
-      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
+      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
     };
     reader.readAsDataURL(file);
   };
@@ -381,11 +391,17 @@ export default function CareerPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name);
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    const isImage =
+      ["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      /\.(jpe?g|png|webp)$/i.test(file.name);
 
     if (!isPdf && !isImage) {
-      toast.error("শুধুমাত্র .pdf, .jpg, .jpeg অথবা .png ফরম্যাটের সনদ আপলোড করা যাবে।");
+      toast.error(
+        "শুধুমাত্র .pdf, .jpg, .jpeg অথবা .png ফরম্যাটের সনদ আপলোড করা যাবে।"
+      );
       e.target.value = "";
       return;
     }
@@ -401,15 +417,18 @@ export default function CareerPage() {
     reader.onload = async () => {
       try {
         const fileData = typeof reader.result === "string" ? reader.result : "";
-        const res = await fetch("/api/teacher-applications/upload-certificate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fileData,
-            fileName: file.name,
-            fileSize: file.size,
-          }),
-        });
+        const res = await fetch(
+          "/api/teacher-applications/upload-certificate",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fileData,
+              fileName: file.name,
+              fileSize: file.size,
+            }),
+          }
+        );
 
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.success && data.url) {
@@ -427,13 +446,13 @@ export default function CareerPage() {
             certificatesPublicId: meta.publicId,
             certificatesFileName: meta.fileName,
           }));
-          toast.success("সনদপত্র সফলভাবে আপলোড হয়েছে!");
+          toast.success("সনদপত্র সফলভাবে আপলোড হয়েছে!");
         } else {
-          toast.error(data.message || "সনদপত্র আপলোড করতে সমস্যা হয়েছে।");
+          toast.error(data.message || "সনদপত্র আপলোড করতে সমস্যা হয়েছে।");
           if (certFileInputRef.current) certFileInputRef.current.value = "";
         }
       } catch {
-        toast.error("সনদ আপলোডে নেটওয়ার্ক সমস্যা হয়েছে।");
+        toast.error("সনদ আপলোডে নেটওয়ার্ক সমস্যা হয়েছে।");
         if (certFileInputRef.current) certFileInputRef.current.value = "";
       } finally {
         setUploadingCert(false);
@@ -441,7 +460,7 @@ export default function CareerPage() {
     };
     reader.onerror = () => {
       setUploadingCert(false);
-      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
+      toast.error("ফাইল পড়তে সমস্যা হয়েছে।");
     };
     reader.readAsDataURL(file);
   };
@@ -479,8 +498,15 @@ export default function CareerPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) {
-      toast.error("অনুগ্রহ করে আপনার নাম, ইমেইল এবং মোবাইল নম্বর পূরণ করুন।");
+    if (!formData.name.trim() || !formData.email.trim()) {
+      toast.error("অনুগ্রহ করে আপনার নাম এবং ইমেইল ঠিকানা পূরণ করুন।");
+      return;
+    }
+
+    if (!formData.countryCode || !formData.phone.trim()) {
+      toast.error(
+        "অনুগ্রহ করে কান্ট্রি কোড নির্বাচন করুন এবং মোবাইল নম্বর পূরণ করুন।"
+      );
       return;
     }
 
@@ -490,7 +516,8 @@ export default function CareerPage() {
     }
 
     if (
-      (formData.countryOfResidence === "other" || formData.countryOfResidence.includes("অন্যান্য")) &&
+      (formData.countryOfResidence === "other" ||
+        formData.countryOfResidence.includes("অন্যান্য")) &&
       !formData.countryOther.trim()
     ) {
       toast.error("অনুগ্রহ করে আপনার দেশের নাম লিখুন।");
@@ -498,22 +525,28 @@ export default function CareerPage() {
     }
 
     if (uploadingCv) {
-      toast.info("সিভি ফাইল আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      toast.info(
+        "সিভি ফাইল আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।"
+      );
       return;
     }
 
     if (uploadingPhoto) {
-      toast.info("প্রোফাইল ছবি আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      toast.info(
+        "প্রোফাইল ছবি আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।"
+      );
       return;
     }
 
     if (uploadingCert) {
-      toast.info("সনদপত্র আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
+      toast.info("সনদপত্র আপলোড শেষ হওয়া পর্যন্ত অনুগ্রহ করে অপেক্ষা করুন।");
       return;
     }
 
     const activeCvType =
-      formData.cvType === "upload" || formData.cvType === "pdf" ? "upload" : "drive";
+      formData.cvType === "upload" || formData.cvType === "pdf"
+        ? "upload"
+        : "drive";
     const resolvedCvUrl =
       activeCvType === "upload" ? uploadedCv?.url || "" : driveCvUrl.trim();
 
@@ -533,29 +566,35 @@ export default function CareerPage() {
           throw new Error("invalid");
         }
       } catch {
-        toast.error("অনুগ্রহ করে একটি বৈধ Google Drive / সিভি লিংক (https://...) দিন।");
+        toast.error(
+          "অনুগ্রহ করে একটি বৈধ Google Drive / সিভি লিংক (https://...) দিন।"
+        );
         return;
       }
     }
 
-    // Resolve Photo
     const activePhotoType = formData.photoType === "upload" ? "upload" : "url";
     const resolvedPhotoUrl =
-      activePhotoType === "upload" ? uploadedPhoto?.url || "" : drivePhotoUrl.trim();
+      activePhotoType === "upload"
+        ? uploadedPhoto?.url || ""
+        : drivePhotoUrl.trim();
 
-    // Resolve Certificates
-    const activeCertType = formData.certificatesType === "upload" ? "upload" : "url";
+    const activeCertType =
+      formData.certificatesType === "upload" ? "upload" : "url";
     const resolvedCertUrl =
-      activeCertType === "upload" ? uploadedCert?.url || "" : driveCertUrl.trim();
+      activeCertType === "upload"
+        ? uploadedCert?.url || ""
+        : driveCertUrl.trim();
 
     if (!formData.policyAgreed) {
-      toast.error("শিক্ষক নিয়োগ নীতিমালা ও আচরণবিধিতে সম্মত হওয়া আবশ্যক।");
+      toast.error("শিক্ষক নিয়োগ নীতিমালা ও আচরণবিধিতে সম্মত হওয়া আবশ্যক।");
       return;
     }
 
     const fullPhone = `${formData.countryCode} ${formData.phone.trim()}`;
     const resolvedCountry =
-      (formData.countryOfResidence === "other" || formData.countryOfResidence.includes("অন্যান্য"))
+      formData.countryOfResidence === "other" ||
+        formData.countryOfResidence.includes("অন্যান্য")
         ? formData.countryOther.trim()
         : formData.countryOfResidence;
 
@@ -568,16 +607,20 @@ export default function CareerPage() {
       countryOther: formData.countryOther ? formData.countryOther.trim() : null,
       photoType: activePhotoType,
       photoUrl: resolvedPhotoUrl,
-      photoPublicId: activePhotoType === "upload" ? uploadedPhoto?.publicId || "" : "",
+      photoPublicId:
+        activePhotoType === "upload" ? uploadedPhoto?.publicId || "" : "",
       cvType: activeCvType,
       cvUrl: resolvedCvUrl,
       cvPublicId: activeCvType === "upload" ? uploadedCv?.publicId || "" : "",
       cvFileName: activeCvType === "upload" ? uploadedCv?.fileName || "" : "",
-      cvFileSize: activeCvType === "upload" ? uploadedCv?.fileSize || null : null,
+      cvFileSize:
+        activeCvType === "upload" ? uploadedCv?.fileSize || null : null,
       certificatesType: activeCertType,
       certificatesUrl: resolvedCertUrl,
-      certificatesPublicId: activeCertType === "upload" ? uploadedCert?.publicId || "" : "",
-      certificatesFileName: activeCertType === "upload" ? uploadedCert?.fileName || "" : "",
+      certificatesPublicId:
+        activeCertType === "upload" ? uploadedCert?.publicId || "" : "",
+      certificatesFileName:
+        activeCertType === "upload" ? uploadedCert?.fileName || "" : "",
     };
 
     setSubmitting(true);
@@ -592,193 +635,186 @@ export default function CareerPage() {
 
       if (res.ok && data.success) {
         setSubmitted(true);
-        toast.success(data.message || "শিক্ষক আবেদন সফলভাবে গৃহীত হয়েছে!");
+        toast.success(data.message || "শিক্ষক আবেদন সফলভাবে গৃহীত হয়েছে!");
       } else {
-        toast.error(data.message || "আবেদন জমা দিতে সমস্যা হয়েছে।");
+        toast.error(data.message || "আবেদন জমা দিতে সমস্যা হয়েছে।");
       }
     } catch (err) {
       console.error("Submission error:", err);
-      toast.error("আবেদন জমা দিতে নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+      toast.error(
+        "আবেদন জমা দিতে নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="page-shell-wide space-y-12">
-      {/* Header Intro Banner */}
-      <div className="page-header-block">
-        <div className="section-pill mb-3">
-          <Briefcase className="w-3.5 h-3.5" />
-          <span>আন্তর্জাতিক শিক্ষক নিয়োগ ২০২৬</span>
-        </div>
+    <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-white to-[#E3F2FD]/40 font-bornomala">
+      {/* UPPER ARCHITECTURAL HERO HEADER */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white pt-12 pb-28 sm:pt-16 sm:pb-32">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-15 bg-lattice"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-1/4 h-80 w-80 rounded-full bg-[#2196F3]/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-10 h-64 w-64 rounded-full bg-[#90CAF9]/15 blur-3xl"
+        />
 
-        <h1 className="page-title-main">
-          {siteConfig.identity.name.shortBn}-এ আন্তর্জাতিক শিক্ষক হিসেবে যুক্ত হোন
-        </h1>
-
-        <p className="page-subtitle-muted">
-          বিশ্বের বিভিন্ন প্রান্তের মুসলিম শিক্ষার্থীদের বিশুদ্ধ কুরআন, তাজবীদ, হিফজ ও ইসলামিক স্টাডিজ শিক্ষাদানে অভিজ্ঞ ও যোগ্য শিক্ষক-শিক্ষিকাদের নিকট থেকে আবেদন আহ্বান করা হচ্ছে।
-        </p>
-      </div>
-
-      {/* 3 Benefit Feature Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="card-white space-y-2">
-          <div className="icon-box-primary">
-            <Award className="w-5 h-5" />
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 px-4 py-1.5 text-xs font-bold text-[#90CAF9] mb-4">
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>আন্তর্জাতিক শিক্ষক নিয়োগ ২০২৬</span>
           </div>
-          <h3 className="text-base font-bold text-[#0D47A1]">সম্মানজনক আন্তর্জাতিক হাদিয়া</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            মেধার মূল্যায়নে আকর্ষণীয় ঘণ্টাপ্রতি ও মাসিক হাদিয়া এবং আন্তর্জাতিক পাঠদানের সুযোগ।
+
+          <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.2] text-white">
+            {siteConfig.identity.name.shortBn}-এ{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#90CAF9] to-white">
+              আন্তর্জাতিক শিক্ষক
+            </span>{" "}
+            হিসেবে যুক্ত হোন
+          </h1>
+
+          <p className="mt-4 text-xs sm:text-base text-[#E3F2FD]/90 max-w-2xl mx-auto leading-relaxed">
+            বিশ্বের বিভিন্ন প্রান্তের মুসলিম শিক্ষার্থীদের বিশুদ্ধ কুরআন,
+            তাজবীদ, হিফজ ও ইসলামিক স্টাডিজ শিক্ষাদানে অভিজ্ঞ ও যোগ্য
+            শিক্ষক-শিক্ষিকাদের নিকট থেকে আবেদন আহ্বান করা হচ্ছে।
           </p>
         </div>
+      </section>
 
-        <div className="card-white space-y-2">
-          <div className="icon-box-primary">
-            <Clock className="w-5 h-5" />
-          </div>
-          <h3 className="text-base font-bold text-[#0D47A1]">১০০% অনলাইন নমনীয় সময়সূচি</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            আধুনিক ডিজিটাল ক্লাস প্ল্যাটফর্মে ঘরে বসেই সুবিধাজনক সময়ে দেশি ও প্রবাসী শিক্ষার্থীদের পাঠদান।
-          </p>
-        </div>
-
-        <div className="card-white space-y-2">
-          <div className="icon-box-primary">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <h3 className="text-base font-bold text-[#0D47A1]">প্রাতিষ্ঠানিক শিক্ষক আইডি (0203+)</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            অনুমোদনের সাথে সাথে ইউনিক শিক্ষক আইডি এবং ক্লাস হাজিরা ও পাঠ পরিচালনার ডিজিটাল ড্যাশবোর্ড।
-          </p>
-        </div>
-      </div>
-
-      {/* Main Grid: Policy Card on Left/Top + Application Form on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* ===================================================================
-            SECTION: Teacher Recruitment Policy (শিক্ষক নিয়োগনীতি)
-            Placed in Sticky Column on desktop & Top-of-Form on mobile/tablet
-            =================================================================== */}
-        <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-          <div className="policy-card space-y-5">
-            {/* Pure Bengali Title Header & Badges */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#90CAF9]/40 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="policy-badge font-bornomala text-xs">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#2196F3]" />
-                  <span>{policy.titleBn}</span>
-                </span>
-                <span className="text-xs font-bold text-[#0D47A1] font-bornomala bg-[#E3F2FD] px-2 py-0.5 rounded border border-[#90CAF9]/60">
-                  {policy.badge}
-                </span>
-              </div>
-              <span className="text-xs font-bold text-[#2196F3] bg-[#E3F2FD] px-2.5 py-0.5 rounded-full font-bornomala">
-                ১০টি মূলনীতি
-              </span>
+      {/* OVERLAPPING 3 BENEFIT FEATURE CARDS */}
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/70 p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] flex items-start gap-4 transition-transform duration-200 hover:-translate-y-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#0D47A1] flex items-center justify-center shrink-0">
+              <Award className="w-6 h-6 text-[#2196F3]" />
             </div>
-
-            <div className="space-y-1">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] font-bornomala tracking-tight">
-                {policy.titleBn}
-              </h2>
-              <p className="text-xs text-slate-500 font-bornomala">
-                শিক্ষক পদপ্রার্থীদের জন্য প্রতিষ্ঠানের আনুষ্ঠানিক নির্দেশনা ও নীতিমালা
+            <div>
+              <h3 className="text-base font-extrabold text-[#0D47A1]">
+                সম্মানজনক আন্তর্জাতিক হাদিয়া
+              </h3>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                মেধার মূল্যায়নে আকর্ষণীয় ঘণ্টাপ্রতি ও মাসিক হাদিয়া এবং
+                আন্তর্জাতিক পাঠদানের সুযোগ।
               </p>
             </div>
+          </div>
 
-            {/* Introductory Statement Quote Box */}
-            <div className="policy-quote font-bornomala flex items-start gap-3">
-              <Quote className="w-5 h-5 text-[#2196F3] shrink-0 mt-0.5" />
-              <p className="text-xs sm:text-sm font-medium text-[#0D47A1] leading-relaxed">
-                {policy.leadStatement}
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/70 p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] flex items-start gap-4 transition-transform duration-200 hover:-translate-y-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#0D47A1] flex items-center justify-center shrink-0">
+              <Clock className="w-6 h-6 text-[#2196F3]" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-[#0D47A1]">
+                ১০০% অনলাইন নমনীয় সময়সূচি
+              </h3>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                আধুনিক ডিজিটাল ক্লাস প্ল্যাটফর্মে ঘরে বসেই সুবিধাজনক সময়ে দেশি ও
+                প্রবাসী শিক্ষার্থীদের পাঠদান।
               </p>
             </div>
+          </div>
 
-            {/* Lead-in Instruction Text */}
-            <p className="text-xs sm:text-sm font-bold text-[#0D47A1] font-bornomala">
-              {policy.leadIn}
-            </p>
-
-            {/* 10 Numbered Policy Items (১ – ১০) */}
-            <div className="space-y-2.5">
-              {policy.points.map((pt) => (
-                <div key={pt.id} className="policy-item font-bornomala">
-                  <span className="policy-num-badge font-bornomala">
-                    {pt.numBn}
-                  </span>
-                  <span className="text-xs sm:text-sm text-slate-700 font-bornomala leading-relaxed flex-1">
-                    {pt.text}
-                  </span>
-                </div>
-              ))}
+          <div className="rounded-3xl bg-white border border-[#90CAF9]/70 p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] flex items-start gap-4 transition-transform duration-200 hover:-translate-y-1">
+            <div className="w-12 h-12 rounded-2xl bg-[#0D47A1] text-white flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6 text-[#90CAF9]" />
             </div>
-
-            {/* Quick Helper Note */}
-            <div className="pt-2 border-t border-[#90CAF9]/40 flex items-center justify-between text-xs text-slate-500 font-bornomala">
-              <span>ফরমে আবেদনের আগে নিয়মাবলী প্রযোজ্য</span>
-              <button
-                type="button"
-                onClick={() => setShowPolicyModal(true)}
-                className="text-[#2196F3] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>ফুলস্ক্রিন পড়ুন</span>
-              </button>
+            <div>
+              <h3 className="text-base font-extrabold text-[#0D47A1]">
+                প্রাতিষ্ঠানিক শিক্ষক আইডি (0203+)
+              </h3>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                অনুমোদনের সাথে সাথে ইউনিক শিক্ষক আইডি এবং ক্লাস হাজিরা ও পাঠ
+                পরিচালনার ডিজিটাল ড্যাশবোর্ড।
+              </p>
             </div>
           </div>
-        </aside>
+        </div>
+      </div>
 
-        {/* ===================================================================
-            SECTION: Teacher Application Form
-            =================================================================== */}
-        <main className="lg:col-span-7">
-          <div className="card-white">
+      {/* CENTERED FULL-FEATURED APPLICATION FORM */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_22px_55px_-15px_rgba(13,71,161,0.14)]">
+          {/* Top Accent Bar */}
+          <div className="h-2 bg-gradient-to-r from-[#072B66] via-[#2196F3] to-[#0D47A1]" />
+
+          <div className="p-6 sm:p-10">
             {submitted ? (
               <div className="text-center py-12 space-y-4 max-w-lg mx-auto">
                 <div className="w-16 h-16 bg-emerald-100 text-emerald-600 border border-emerald-300 rounded-full flex items-center justify-center mx-auto shadow-xs">
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
-                <h2 className="text-2xl font-extrabold text-[#0D47A1] font-bornomala">
-                  আবেদন সফলভাবে গৃহীত হয়েছে!
+                <h2 className="text-2xl font-extrabold text-[#0D47A1]">
+                  আবেদন সফলভাবে গৃহীত হয়েছে!
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-bornomala">
-                  আলহামদুলিল্লাহ, আপনার শিক্ষক আবেদন ও তথ্য আমাদের অ্যাকাডেমিক পর্যালোচনা প্যানেলে জমা হয়েছে। আমাদের নির্বাচন কমিটি আপনার তথ্য যাচাই করে শীঘ্রই আপনার দেওয়া ইমেইলে যোগাযোগ করবে।
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  আলহামদুলিল্লাহ, আপনার শিক্ষক আবেদন ও তথ্য আমাদের অ্যাকাডেমিক
+                  পর্যালোচনা প্যানেলে জমা হয়েছে। আমাদের নির্বাচন কমিটি আপনার
+                  তথ্য যাচাই করে শীঘ্রই আপনার দেওয়া ইমেইলে যোগাযোগ করবে।
                 </p>
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
                   <button
                     onClick={() => setSubmitted(false)}
-                    className="btn-outline font-bornomala"
+                    className="btn-outline"
                   >
                     আরেকটি আবেদন জমা দিন
                   </button>
-                  <Link href="/" className="btn-primary font-bornomala">
+                  <Link href="/" className="btn-primary">
                     হোম পেজে ফিরে যান
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
-                <div className="border-b border-[#90CAF9]/40 pb-4">
-                  <h2 className="text-2xl font-extrabold text-[#0D47A1] font-bornomala">
-                    আন্তর্জাতিক শিক্ষক আবেদন ফরম
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-1 font-bornomala">
-                    দেশি ও আন্তর্জাতিক প্রার্থীরা সঠিক তথ্য দিয়ে নিচের ফরমটি পূরণ করুন। লাল তারকা (*) চিহ্নিত ক্ষেত্রগুলো আবশ্যক।
-                  </p>
+              <div className="space-y-8">
+                {/* Form Header */}
+                <div className="border-b border-[#90CAF9]/50 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] border border-[#90CAF9]/70 px-3 py-1 text-[11px] font-bold text-[#0D47A1]">
+                      <GraduationCap className="w-3.5 h-3.5 text-[#2196F3]" />
+                      <span>আন্তর্জাতিক শিক্ষক আবেদন পোর্টাল</span>
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0D47A1] mt-2.5">
+                      আন্তর্জাতিক শিক্ষক আবেদন ফরম
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                      দেশি ও আন্তর্জাতিক প্রার্থীরা সঠিক তথ্য দিয়ে নিচের ফরমটি
+                      পূরণ করুন। লাল তারকা (*) চিহ্নিত ক্ষেত্রগুলো আবশ্যক।
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPolicyModal(true)}
+                    className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl bg-[#F4F9FF] hover:bg-[#E3F2FD] border border-[#90CAF9] px-4 py-2.5 text-xs font-bold text-[#0D47A1] transition cursor-pointer shrink-0"
+                  >
+                    <FileText className="w-4 h-4 text-[#2196F3]" />
+                    <span>শিক্ষক নিয়োগনীতি পড়ুন</span>
+                  </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-9">
                   {/* SECTION A: Personal Identity */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-[#0D47A1] border-b border-[#90CAF9]/30 pb-1.5 font-bornomala">
-                      ১. ব্যক্তিগত ও যোগাযোগ সংক্রান্ত তথ্য
-                    </h3>
+                    <div className="flex items-center gap-2.5 border-b border-[#90CAF9]/40 pb-2.5">
+                      <span className="w-7 h-7 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center">
+                        ০১
+                      </span>
+                      <h3 className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
+                        ব্যক্তিগত ও যোগাযোগ সংক্রান্ত তথ্য
+                      </h3>
+                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">পূর্ণ নাম (সার্টিফিকেট অনুযায়ী) *</label>
+                        <label className="form-label">
+                          পূর্ণ নাম (সার্টিফিকেট অনুযায়ী) *
+                        </label>
                         <input
                           name="name"
                           type="text"
@@ -791,7 +827,7 @@ export default function CareerPage() {
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">পিতার নাম</label>
+                        <label className="form-label">পিতার নাম</label>
                         <input
                           name="fatherName"
                           type="text"
@@ -803,9 +839,9 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">জন্ম তারিখ *</label>
+                        <label className="form-label">জন্ম তারিখ *</label>
                         <input
                           name="dateOfBirth"
                           type="date"
@@ -817,7 +853,7 @@ export default function CareerPage() {
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">ইমেইল ঠিকানা *</label>
+                        <label className="form-label">ইমেইল ঠিকানা *</label>
                         <input
                           name="email"
                           type="email"
@@ -830,16 +866,22 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">মোবাইল / হোয়াটসঅ্যাপ নম্বর *</label>
+                        <label className="form-label">
+                          মোবাইল / হোয়াটসঅ্যাপ নম্বর *
+                        </label>
                         <div className="flex rounded-xl overflow-hidden border border-[#90CAF9] focus-within:border-[#2196F3] focus-within:ring-2 focus-within:ring-[#2196F3]/20 bg-white transition shadow-2xs">
                           <select
                             name="countryCode"
+                            required
                             value={formData.countryCode}
                             onChange={handleChange}
-                            className="bg-slate-50 border-r border-[#90CAF9] px-2.5 sm:px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0D47A1] focus:outline-none shrink-0 max-w-[145px] sm:max-w-[170px] cursor-pointer"
+                            className="bg-[#F4F9FF] border-r border-[#90CAF9] px-2.5 sm:px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0D47A1] focus:outline-none shrink-0 max-w-[145px] sm:max-w-[175px] cursor-pointer"
                           >
+                            <option value="" disabled>
+                              কোড নির্বাচন
+                            </option>
                             {COUNTRY_DIAL_CODES.map((item) => (
                               <option key={item.code} value={item.code}>
                                 {item.label}
@@ -852,17 +894,20 @@ export default function CareerPage() {
                             required
                             value={formData.phone}
                             onChange={handleChange}
-                            placeholder="০১XXXXXXXXX / স্থানীয় নম্বর"
+                            placeholder="স্থানীয় নম্বর লিখুন"
                             className="flex-1 min-w-0 px-3 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
                           />
                         </div>
-                        <span className="text-[11px] text-slate-500 font-bornomala mt-1 block">
-                          কান্ট্রি কোড নির্বাচন করুন এবং স্থানীয় মোবাইল নম্বর লিখুন
+                        <span className="text-[11px] text-slate-500 mt-1 block">
+                          কান্ট্রি কোড নির্বাচন করুন এবং স্থানীয় মোবাইল নম্বর
+                          লিখুন
                         </span>
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">বর্তমানে বসবাসের দেশ *</label>
+                        <label className="form-label">
+                          বর্তমানে বসবাসের দেশ *
+                        </label>
                         <select
                           name="countryOfResidence"
                           required
@@ -880,28 +925,31 @@ export default function CareerPage() {
                           ))}
                         </select>
                         {(formData.countryOfResidence === "other" ||
-                          formData.countryOfResidence.includes("অন্যান্য")) && (
-                          <div className="mt-2.5">
-                            <input
-                              type="text"
-                              name="countryOther"
-                              required
-                              value={formData.countryOther}
-                              onChange={handleChange}
-                              placeholder="আপনার দেশের নাম বাংলায় বা ইংরেজিতে লিখুন *"
-                              className="form-input text-xs"
-                            />
-                          </div>
-                        )}
-                        <span className="text-[11px] text-slate-500 font-bornomala mt-1 block">
-                          তালিকায় না পেলে 'অন্যান্য' নির্বাচন করে টাইপ করুন
+                          formData.countryOfResidence.includes(
+                            "অন্যান্য"
+                          )) && (
+                            <div className="mt-2.5">
+                              <input
+                                type="text"
+                                name="countryOther"
+                                required
+                                value={formData.countryOther}
+                                onChange={handleChange}
+                                placeholder="আপনার দেশের নাম বাংলায় বা ইংরেজিতে লিখুন *"
+                                className="form-input text-xs"
+                              />
+                            </div>
+                          )}
+                        <span className="text-[11px] text-slate-500 mt-1 block">
+                          তালিকায় না পেলে &lsquo;অন্যান্য&rsquo; নির্বাচন করে টাইপ
+                          করুন
                         </span>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">জাতীয়তা *</label>
+                        <label className="form-label">জাতীয়তা *</label>
                         <input
                           name="nationality"
                           type="text"
@@ -914,7 +962,9 @@ export default function CareerPage() {
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">পরিচয়পত্রের ধরন *</label>
+                        <label className="form-label">
+                          পরিচয়পত্রের ধরন *
+                        </label>
                         <select
                           name="idType"
                           value={formData.idType}
@@ -927,8 +977,10 @@ export default function CareerPage() {
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">
-                          {formData.idType === "nid" ? "এনআইডি নম্বর *" : "পাসপোর্ট নম্বর *"}
+                        <label className="form-label">
+                          {formData.idType === "nid"
+                            ? "এনআইডি নম্বর *"
+                            : "পাসপোর্ট নম্বর *"}
                         </label>
                         <input
                           name="idNumber"
@@ -936,7 +988,11 @@ export default function CareerPage() {
                           required
                           value={formData.idNumber}
                           onChange={handleChange}
-                          placeholder={formData.idType === "nid" ? "NID নম্বর দিন" : "পাসপোর্ট নম্বর দিন"}
+                          placeholder={
+                            formData.idType === "nid"
+                              ? "NID নম্বর দিন"
+                              : "পাসপোর্ট নম্বর দিন"
+                          }
                           className="form-input"
                         />
                       </div>
@@ -944,14 +1000,21 @@ export default function CareerPage() {
                   </div>
 
                   {/* SECTION B: Academic Qualification & Department */}
-                  <div className="space-y-4 pt-3">
-                    <h3 className="text-sm font-bold text-[#0D47A1] border-b border-[#90CAF9]/30 pb-1.5 font-bornomala">
-                      ২. শিক্ষাগত যোগ্যতা ও পাঠদানের বিভাগ
-                    </h3>
+                  <div className="space-y-4 pt-2">
+                    <div className="flex items-center gap-2.5 border-b border-[#90CAF9]/40 pb-2.5">
+                      <span className="w-7 h-7 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center">
+                        ০২
+                      </span>
+                      <h3 className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
+                        শিক্ষাগত যোগ্যতা ও পাঠদানের বিভাগ
+                      </h3>
+                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">সর্বোচ্চ শিক্ষাগত যোগ্যতা *</label>
+                        <label className="form-label">
+                          সর্বোচ্চ শিক্ষাগত যোগ্যতা *
+                        </label>
                         <select
                           name="qualification"
                           value={formData.qualification}
@@ -967,7 +1030,9 @@ export default function CareerPage() {
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">সংশ্লিষ্ট পাঠের ক্ষেত্র *</label>
+                        <label className="form-label">
+                          সংশ্লিষ্ট পাঠের ক্ষেত্র *
+                        </label>
                         <select
                           name="fieldOfStudy"
                           value={formData.fieldOfStudy}
@@ -983,21 +1048,25 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">যে প্রতিষ্ঠানে অধ্যয়ন করেছেন</label>
+                        <label className="form-label">
+                          যে প্রতিষ্ঠানে অধ্যয়ন করেছেন
+                        </label>
                         <input
                           name="institutionAttended"
                           type="text"
                           value={formData.institutionAttended}
                           onChange={handleChange}
-                          placeholder="মাদরাসা বা বিশ্ববিদ্যালয়ের নাম"
+                          placeholder="মাদরাসা বা বিশ্ববিদ্যালয়ের নাম"
                           className="form-input"
                         />
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">আবেদনের বিভাগ *</label>
+                        <label className="form-label">
+                          আবেদনের বিভাগ *
+                        </label>
                         <select
                           name="department"
                           value={formData.department}
@@ -1013,7 +1082,9 @@ export default function CareerPage() {
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">ভাষাগত দক্ষতা *</label>
+                        <label className="form-label">
+                          ভাষাগত দক্ষতা *
+                        </label>
                         <input
                           name="languages"
                           type="text"
@@ -1025,15 +1096,16 @@ export default function CareerPage() {
                       </div>
                     </div>
 
-                    {/* Dual-Mode CV / Resume Submission (Direct File Upload: PDF/DOC/DOCX OR Google Drive URL) */}
-                    <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
+                    {/* Dual-Mode CV / Resume Submission */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/80 space-y-3.5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div>
-                          <label className="form-label font-bornomala mb-0 text-xs sm:text-sm">
+                          <label className="form-label mb-0 text-xs sm:text-sm font-extrabold text-[#0D47A1]">
                             জীবনবৃত্তান্ত / সিভি জমা দিন (CV / Resume) *
                           </label>
-                          <p className="text-[11px] text-slate-500 font-bornomala">
-                            সরাসরি PDF, DOC বা DOCX ফাইল আপলোড করুন অথবা Google Drive লিংক পেস্ট করুন
+                          <p className="text-[11px] text-slate-500">
+                            সরাসরি PDF, DOC বা DOCX ফাইল আপলোড করুন অথবা
+                            Google Drive লিংক পেস্ট করুন
                           </p>
                         </div>
 
@@ -1041,11 +1113,11 @@ export default function CareerPage() {
                           <button
                             type="button"
                             onClick={() => handleCvModeSwitch("upload")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.cvType === "upload" || formData.cvType === "pdf"
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${formData.cvType === "upload" ||
+                                formData.cvType === "pdf"
                                 ? "bg-[#0D47A1] text-white shadow-2xs"
                                 : "text-[#0D47A1] hover:bg-[#E3F2FD]"
-                            }`}
+                              }`}
                           >
                             <Upload className="w-3.5 h-3.5" />
                             <span>ফাইল আপলোড (PDF / Word)</span>
@@ -1053,11 +1125,10 @@ export default function CareerPage() {
                           <button
                             type="button"
                             onClick={() => handleCvModeSwitch("drive")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.cvType === "drive"
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${formData.cvType === "drive"
                                 ? "bg-[#0D47A1] text-white shadow-2xs"
                                 : "text-[#0D47A1] hover:bg-[#E3F2FD]"
-                            }`}
+                              }`}
                           >
                             <Link2 className="w-3.5 h-3.5" />
                             <span>Google Drive লিংক</span>
@@ -1065,7 +1136,8 @@ export default function CareerPage() {
                         </div>
                       </div>
 
-                      {formData.cvType === "upload" || formData.cvType === "pdf" ? (
+                      {formData.cvType === "upload" ||
+                        formData.cvType === "pdf" ? (
                         <div>
                           {uploadedCv ? (
                             <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
@@ -1087,7 +1159,11 @@ export default function CareerPage() {
                                     <span>
                                       সিভি ফাইল আপলোড সম্পন্ন
                                       {uploadedCv.fileSize
-                                        ? ` (${(uploadedCv.fileSize / 1024 / 1024).toFixed(2)} MB)`
+                                        ? ` (${(
+                                          uploadedCv.fileSize /
+                                          1024 /
+                                          1024
+                                        ).toFixed(2)} MB)`
                                         : ""}
                                     </span>
                                   </p>
@@ -1117,9 +1193,10 @@ export default function CareerPage() {
                             </div>
                           ) : (
                             <label
-                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white/85 hover:bg-white p-5 text-center transition ${
-                                uploadingCv ? "opacity-75 cursor-wait" : "cursor-pointer"
-                              }`}
+                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white hover:bg-[#E3F2FD]/30 p-5 text-center transition ${uploadingCv
+                                  ? "opacity-75 cursor-wait"
+                                  : "cursor-pointer"
+                                }`}
                             >
                               <input
                                 ref={cvFileInputRef}
@@ -1133,7 +1210,7 @@ export default function CareerPage() {
                                 {uploadingCv ? (
                                   <>
                                     <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
-                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
+                                    <span className="text-xs font-bold text-[#0D47A1]">
                                       আপনার সিভি ফাইল আপলোড হচ্ছে...
                                     </span>
                                   </>
@@ -1142,11 +1219,13 @@ export default function CareerPage() {
                                     <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] text-[#2196F3] flex items-center justify-center">
                                       <Upload className="w-5 h-5" />
                                     </div>
-                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      সিভি ফাইল (.pdf, .doc, .docx) নির্বাচন করতে এখানে ক্লিক করুন
+                                    <span className="text-xs font-bold text-[#0D47A1]">
+                                      সিভি ফাইল (.pdf, .doc, .docx) নির্বাচন
+                                      করতে এখানে ক্লিক করুন
                                     </span>
-                                    <span className="text-[11px] text-slate-500 font-bornomala">
-                                      PDF, DOC অথবা DOCX ফরম্যাট গ্রহণযোগ্য • সর্বোচ্চ ফাইল সাইজ ৫ MB
+                                    <span className="text-[11px] text-slate-500">
+                                      PDF, DOC অথবা DOCX ফরম্যাট গ্রহণযোগ্য •
+                                      সর্বোচ্চ ফাইল সাইজ ৫ MB
                                     </span>
                                   </>
                                 )}
@@ -1165,337 +1244,327 @@ export default function CareerPage() {
                             placeholder="https://drive.google.com/file/d/... (পাবলিক ভিউ অ্যাক্সেস নিশ্চিত করুন)"
                             className="form-input bg-white"
                           />
-                          <p className="text-[11px] text-slate-500 mt-1 font-bornomala">
-                            Google Drive লিংকে &ldquo;Anyone with the link can view&rdquo; চালু রাখুন।
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Google Drive লিংকে &ldquo;Anyone with the link can
+                            view&rdquo; চালু রাখুন।
                           </p>
                         </div>
                       )}
                     </div>
 
-                    {/* Dual-Mode Profile Photo Upload / URL */}
-                    <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div>
-                          <label className="form-label font-bornomala mb-0 text-xs sm:text-sm">
-                            অফিশিয়াল প্রোফাইল ছবি (Teacher Photo)
-                          </label>
-                          <p className="text-[11px] text-slate-500 font-bornomala">
-                            পাসপোর্ট সাইজ ছবি সরাসরি আপলোড করুন অথবা ড্রাইভ লিংক দিন
-                          </p>
+                    {/* Photo & Certificates in a clean 2-column grid on desktop */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {/* Dual-Mode Profile Photo Upload / URL */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/80 space-y-3.5 flex flex-col justify-between">
+                        <div className="space-y-2.5">
+                          <div>
+                            <label className="form-label mb-0 text-xs sm:text-sm font-extrabold text-[#0D47A1]">
+                              অফিশিয়াল প্রোফাইল ছবি (Teacher Photo)
+                            </label>
+                            <p className="text-[11px] text-slate-500">
+                              পাসপোর্ট সাইজ ছবি আপলোড করুন অথবা লিংক দিন
+                            </p>
+                          </div>
+
+                          <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80">
+                            <button
+                              type="button"
+                              onClick={() => handlePhotoModeSwitch("upload")}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${formData.photoType === "upload"
+                                  ? "bg-[#0D47A1] text-white shadow-2xs"
+                                  : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                                }`}
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>ছবি আপলোড</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handlePhotoModeSwitch("url")}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${formData.photoType === "url"
+                                  ? "bg-[#0D47A1] text-white shadow-2xs"
+                                  : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                                }`}
+                            >
+                              <Link2 className="w-3.5 h-3.5" />
+                              <span>ড্রাইভ লিংক</span>
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80 self-start sm:self-auto shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handlePhotoModeSwitch("upload")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.photoType === "upload"
-                                ? "bg-[#0D47A1] text-white shadow-2xs"
-                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
-                            }`}
-                          >
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>ছবি আপলোড</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handlePhotoModeSwitch("url")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.photoType === "url"
-                                ? "bg-[#0D47A1] text-white shadow-2xs"
-                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
-                            }`}
-                          >
-                            <Link2 className="w-3.5 h-3.5" />
-                            <span>ছবি / ড্রাইভ লিংক</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {formData.photoType === "upload" ? (
-                        <div>
-                          {uploadedPhoto ? (
-                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <img
-                                  src={uploadedPhoto.url}
-                                  alt="Uploaded Teacher Photo"
-                                  className="w-12 h-12 rounded-lg object-cover border border-emerald-300 shrink-0"
-                                />
-                                <div className="min-w-0">
-                                  <p className="text-xs font-bold text-[#0D47A1] truncate">
-                                    {uploadedPhoto.fileName}
-                                  </p>
-                                  <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    <span>ছবি সফলভাবে আপলোড হয়েছে</span>
-                                  </p>
+                        {formData.photoType === "upload" ? (
+                          <div>
+                            {uploadedPhoto ? (
+                              <div className="bg-white rounded-xl border border-emerald-300 p-3 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <img
+                                    src={uploadedPhoto.url}
+                                    alt="Uploaded Teacher Photo"
+                                    className="w-11 h-11 rounded-lg object-cover border border-emerald-300 shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-bold text-[#0D47A1] truncate">
+                                      {uploadedPhoto.fileName}
+                                    </p>
+                                    <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      <span>আপলোড সম্পন্ন</span>
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
 
-                              <div className="flex items-center gap-2">
-                                <a
-                                  href={uploadedPhoto.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn-outline py-1 px-2.5 text-[11px]"
-                                >
-                                  <span>প্রিভিউ</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
                                 <button
                                   type="button"
                                   onClick={handleRemoveUploadedPhoto}
-                                  className="btn-danger py-1 px-2.5 text-[11px]"
+                                  className="btn-danger py-1 px-2 text-[11px] shrink-0"
                                   title="ছবি পরিবর্তন করুন"
                                 >
                                   <Trash2 className="w-3 h-3" />
-                                  <span>পরিবর্তন</span>
                                 </button>
                               </div>
-                            </div>
-                          ) : (
-                            <label
-                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white/85 hover:bg-white p-5 text-center transition ${
-                                uploadingPhoto ? "opacity-75 cursor-wait" : "cursor-pointer"
-                              }`}
-                            >
-                              <input
-                                ref={photoFileInputRef}
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                disabled={uploadingPhoto}
-                                onChange={handlePhotoFileChange}
-                                className="hidden"
-                              />
-                              <div className="flex flex-col items-center gap-1.5">
-                                {uploadingPhoto ? (
-                                  <>
-                                    <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
-                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      প্রোফাইল ছবি ক্লাউডিনারিতে আপলোড হচ্ছে...
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] text-[#2196F3] flex items-center justify-center">
-                                      <Upload className="w-5 h-5" />
-                                    </div>
-                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      প্রোফাইল ছবি (.jpg, .png, .webp) নির্বাচন করতে এখানে ক্লিক করুন
-                                    </span>
-                                    <span className="text-[11px] text-slate-500 font-bornomala">
-                                      সর্বোচ্চ ফাইল সাইজ ৫ MB • স্পষ্ট পাসপোর্ট সাইজ ছবি কাম্য
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </label>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="form-group mb-0">
-                          <input
-                            name="drivePhotoUrl"
-                            type="url"
-                            value={drivePhotoUrl}
-                            onChange={(e) => setDrivePhotoUrl(e.target.value)}
-                            placeholder="https://... (ছবি অথবা গুগল ড্রাইভ লিংক পেস্ট করুন)"
-                            className="form-input bg-white"
-                          />
-                          <p className="text-[11px] text-slate-500 mt-1 font-bornomala">
-                            ড্রাইভ লিংকের ক্ষেত্রে &ldquo;Anyone with the link can view&rdquo; নিশ্চিত করুন।
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Dual-Mode Certificates & Ijazah Upload / URL */}
-                    <div className="p-4 rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/80 space-y-3.5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div>
-                          <label className="form-label font-bornomala mb-0 text-xs sm:text-sm">
-                            সনদপত্র ও ইজাযত (Certificates & Ijazah)
-                          </label>
-                          <p className="text-[11px] text-slate-500 font-bornomala">
-                            সার্টিফিকেট PDF বা ছবি আপলোড করুন অথবা ড্রাইভ লিংক পেস্ট করুন
-                          </p>
-                        </div>
-
-                        <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80 self-start sm:self-auto shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleCertModeSwitch("upload")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.certificatesType === "upload"
-                                ? "bg-[#0D47A1] text-white shadow-2xs"
-                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
-                            }`}
-                          >
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>সনদ আপলোড</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleCertModeSwitch("url")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer font-bornomala ${
-                              formData.certificatesType === "url"
-                                ? "bg-[#0D47A1] text-white shadow-2xs"
-                                : "text-[#0D47A1] hover:bg-[#E3F2FD]"
-                            }`}
-                          >
-                            <Link2 className="w-3.5 h-3.5" />
-                            <span>ড্রাইভ লিংক</span>
-                          </button>
-                        </div>
+                            ) : (
+                              <label
+                                className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white hover:bg-[#E3F2FD]/30 p-4 text-center transition ${uploadingPhoto
+                                    ? "opacity-75 cursor-wait"
+                                    : "cursor-pointer"
+                                  }`}
+                              >
+                                <input
+                                  ref={photoFileInputRef}
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp"
+                                  disabled={uploadingPhoto}
+                                  onChange={handlePhotoFileChange}
+                                  className="hidden"
+                                />
+                                <div className="flex flex-col items-center gap-1">
+                                  {uploadingPhoto ? (
+                                    <>
+                                      <Loader2 className="w-6 h-6 text-[#2196F3] animate-spin" />
+                                      <span className="text-xs font-bold text-[#0D47A1]">
+                                        ছবি আপলোড হচ্ছে...
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Upload className="w-5 h-5 text-[#2196F3]" />
+                                      <span className="text-xs font-bold text-[#0D47A1]">
+                                        ছবি নির্বাচন করুন (.jpg, .png)
+                                      </span>
+                                      <span className="text-[10px] text-slate-500">
+                                        সর্বোচ্চ ৫ MB
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </label>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="form-group mb-0">
+                            <input
+                              name="drivePhotoUrl"
+                              type="url"
+                              value={drivePhotoUrl}
+                              onChange={(e) => setDrivePhotoUrl(e.target.value)}
+                              placeholder="https://... (ছবি বা ড্রাইভ লিংক)"
+                              className="form-input bg-white text-xs"
+                            />
+                          </div>
+                        )}
                       </div>
 
-                      {formData.certificatesType === "upload" ? (
-                        <div>
-                          {uploadedCert ? (
-                            <div className="bg-white rounded-xl border border-emerald-300 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                                  <Award className="w-4 h-4" />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="text-xs font-bold text-[#0D47A1] truncate">
-                                    {uploadedCert.fileName}
-                                  </p>
-                                  <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    <span>সনদপত্র আপলোড সম্পন্ন</span>
-                                  </p>
-                                </div>
-                              </div>
+                      {/* Dual-Mode Certificates & Ijazah Upload / URL */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/80 space-y-3.5 flex flex-col justify-between">
+                        <div className="space-y-2.5">
+                          <div>
+                            <label className="form-label mb-0 text-xs sm:text-sm font-extrabold text-[#0D47A1]">
+                              সনদপত্র ও ইজাযত (Certificates)
+                            </label>
+                            <p className="text-[11px] text-slate-500">
+                              সার্টিফিকেট PDF বা ছবি আপলোড করুন বা লিংক দিন
+                            </p>
+                          </div>
 
-                              <div className="flex items-center gap-2">
-                                <a
-                                  href={uploadedCert.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn-outline py-1 px-2.5 text-[11px]"
-                                >
-                                  <span>প্রিভিউ</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
+                          <div className="inline-flex bg-white p-1 rounded-xl border border-[#90CAF9]/80">
+                            <button
+                              type="button"
+                              onClick={() => handleCertModeSwitch("upload")}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${formData.certificatesType === "upload"
+                                  ? "bg-[#0D47A1] text-white shadow-2xs"
+                                  : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                                }`}
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>সনদ আপলোড</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCertModeSwitch("url")}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${formData.certificatesType === "url"
+                                  ? "bg-[#0D47A1] text-white shadow-2xs"
+                                  : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                                }`}
+                            >
+                              <Link2 className="w-3.5 h-3.5" />
+                              <span>ড্রাইভ লিংক</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {formData.certificatesType === "upload" ? (
+                          <div>
+                            {uploadedCert ? (
+                              <div className="bg-white rounded-xl border border-emerald-300 p-3 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                                    <Award className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-bold text-[#0D47A1] truncate">
+                                      {uploadedCert.fileName}
+                                    </p>
+                                    <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      <span>আপলোড সম্পন্ন</span>
+                                    </p>
+                                  </div>
+                                </div>
+
                                 <button
                                   type="button"
                                   onClick={handleRemoveUploadedCert}
-                                  className="btn-danger py-1 px-2.5 text-[11px]"
+                                  className="btn-danger py-1 px-2 text-[11px] shrink-0"
                                   title="সনদ পরিবর্তন করুন"
                                 >
                                   <Trash2 className="w-3 h-3" />
-                                  <span>পরিবর্তন</span>
                                 </button>
                               </div>
-                            </div>
-                          ) : (
-                            <label
-                              className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white/85 hover:bg-white p-5 text-center transition ${
-                                uploadingCert ? "opacity-75 cursor-wait" : "cursor-pointer"
-                              }`}
-                            >
-                              <input
-                                ref={certFileInputRef}
-                                type="file"
-                                accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
-                                disabled={uploadingCert}
-                                onChange={handleCertFileChange}
-                                className="hidden"
-                              />
-                              <div className="flex flex-col items-center gap-1.5">
-                                {uploadingCert ? (
-                                  <>
-                                    <Loader2 className="w-7 h-7 text-[#2196F3] animate-spin" />
-                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      সনদপত্র আপলোড হচ্ছে...
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] text-[#2196F3] flex items-center justify-center">
-                                      <Award className="w-5 h-5" />
-                                    </div>
-                                    <span className="text-xs font-bold text-[#0D47A1] font-bornomala">
-                                      সনদপত্র (.pdf, .jpg, .png) নির্বাচন করতে এখানে ক্লিক করুন
-                                    </span>
-                                    <span className="text-[11px] text-slate-500 font-bornomala">
-                                      PDF অথবা ইমেজ ফরম্যাট • সর্বোচ্চ ফাইল সাইজ ১০ MB
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </label>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="form-group mb-0">
-                          <input
-                            name="driveCertUrl"
-                            type="url"
-                            value={driveCertUrl}
-                            onChange={(e) => setDriveCertUrl(e.target.value)}
-                            placeholder="https://drive.google.com/... (সনদ বা ইজাযতের গুগল ড্রাইভ লিংক)"
-                            className="form-input bg-white"
-                          />
-                          <p className="text-[11px] text-slate-500 mt-1 font-bornomala">
-                            Google Drive লিংকটি সর্বসাধারণের দেখার উপযোগী (Public view) রাখুন।
-                          </p>
-                        </div>
-                      )}
+                            ) : (
+                              <label
+                                className={`block rounded-xl border-2 border-dashed border-[#90CAF9] bg-white hover:bg-[#E3F2FD]/30 p-4 text-center transition ${uploadingCert
+                                    ? "opacity-75 cursor-wait"
+                                    : "cursor-pointer"
+                                  }`}
+                              >
+                                <input
+                                  ref={certFileInputRef}
+                                  type="file"
+                                  accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
+                                  disabled={uploadingCert}
+                                  onChange={handleCertFileChange}
+                                  className="hidden"
+                                />
+                                <div className="flex flex-col items-center gap-1">
+                                  {uploadingCert ? (
+                                    <>
+                                      <Loader2 className="w-6 h-6 text-[#2196F3] animate-spin" />
+                                      <span className="text-xs font-bold text-[#0D47A1]">
+                                        সনদপত্র আপলোড হচ্ছে...
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Award className="w-5 h-5 text-[#2196F3]" />
+                                      <span className="text-xs font-bold text-[#0D47A1]">
+                                        সনদ নির্বাচন করুন (.pdf, .jpg, .png)
+                                      </span>
+                                      <span className="text-[10px] text-slate-500">
+                                        সর্বোচ্চ ১০ MB
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </label>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="form-group mb-0">
+                            <input
+                              name="driveCertUrl"
+                              type="url"
+                              value={driveCertUrl}
+                              onChange={(e) => setDriveCertUrl(e.target.value)}
+                              placeholder="https://drive.google.com/... (সনদ লিংক)"
+                              className="form-input bg-white text-xs"
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* SECTION C: Teacher Readiness Questionnaire (Strictly from doc) */}
-                  <div className="space-y-4 pt-3">
-                    <div className="flex items-center justify-between border-b border-[#90CAF9]/30 pb-1.5">
-                      <h3 className="text-sm font-bold text-[#0D47A1] font-bornomala">
-                        ৩. শিক্ষক প্রস্তুতি ও অনলাইন পাঠদানের সক্ষমতা প্রশ্নাবলী
-                      </h3>
-                      <span className="text-[11px] text-[#2196F3] font-semibold font-bornomala">৭টি মূল্যায়ন সূচক</span>
+                  {/* SECTION C: Teacher Readiness Questionnaire */}
+                  <div className="space-y-5 pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#90CAF9]/40 pb-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center">
+                          ০৩
+                        </span>
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
+                          শিক্ষক প্রস্তুতি ও অনলাইন পাঠদানের সক্ষমতা প্রশ্নাবলী
+                        </h3>
+                      </div>
+                      <span className="text-[11px] text-[#0D47A1] bg-[#E3F2FD] border border-[#90CAF9]/70 px-3 py-0.5 rounded-full font-bold">
+                        ৭টি মূল্যায়ন সূচক
+                      </span>
                     </div>
 
                     {/* Question 1: Hours */}
                     <div className="form-group">
-                      <label className="form-label font-bornomala">১. আপনি প্রতিদিন কত ঘণ্টা পাঠদানের জন্য সময় দিতে পারবেন? *</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-                        {siteConfig.teacherQuestionnaire.hoursAvailable.map((opt) => (
-                          <button
-                            type="button"
-                            key={opt}
-                            onClick={() => setFormData({ ...formData, hoursAvailable: opt })}
-                            className={`p-2 rounded-lg text-xs font-bold border transition text-center cursor-pointer font-bornomala ${
-                              formData.hoursAvailable === opt
-                                ? "bg-[#0D47A1] text-white border-[#0D47A1]"
-                                : "bg-[#E3F2FD]/30 border-[#90CAF9]/60 text-slate-700 hover:bg-[#E3F2FD]"
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
+                      <label className="form-label">
+                        ১. আপনি প্রতিদিন কত ঘণ্টা পাঠদানের জন্য সময় দিতে
+                        পারবেন? *
+                      </label>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
+                        {siteConfig.teacherQuestionnaire.hoursAvailable.map(
+                          (opt) => (
+                            <button
+                              type="button"
+                              key={opt}
+                              onClick={() =>
+                                setFormData({
+                                  ...formData,
+                                  hoursAvailable: opt,
+                                })
+                              }
+                              className={`p-2.5 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${formData.hoursAvailable === opt
+                                  ? "bg-[#0D47A1] text-white border-[#0D47A1] shadow-2xs"
+                                  : "bg-[#F4F9FF] border-[#90CAF9]/70 text-slate-700 hover:bg-[#E3F2FD]"
+                                }`}
+                            >
+                              {opt}
+                            </button>
+                          )
+                        )}
                       </div>
                     </div>
 
                     {/* Question 2: Devices (Multi-select) */}
                     <div className="form-group">
-                      <label className="form-label font-bornomala">২. অনলাইন ক্লাস পরিচালনার জন্য আপনার কাছে কী কী ডিভাইস রয়েছে? (একাধিক নির্বাচনযোগ্য) *</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                      <label className="form-label">
+                        ২. অনলাইন ক্লাস পরিচালনার জন্য আপনার কাছে কী কী
+                        ডিভাইস রয়েছে? (একাধিক নির্বাচনযোগ্য) *
+                      </label>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                         {siteConfig.teacherQuestionnaire.devices.map((dev) => {
                           const selected = formData.devices.includes(dev);
                           return (
                             <button
                               type="button"
                               key={dev}
-                              onClick={() => handleMultiSelectToggle("devices", dev)}
-                              className={`p-2 rounded-lg text-xs font-semibold border flex items-center justify-between transition cursor-pointer font-bornomala ${
-                                selected
+                              onClick={() =>
+                                handleMultiSelectToggle("devices", dev)
+                              }
+                              className={`p-2.5 rounded-xl text-xs font-semibold border flex items-center justify-between transition cursor-pointer ${selected
                                   ? "bg-[#E3F2FD] text-[#0D47A1] border-[#2196F3] font-bold"
-                                  : "bg-white border-[#90CAF9]/60 text-slate-600"
-                              }`}
+                                  : "bg-white border-[#90CAF9]/70 text-slate-600 hover:bg-[#F8FBFF]"
+                                }`}
                             >
                               <span>{dev}</span>
-                              {selected ? <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3]" /> : null}
+                              {selected ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3]" />
+                              ) : null}
                             </button>
                           );
                         })}
@@ -1503,117 +1572,155 @@ export default function CareerPage() {
                     </div>
 
                     {/* Question 3: Internet Quality & 4: Environment */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="form-group">
-                        <label className="form-label font-bornomala">৩. আপনার ইন্টারনেট সংযোগের মান কেমন? *</label>
+                        <label className="form-label">
+                          ৩. আপনার ইন্টারনেট সংযোগের মান কেমন? *
+                        </label>
                         <select
                           name="internetQuality"
                           value={formData.internetQuality}
                           onChange={handleChange}
-                          className="form-select font-bornomala"
+                          className="form-select"
                         >
-                          {siteConfig.teacherQuestionnaire.internetQuality.map((iq) => (
-                            <option key={iq} value={iq}>
-                              {iq}
-                            </option>
-                          ))}
+                          {siteConfig.teacherQuestionnaire.internetQuality.map(
+                            (iq) => (
+                              <option key={iq} value={iq}>
+                                {iq}
+                              </option>
+                            )
+                          )}
                         </select>
                       </div>
 
                       <div className="form-group">
-                        <label className="form-label font-bornomala">৪. অনলাইন ক্লাস নেওয়ার জন্য আপনার কি নিরিবিলি উপযুক্ত পরিবেশ রয়েছে? *</label>
+                        <label className="form-label">
+                          ৪. অনলাইন ক্লাস নেওয়ার জন্য আপনার কি নিরিবিলি
+                          উপযুক্ত পরিবেশ রয়েছে? *
+                        </label>
                         <select
                           name="environment"
                           value={formData.environment}
                           onChange={handleChange}
-                          className="form-select font-bornomala"
+                          className="form-select"
                         >
-                          {siteConfig.teacherQuestionnaire.environment.map((env) => (
-                            <option key={env} value={env}>
-                              {env}
-                            </option>
-                          ))}
+                          {siteConfig.teacherQuestionnaire.environment.map(
+                            (env) => (
+                              <option key={env} value={env}>
+                                {env}
+                              </option>
+                            )
+                          )}
                         </select>
                       </div>
                     </div>
 
                     {/* Question 5: Technical Skills (Multi-select) */}
                     <div className="form-group">
-                      <label className="form-label font-bornomala">৫. অনলাইন পাঠদানের ক্ষেত্রে প্রযুক্তিগত দক্ষতা (নির্বাচন করুন)</label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        {siteConfig.teacherQuestionnaire.techSkills.map((skill) => {
-                          const selected = formData.techSkills.includes(skill);
-                          return (
-                            <button
-                              type="button"
-                              key={skill}
-                              onClick={() => handleMultiSelectToggle("techSkills", skill)}
-                              className={`p-2 rounded-lg text-xs font-medium border flex items-center justify-between text-left transition cursor-pointer font-bornomala ${
-                                selected
-                                  ? "bg-[#E3F2FD] text-[#0D47A1] border-[#2196F3] font-bold"
-                                  : "bg-white border-[#90CAF9]/60 text-slate-600"
-                              }`}
-                            >
-                              <span>{skill}</span>
-                              {selected && <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />}
-                            </button>
-                          );
-                        })}
+                      <label className="form-label">
+                        ৫. অনলাইন পাঠদানের ক্ষেত্রে প্রযুক্তিগত দক্ষতা
+                        (নির্বাচন করুন)
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        {siteConfig.teacherQuestionnaire.techSkills.map(
+                          (skill) => {
+                            const selected =
+                              formData.techSkills.includes(skill);
+                            return (
+                              <button
+                                type="button"
+                                key={skill}
+                                onClick={() =>
+                                  handleMultiSelectToggle("techSkills", skill)
+                                }
+                                className={`p-2.5 rounded-xl text-xs font-medium border flex items-center justify-between text-left transition cursor-pointer ${selected
+                                    ? "bg-[#E3F2FD] text-[#0D47A1] border-[#2196F3] font-bold"
+                                    : "bg-white border-[#90CAF9]/70 text-slate-600 hover:bg-[#F8FBFF]"
+                                  }`}
+                              >
+                                <span>{skill}</span>
+                                {selected && (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                                )}
+                              </button>
+                            );
+                          }
+                        )}
                       </div>
                     </div>
 
                     {/* Question 6: Special Skills (Multi-select) */}
                     <div className="form-group">
-                      <label className="form-label font-bornomala">৬. শিক্ষার্থীদের পাঠদানে সহায়তার জন্য বিশেষ দক্ষতা</label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        {siteConfig.teacherQuestionnaire.specialSkills.map((skill) => {
-                          const selected = formData.specialSkills.includes(skill);
-                          return (
-                            <button
-                              type="button"
-                              key={skill}
-                              onClick={() => handleMultiSelectToggle("specialSkills", skill)}
-                              className={`p-2 rounded-lg text-xs font-medium border flex items-center justify-between text-left transition cursor-pointer font-bornomala ${
-                                selected
-                                  ? "bg-[#E3F2FD] text-[#0D47A1] border-[#2196F3] font-bold"
-                                  : "bg-white border-[#90CAF9]/60 text-slate-600"
-                              }`}
-                            >
-                              <span>{skill}</span>
-                              {selected && <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />}
-                            </button>
-                          );
-                        })}
+                      <label className="form-label">
+                        ৬. শিক্ষার্থীদের পাঠদানে সহায়তার জন্য বিশেষ দক্ষতা
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        {siteConfig.teacherQuestionnaire.specialSkills.map(
+                          (skill) => {
+                            const selected =
+                              formData.specialSkills.includes(skill);
+                            return (
+                              <button
+                                type="button"
+                                key={skill}
+                                onClick={() =>
+                                  handleMultiSelectToggle(
+                                    "specialSkills",
+                                    skill
+                                  )
+                                }
+                                className={`p-2.5 rounded-xl text-xs font-medium border flex items-center justify-between text-left transition cursor-pointer ${selected
+                                    ? "bg-[#E3F2FD] text-[#0D47A1] border-[#2196F3] font-bold"
+                                    : "bg-white border-[#90CAF9]/70 text-slate-600 hover:bg-[#F8FBFF]"
+                                  }`}
+                              >
+                                <span>{skill}</span>
+                                {selected && (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                                )}
+                              </button>
+                            );
+                          }
+                        )}
                       </div>
                     </div>
 
                     {/* Question 7: Multicultural Comfort */}
                     <div className="form-group">
-                      <label className="form-label font-bornomala">৭. আপনি কি বিভিন্ন দেশের ও ভিন্ন সাংস্কৃতিক পরিবেশের শিক্ষার্থীদের পাঠদান করতে স্বাচ্ছন্দ্যবোধ করেন? *</label>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {siteConfig.teacherQuestionnaire.multiculturalComfort.map((ans) => (
-                          <button
-                            type="button"
-                            key={ans}
-                            onClick={() => setFormData({ ...formData, multiculturalComfort: ans })}
-                            className={`px-4 py-2 rounded-lg text-xs font-bold border transition cursor-pointer font-bornomala ${
-                              formData.multiculturalComfort === ans
-                                ? "bg-[#0D47A1] text-white border-[#0D47A1]"
-                                : "bg-white border-[#90CAF9]/60 text-slate-700 hover:bg-[#E3F2FD]"
-                            }`}
-                          >
-                            {ans}
-                          </button>
-                        ))}
+                      <label className="form-label">
+                        ৭. আপনি কি বিভিন্ন দেশের ও ভিন্ন সাংস্কৃতিক পরিবেশের
+                        শিক্ষার্থীদের পাঠদান করতে স্বাচ্ছন্দ্যবোধ করেন? *
+                      </label>
+                      <div className="flex flex-wrap gap-2.5 pt-1">
+                        {siteConfig.teacherQuestionnaire.multiculturalComfort.map(
+                          (ans) => (
+                            <button
+                              type="button"
+                              key={ans}
+                              onClick={() =>
+                                setFormData({
+                                  ...formData,
+                                  multiculturalComfort: ans,
+                                })
+                              }
+                              className={`px-5 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${formData.multiculturalComfort === ans
+                                  ? "bg-[#0D47A1] text-white border-[#0D47A1]"
+                                  : "bg-white border-[#90CAF9]/70 text-slate-700 hover:bg-[#E3F2FD]"
+                                }`}
+                            >
+                              {ans}
+                            </button>
+                          )
+                        )}
                       </div>
                     </div>
                   </div>
 
                   {/* SECTION D: Policy Agreement & Submit Area */}
-                  <div className="pt-4 border-t border-[#90CAF9]/40 space-y-4">
-                    <div className="p-3.5 bg-[#E3F2FD]/50 border border-[#90CAF9]/70 rounded-xl space-y-2">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm font-bold text-[#0D47A1] font-bornomala">
+                  <div className="pt-5 border-t border-[#90CAF9]/50 space-y-5">
+                    <div className="p-4 sm:p-5 bg-[#F4F9FF] border border-[#90CAF9]/80 rounded-2xl space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm font-bold text-[#0D47A1]">
                           <input
                             name="policyAgreed"
                             type="checkbox"
@@ -1621,101 +1728,108 @@ export default function CareerPage() {
                             onChange={handleChange}
                             className="w-4 h-4 rounded text-[#2196F3] focus:ring-[#90CAF9] mt-0.5 cursor-pointer"
                           />
-                          <span>আমি Quran Kanan-এর শিক্ষক নিয়োগ নীতিমালা ও আচরণবিধি পড়ে সম্মতি জানাচ্ছি *</span>
+                          <span>
+                            আমি {siteConfig.identity.name.shortBn}-এর শিক্ষক
+                            নিয়োগ নীতিমালা ও আচরণবিধি পড়ে সম্মতি জানাচ্ছি *
+                          </span>
                         </label>
 
                         <button
                           type="button"
                           onClick={() => setShowPolicyModal(true)}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2196F3] hover:text-[#0D47A1] hover:underline self-start sm:self-auto shrink-0 cursor-pointer font-bornomala"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#90CAF9] px-3 py-1.5 text-xs font-bold text-[#0D47A1] hover:bg-[#E3F2FD] self-start sm:self-auto shrink-0 cursor-pointer transition"
                         >
-                          <FileText className="w-4 h-4" />
-                          <span>শিক্ষক নিয়োগনীতি পড়ুন</span>
+                          <FileText className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>শিক্ষক নিয়োগনীতি পড়ুন</span>
                         </button>
                       </div>
-                      <p className="text-[11px] text-slate-500 font-bornomala pl-6">
-                        আবেদন চূড়ান্তভাবে জমা দেওয়ার পূর্বে প্রতিষ্ঠানের ১০টি শিক্ষক নিয়োগ মানদণ্ড ও দায়িত্বশীলতা নীতি সতর্কতার সাথে পড়ে নেওয়া আবশ্যক।
+                      <p className="text-[11px] text-slate-500 pl-6">
+                        আবেদন চূড়ান্তভাবে জমা দেওয়ার পূর্বে প্রতিষ্ঠানের ১০টি
+                        শিক্ষক নিয়োগ মানদণ্ড ও দায়িত্বশীলতা নীতি সতর্কতার
+                        সাথে পড়ে নেওয়া আবশ্যক।
                       </p>
                     </div>
 
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="btn-primary w-full sm:w-auto py-3 px-8 text-sm font-bold font-bornomala"
-                    >
-                      <Send className="w-4 h-4" />
-                      <span>{submitting ? "আবেদন জমা হচ্ছে..." : "শিক্ষক হিসেবে আবেদন জমা দিন"}</span>
-                    </button>
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-9 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>
+                          {submitting
+                            ? "আবেদন জমা হচ্ছে..."
+                            : "শিক্ষক হিসেবে আবেদন জমা দিন"}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </form>
               </div>
             )}
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
 
-      {/* ===================================================================
-          Interactive Full-Screen / Modal Teacher Recruitment Policy Review
-          (Opens via quick policy link without losing any form state)
-          =================================================================== */}
+      {/* Interactive Modal Teacher Recruitment Policy Review (Triggered from Form Button) */}
       {showPolicyModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="policy-modal-container space-y-5 p-6 sm:p-8 shadow-2xl">
-            {/* Modal Header */}
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl border border-[#90CAF9]/80 max-w-3xl w-full space-y-5 p-6 sm:p-8 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="policy-badge font-bornomala text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] px-3 py-0.5 text-xs font-bold text-[#0D47A1]">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#2196F3]" />
                     <span>{policy.titleBn}</span>
                   </span>
-                  <span className="text-xs font-bold text-[#0D47A1] font-bornomala bg-[#E3F2FD] px-2 py-0.5 rounded border border-[#90CAF9]/60">
+                  <span className="text-xs font-bold text-[#0D47A1] bg-[#F4F9FF] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/60">
                     {policy.badge}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1] font-bornomala">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
                   {policy.titleBn}
                 </h3>
               </div>
               <button
                 onClick={() => setShowPolicyModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Modal Lead Quote */}
-            <div className="policy-quote font-bornomala flex items-start gap-3">
+            <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 flex items-start gap-3">
               <Quote className="w-5 h-5 text-[#2196F3] shrink-0 mt-0.5" />
               <p className="text-xs sm:text-sm font-medium text-[#0D47A1] leading-relaxed">
                 {policy.leadStatement}
               </p>
             </div>
 
-            <p className="text-xs sm:text-sm font-bold text-[#0D47A1] font-bornomala">
+            <p className="text-xs sm:text-sm font-bold text-[#0D47A1]">
               {policy.leadIn}
             </p>
 
-            {/* 10 Verbatim Policy Points */}
-            <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[48vh] overflow-y-auto pr-1">
               {policy.points.map((pt) => (
-                <div key={pt.id} className="policy-item font-bornomala">
-                  <span className="policy-num-badge font-bornomala">
+                <div
+                  key={pt.id}
+                  className="flex items-start gap-3 rounded-xl bg-white border border-[#90CAF9]/50 p-3"
+                >
+                  <span className="w-6 h-6 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
                     {pt.numBn}
                   </span>
-                  <span className="text-xs sm:text-sm text-slate-700 font-bornomala leading-relaxed flex-1">
+                  <span className="text-xs sm:text-sm text-slate-700 leading-relaxed flex-1">
                     {pt.text}
                   </span>
                 </div>
               ))}
             </div>
 
-            {/* Modal Footer */}
             <div className="pt-3 border-t border-[#90CAF9]/40 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-500 font-bornomala">
-                নীতিমালা সম্পূর্ণ পড়ে আবেদন ফরমে সম্মতি নিশ্চিত করুন।
+              <span className="text-[11px] text-slate-500">
+                নীতিমালা সম্পূর্ণ পড়ে আবেদন ফরমে সম্মতি নিশ্চিত করুন।
               </span>
               <button
                 type="button"
@@ -1723,7 +1837,7 @@ export default function CareerPage() {
                   setFormData((prev) => ({ ...prev, policyAgreed: true }));
                   setShowPolicyModal(false);
                 }}
-                className="btn-primary text-xs py-2 px-5 font-bold font-bornomala"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#2196F3] text-white text-xs py-2.5 px-6 font-bold transition cursor-pointer"
               >
                 সম্মত ও একমত
               </button>
