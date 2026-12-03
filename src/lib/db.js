@@ -63,6 +63,24 @@ export function getEmailVerificationsCollection() {
   return db.collection("email_verifications");
 }
 
+export function getEmailOtpsCollection() {
+  return db.collection("email_otps");
+}
+
+let emailOtpsTtlInitialized = false;
+export async function initEmailOtpsTTLIndex() {
+  if (emailOtpsTtlInitialized) return;
+  try {
+    const collection = getEmailOtpsCollection();
+    // Auto-delete OTP records as soon as their expiresAt timestamp passes
+    await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {});
+    await collection.createIndex({ email: 1, purpose: 1 }).catch(() => {});
+    emailOtpsTtlInitialized = true;
+  } catch (err) {
+    console.error("Error creating TTL index on email_otps:", err);
+  }
+}
+
 export function getConversationsCollection() {
   return db.collection("conversations");
 }

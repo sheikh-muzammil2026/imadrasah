@@ -136,6 +136,7 @@ export function setCurrentUser(user) {
           email: user.email,
           name: user.name,
           image: user.image || null,
+          emailVerified: Boolean(user.emailVerified),
         })
       );
       document.cookie = `qk_role=${roleStr}; path=/; max-age=604800; SameSite=Lax`;
@@ -147,12 +148,12 @@ export function setCurrentUser(user) {
   }
 }
 
-export async function registerUser({ name, email, password, role, image }) {
+export async function registerUser({ name, email, password, role, image, otpCode }) {
   try {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role, image }),
+      body: JSON.stringify({ name, email, password, role, image, otpCode }),
     });
 
     const data = await res.json().catch(() => ({}));
@@ -218,6 +219,12 @@ export function logoutUser() {
       document.cookie = "qk_role=; path=/; max-age=0; SameSite=Lax";
       document.cookie = "qk_user=; path=/; max-age=0; SameSite=Lax";
     }
+    // Also terminate Better Auth session cookie cleanly if active
+    fetch("/api/auth/sign-out", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    }).catch(() => {});
     window.dispatchEvent(new Event("storage"));
   }
 }

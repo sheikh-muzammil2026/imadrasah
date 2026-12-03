@@ -12,19 +12,15 @@ import {
   AlertCircle,
   ShieldCheck,
   UserCheck,
-  X,
-  Send,
-  FileText,
-  Quote,
   Sparkles,
   Award,
   Video,
   Mail,
   Layers,
 } from "lucide-react";
-import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 import { getCurrentUser, initStore } from "@/lib/store";
+import CourseApplyModal from "@/components/public/courses/CourseApplyModal";
 
 const toBengaliNum = (num) => {
   const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
@@ -43,52 +39,30 @@ export default function CourseDetailsClient({ course: initialCourse }) {
     features: Array.isArray(baseCourse?.features) ? baseCourse.features : [],
   };
 
-  const { admissionPolicy, studentCodeOfConduct } = siteConfig;
-
   const [currentUser, setCurrentUser] = useState(null);
   const [enrollmentStatus, setEnrollmentStatus] = useState(null); // null | "pending" | "approved" | "rejected"
   const [enrollmentData, setEnrollmentData] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
-  const [showAdmissionPolicyModal, setShowAdmissionPolicyModal] = useState(false);
-  const [showConductModal, setShowConductModal] = useState(false);
-
-  // Student admission form fields
-  const [studentForm, setStudentForm] = useState({
-    fatherName: "",
-    country: "",
-    whatsapp: "",
-    nationality: "",
-    dateOfBirth: "",
-    languagesUnderstood: "বাংলা, ইংরেজি",
-    preferredSchedule: "সন্ধ্যা ৭:৩০ - ৮:১৫",
-    preferredDays: "শনি, সোম, বুধ",
-    policyAgreed: true,
-  });
 
   useEffect(() => {
     initStore();
     const user = getCurrentUser();
     setCurrentUser(user);
-    if (user?.name) {
-      setStudentForm((prev) => ({
-        ...prev,
-        whatsapp: user.phone || "",
-      }));
-    }
 
     if (user?.email) {
-      checkEnrollmentStatus(user.email, course.slug);
+      checkEnrollmentStatus(user.email, course.slug || course._id, course._id);
     }
-  }, [course.slug]);
+  }, [course.slug, course._id]);
 
-  const checkEnrollmentStatus = async (email, courseSlug) => {
+  const checkEnrollmentStatus = async (email, courseSlug, courseId) => {
     try {
-      const res = await fetch(
-        `/api/course-enrollments?userEmail=${encodeURIComponent(
-          email
-        )}&courseSlug=${encodeURIComponent(courseSlug)}`
-      );
+      const params = new URLSearchParams({
+        userEmail: email,
+        courseSlug,
+      });
+      if (courseId) params.set("courseId", courseId);
+
+      const res = await fetch(`/api/course-enrollments?${params.toString()}`);
       const data = await res.json();
       if (
         data.success &&
@@ -105,84 +79,11 @@ export default function CourseDetailsClient({ course: initialCourse }) {
   };
 
   const handleEnrollClick = () => {
-    if (!currentUser) {
-      toast.info("কোর্সে আবেদন করতে অনুগ্রহ করে প্রথমে লগইন করুন।");
-      router.push(`/login?callbackUrl=/courses/${course.slug || course._id}`);
-      return;
-    }
     if (enrollmentStatus === "approved") {
       router.push("/dashboard/student#my-courses");
       return;
     }
     setShowAdmissionModal(true);
-  };
-
-  const handleAdmissionSubmit = async (e) => {
-    e.preventDefault();
-    if (
-      !studentForm.fatherName.trim() ||
-      !studentForm.country.trim() ||
-      !studentForm.whatsapp.trim()
-    ) {
-      toast.error(
-        "অনুগ্রহ করে পিতার নাম, দেশ এবং হোয়াটসঅ্যাপ নম্বর প্রদান করুন।"
-      );
-      return;
-    }
-
-    if (!studentForm.policyAgreed) {
-      toast.error(
-        "ভর্তি নীতিমালা ও শিক্ষার্থীদের আচরণবিধিতে সম্মত হওয়া আবশ্যক।"
-      );
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/course-enrollments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: currentUser?.id || currentUser?._id || "",
-          userName: currentUser?.name || "শিক্ষার্থী",
-          userEmail: currentUser?.email,
-          phone: studentForm.whatsapp,
-          courseId: course._id,
-          courseSlug: course.slug || course._id,
-          courseTitle: course.titleBn,
-          fatherName: studentForm.fatherName,
-          country: studentForm.country,
-          whatsapp: studentForm.whatsapp,
-          nationality: studentForm.nationality,
-          dateOfBirth: studentForm.dateOfBirth,
-          languagesUnderstood: studentForm.languagesUnderstood,
-          preferredSchedule: studentForm.preferredSchedule,
-          preferredDays: studentForm.preferredDays,
-          policyAgreed: studentForm.policyAgreed,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setEnrollmentStatus("pending");
-        setEnrollmentData(data.enrollment);
-        setShowAdmissionModal(false);
-        toast.success(
-          "ভর্তির আবেদন সফলভাবে জমা হয়েছে! অ্যাডমিন পর্যালোচনার পর অনুমোদন ও শিক্ষার্থী আইডি বরাদ্দ করা হবে।"
-        );
-      } else {
-        if (data.status) setEnrollmentStatus(data.status);
-        toast.error(data.message || "আবেদন প্রক্রিয়াকরণে সমস্যা হয়েছে।");
-      }
-    } catch (err) {
-      console.error("Enrollment submission error:", err);
-      setEnrollmentStatus("pending");
-      setShowAdmissionModal(false);
-      toast.success("আবেদন সফলভাবে গৃহীত হয়েছে!");
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   return (
@@ -533,7 +434,6 @@ export default function CourseDetailsClient({ course: initialCourse }) {
                     <button
                       type="button"
                       onClick={handleEnrollClick}
-                      disabled={submitting}
                       className="group w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5 cursor-pointer"
                     >
                       <span>এখনই কোর্সে ভর্তি হোন</span>
@@ -561,383 +461,18 @@ export default function CourseDetailsClient({ course: initialCourse }) {
         </div>
       </div>
 
-      {/* Student Admission Modal */}
-      {showAdmissionModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="rounded-3xl bg-white border border-[#90CAF9]/80 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="px-6 py-4 bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white flex items-center justify-between gap-3">
-              <div>
-                <span className="text-[11px] font-bold text-[#90CAF9] block">
-                  {course.titleBn}
-                </span>
-                <h3 className="text-base sm:text-lg font-extrabold mt-0.5">
-                  শিক্ষার্থী ভর্তি আবেদন ফরম
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAdmissionModal(false)}
-                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAdmissionSubmit} className="p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="form-group mb-0">
-                  <label className="form-label">শিক্ষার্থীর নাম *</label>
-                  <input
-                    type="text"
-                    required
-                    disabled
-                    value={currentUser?.name || ""}
-                    className="form-input opacity-75"
-                  />
-                </div>
-
-                <div className="form-group mb-0">
-                  <label className="form-label">পিতার নাম *</label>
-                  <input
-                    type="text"
-                    required
-                    value={studentForm.fatherName}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        fatherName: e.target.value,
-                      })
-                    }
-                    placeholder="পিতার নাম লিখুন"
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="form-group mb-0">
-                  <label className="form-label">আপনার দেশ *</label>
-                  <input
-                    type="text"
-                    required
-                    value={studentForm.country}
-                    onChange={(e) =>
-                      setStudentForm({ ...studentForm, country: e.target.value })
-                    }
-                    placeholder="যেমন: Saudi Arabia / UK / বাংলাদেশ"
-                    className="form-input"
-                  />
-                </div>
-
-                <div className="form-group mb-0">
-                  <label className="form-label">
-                    হোয়াটসঅ্যাপ নম্বর (কান্ট্রি কোড সহ) *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={studentForm.whatsapp}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        whatsapp: e.target.value,
-                      })
-                    }
-                    placeholder="+9665XXXXXXXX / +8801XXXXXXXXX"
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="form-group mb-0">
-                  <label className="form-label">জাতীয়তা *</label>
-                  <input
-                    type="text"
-                    required
-                    value={studentForm.nationality}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        nationality: e.target.value,
-                      })
-                    }
-                    placeholder="জাতীয়তা লিখুন"
-                    className="form-input"
-                  />
-                </div>
-
-                <div className="form-group mb-0">
-                  <label className="form-label">জন্ম তারিখ *</label>
-                  <input
-                    type="date"
-                    required
-                    value={studentForm.dateOfBirth}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        dateOfBirth: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              <div className="form-group mb-0">
-                <label className="form-label">
-                  কী কী ভাষা বুঝেন ও বলতে পারেন? *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={studentForm.languagesUnderstood}
-                  onChange={(e) =>
-                    setStudentForm({
-                      ...studentForm,
-                      languagesUnderstood: e.target.value,
-                    })
-                  }
-                  placeholder="যেমন: বাংলা, ইংরেজি, হিন্দি, আরবি"
-                  className="form-input"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="form-group mb-0">
-                  <label className="form-label">
-                    পছন্দমতো ক্লাসের সময়সূচি *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={studentForm.preferredSchedule}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        preferredSchedule: e.target.value,
-                      })
-                    }
-                    placeholder="যেমন: সকাল ৯:০০ অথবা রাত ৮:৩০"
-                    className="form-input"
-                  />
-                </div>
-
-                <div className="form-group mb-0">
-                  <label className="form-label">
-                    সপ্তাহের কোন কোন দিন ক্লাস করতে চান? *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={studentForm.preferredDays}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        preferredDays: e.target.value,
-                      })
-                    }
-                    placeholder="যেমন: শনি, সোম, বুধ"
-                    className="form-input"
-                  />
-                </div>
-              </div>
-
-              {/* Policy & Code of Conduct Agreement */}
-              <div className="pt-2 border-t border-[#90CAF9]/40">
-                <div className="p-3.5 bg-[#F4F9FF] border border-[#90CAF9]/80 rounded-2xl space-y-2">
-                  <label className="flex items-start gap-2.5 cursor-pointer text-xs font-bold text-[#0D47A1]">
-                    <input
-                      type="checkbox"
-                      checked={studentForm.policyAgreed}
-                      onChange={(e) =>
-                        setStudentForm({
-                          ...studentForm,
-                          policyAgreed: e.target.checked,
-                        })
-                      }
-                      className="w-4 h-4 rounded text-[#2196F3] focus:ring-[#90CAF9] mt-0.5 cursor-pointer"
-                    />
-                    <span>
-                      আমি {siteConfig.identity.name.shortBn}-এর ভর্তি নীতিমালা ও
-                      শিক্ষার্থীদের আচরণবিধি পড়ে সম্মতি জানাচ্ছি *
-                    </span>
-                  </label>
-
-                  <div className="flex flex-wrap items-center gap-3 pl-6 text-xs font-bold text-[#2196F3]">
-                    <button
-                      type="button"
-                      onClick={() => setShowAdmissionPolicyModal(true)}
-                      className="hover:text-[#0D47A1] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>ভর্তি নীতিমালা পড়ুন</span>
-                    </button>
-                    <span className="text-[#90CAF9]">•</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowConductModal(true)}
-                      className="hover:text-[#0D47A1] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>শিক্ষার্থীদের আচরণবিধি পড়ুন</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[#90CAF9]/40 flex justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowAdmissionModal(false)}
-                  className="btn-outline"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-5 py-2.5 text-xs font-bold text-white shadow-md cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{submitting ? "জমা হচ্ছে..." : "ভর্তি আবেদন জমা দিন"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Admission Policy Modal Preview */}
-      {showAdmissionPolicyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="rounded-3xl bg-white border border-[#90CAF9]/80 max-w-3xl w-full space-y-5 p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] px-3 py-0.5 text-xs font-bold text-[#0D47A1]">
-                    <BookOpen className="w-3.5 h-3.5 text-[#2196F3]" />
-                    <span>{admissionPolicy.headingBn}</span>
-                  </span>
-                  <span className="text-xs font-bold text-[#0D47A1] bg-[#F4F9FF] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/60">
-                    {admissionPolicy.badge}
-                  </span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
-                  {admissionPolicy.headingBn}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAdmissionPolicyModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              {admissionPolicy.intro}
-            </p>
-
-            <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
-              {admissionPolicy.points.map((pt) => (
-                <div
-                  key={pt.id}
-                  className="flex items-start gap-3 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/60 p-3.5"
-                >
-                  <span className="w-6 h-6 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
-                    {pt.numBn}
-                  </span>
-                  <span className="text-xs sm:text-sm text-slate-700 leading-relaxed flex-1">
-                    {pt.text}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-3 border-t border-[#90CAF9]/40 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setStudentForm((prev) => ({ ...prev, policyAgreed: true }));
-                  setShowAdmissionPolicyModal(false);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#2196F3] text-white text-xs py-2.5 px-6 font-bold transition cursor-pointer"
-              >
-                বুঝেছি ও একমত
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Student Code of Conduct Modal Preview */}
-      {showConductModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="rounded-3xl bg-white border border-[#90CAF9]/80 max-w-3xl w-full space-y-5 p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-[#90CAF9]/50">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] px-3 py-0.5 text-xs font-bold text-[#0D47A1] font-ubuntu-sans">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#2196F3]" />
-                    <span>{studentCodeOfConduct.tag}</span>
-                  </span>
-                  <span className="text-xs font-bold text-[#0D47A1] bg-[#F4F9FF] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/60">
-                    {studentCodeOfConduct.badge}
-                  </span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
-                  {studentCodeOfConduct.headingBn}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowConductModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 flex items-start gap-2.5">
-              <Quote className="w-5 h-5 text-[#2196F3] shrink-0 mt-0.5" />
-              <p className="text-xs sm:text-sm font-medium text-[#0D47A1] leading-relaxed">
-                {studentCodeOfConduct.intro}
-              </p>
-            </div>
-
-            <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
-              {studentCodeOfConduct.rules.map((rule) => (
-                <div
-                  key={rule.id}
-                  className="flex items-start gap-3 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/60 p-3.5"
-                >
-                  <span className="w-6 h-6 rounded-lg bg-[#0D47A1] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
-                    {rule.numBn}
-                  </span>
-                  <span className="text-xs sm:text-sm text-slate-700 leading-relaxed flex-1">
-                    {rule.text}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-3 border-t border-[#90CAF9]/40 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setStudentForm((prev) => ({ ...prev, policyAgreed: true }));
-                  setShowConductModal(false);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#2196F3] text-white text-xs py-2.5 px-6 font-bold transition cursor-pointer"
-              >
-                বুঝেছি ও একমত
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Shared Admission Modal (Supports both Logged-in Users & Guests) */}
+      <CourseApplyModal
+        course={course}
+        isOpen={showAdmissionModal}
+        onClose={() => setShowAdmissionModal(false)}
+        currentUser={currentUser}
+        skipExistingCheck={Boolean(currentUser)}
+        onSuccess={(enrollment) => {
+          setEnrollmentStatus("pending");
+          setEnrollmentData(enrollment);
+        }}
+      />
     </div>
   );
 }

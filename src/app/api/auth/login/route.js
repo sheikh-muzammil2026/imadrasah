@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { getUsersCollection } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth-passwords";
+import { verifyEmailServer } from "@/lib/email-verify-server";
 
 export const dynamic = "force-dynamic";
 
 /**
  * POST /api/auth/login
  * Authenticates user from MongoDB 'users' collection
+ * Enforces server-side email syntax + DNS MX authenticity verification.
  */
 export async function POST(request) {
   try {
@@ -20,8 +22,22 @@ export async function POST(request) {
       );
     }
 
+    const emailCheck = await verifyEmailServer(email);
+    if (!emailCheck.isValid) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            emailCheck.message ||
+            "অনুগ্রহ করে একটি সঠিক ও বৈধ জিমেইল/ইমেইল ঠিকানা দিন।",
+          reason: emailCheck.reason,
+        },
+        { status: 400 }
+      );
+    }
+
     const usersCollection = getUsersCollection();
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = emailCheck.normalized;
 
     const user = await usersCollection.findOne({ email: normalizedEmail });
     if (!user || !verifyPassword(password, user.password)) {
@@ -41,8 +57,10 @@ export async function POST(request) {
           email: user.email,
           role: user.role || "student",
           image: user.image || null,
+          phone: user.phone || "",
           studentId: user.studentId || null,
           teacherId: user.teacherId || null,
+          emailVerified: Boolean(user.emailVerified),
         },
       },
       { status: 200 }

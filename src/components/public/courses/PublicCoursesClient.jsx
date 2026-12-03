@@ -16,9 +16,11 @@ import {
   Layers,
   ShieldCheck,
   Users,
+  UserPlus,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
 import TeachingMethodology from "@/components/public/courses/TeachingMethodology";
+import CourseApplyModal from "@/components/public/courses/CourseApplyModal";
 
 const toBengaliNum = (num) => {
   const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
@@ -52,6 +54,7 @@ function getHourlyDisplay(course) {
 export default function PublicCoursesClient({ courses: initialCourses = [] }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCourseForApply, setSelectedCourseForApply] = useState(null);
 
   const courses =
     Array.isArray(initialCourses) && initialCourses.length > 0
@@ -336,13 +339,24 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                             </span>
                           </div>
 
-                          <Link
-                            href={`/courses/${course.slug || course._id}`}
-                            className="group/btn inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5"
-                          >
-                            <span>ভর্তি আবেদন করুন</span>
-                            <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <Link
+                              href={`/courses/${course.slug || course._id}`}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#90CAF9] bg-white px-4 py-3 text-xs sm:text-sm font-bold text-[#0D47A1] transition-all duration-200 hover:bg-[#E3F2FD] hover:border-[#2196F3]"
+                            >
+                              <BookOpen className="w-4 h-4 text-[#2196F3]" />
+                              <span>বিস্তারিত</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCourseForApply(course)}
+                              className="group/btn inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 cursor-pointer"
+                            >
+                              <UserPlus className="w-4 h-4" />
+                              <span>ভর্তি আবেদন করুন</span>
+                              <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -441,7 +455,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                     </div>
 
                     {/* Docked Glass Footer */}
-                    <div className="relative px-6 sm:px-7 py-4 bg-white/10 backdrop-blur-md border-t border-white/15 flex items-center justify-between gap-3">
+                    <div className="relative px-6 sm:px-7 py-4 bg-white/10 backdrop-blur-md border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <span className="text-[10px] font-medium text-[#90CAF9] block">
                           ঘণ্টাপ্রতি ফি (Per Hour)
@@ -451,13 +465,24 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                         </span>
                       </div>
 
-                      <Link
-                        href={`/courses/${course.slug || course._id}`}
-                        className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0D47A1] shadow-md transition-all duration-200 hover:bg-[#E3F2FD]"
-                      >
-                        <span>ভর্তি আবেদন</span>
-                        <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/courses/${course.slug || course._id}`}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 px-3.5 py-2.5 text-xs font-bold text-white transition-all duration-200"
+                        >
+                          <BookOpen className="w-3.5 h-3.5 text-[#90CAF9]" />
+                          <span>বিস্তারিত</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCourseForApply(course)}
+                          className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0D47A1] shadow-md transition-all duration-200 hover:bg-[#E3F2FD] cursor-pointer"
+                        >
+                          <UserPlus className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <span>ভর্তি আবেদন করুন</span>
+                          <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -555,7 +580,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
 
                   {/* Docked Footer */}
                   <div
-                    className={`px-6 py-4 border-t border-[#90CAF9]/50 flex items-center justify-between gap-3 ${isTinted ? "bg-white" : "bg-[#F4F9FF]/80"
+                    className={`px-6 py-4 border-t border-[#90CAF9]/50 flex flex-wrap items-center justify-between gap-3 ${isTinted ? "bg-white" : "bg-[#F4F9FF]/80"
                       }`}
                   >
                     <div>
@@ -567,13 +592,24 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                       </span>
                     </div>
 
-                    <Link
-                      href={`/courses/${course.slug || course._id}`}
-                      className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-[#2196F3]/30"
-                    >
-                      <span>ভর্তি আবেদন</span>
-                      <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/courses/${course.slug || course._id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#90CAF9] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0D47A1] transition-all duration-200 hover:bg-[#E3F2FD] hover:border-[#2196F3]"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-[#2196F3]" />
+                        <span>বিস্তারিত</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCourseForApply(course)}
+                        className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-[#2196F3]/30 cursor-pointer"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>ভর্তি আবেদন করুন</span>
+                        <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -584,6 +620,13 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
 
       {/* Institutional Educational Philosophy & Teaching Methodology */}
       <TeachingMethodology />
+
+      {/* Direct Admission Form Modal (Supports Logged-in Users & Guests) */}
+      <CourseApplyModal
+        course={selectedCourseForApply}
+        isOpen={Boolean(selectedCourseForApply)}
+        onClose={() => setSelectedCourseForApply(null)}
+      />
     </div>
   );
 }

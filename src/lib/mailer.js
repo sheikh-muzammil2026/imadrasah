@@ -185,3 +185,126 @@ export async function sendPasswordResetEmail({ toEmail, otp, userName }) {
     throw error;
   }
 }
+
+/**
+ * Unified 6-digit OTP email sender for:
+ * - Better Auth emailOTP ("sign-in", "email-verification", "forget-password")
+ * - Guest Course Admission verification ("course_enrollment")
+ */
+export async function sendVerificationOtpEmail({
+  toEmail,
+  otp,
+  userName = "",
+  purpose = "sign-in",
+  courseTitle = "",
+  expiryMinutes = 10,
+}) {
+  const instituteNameBn = siteConfig.identity.name.bn;
+  const instituteNameEn = siteConfig.identity.name.en;
+  const shortBn = siteConfig.identity.name.shortBn;
+  const fromAddress =
+    process.env.SMTP_FROM ||
+    (process.env.SMTP_USER
+      ? `"${instituteNameEn}" <${process.env.SMTP_USER}>`
+      : `"${instituteNameEn}" <${siteConfig.contact.email}>`);
+
+  const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  const expiryBn = String(expiryMinutes).replace(/\d/g, (d) => bnDigits[Number(d)]);
+
+  let subjectTitle = "ইমেইল যাচাইকরণ কোড";
+  let introMessage =
+    "আপনার ইমেইল ঠিকানা যাচাই করতে নিচের ৬ ডিজিটের ভেরিফিকেশন কোডটি ব্যবহার করুন:";
+
+  if (purpose === "course_enrollment") {
+    subjectTitle = "কোর্স ভর্তি আবেদন যাচাইকরণ কোড";
+    introMessage = courseTitle
+      ? `আপনি "${courseTitle}" কোর্সে ভর্তির আবেদন করেছেন। আপনার ইমেইল নিশ্চিত করে ভর্তি আবেদন চূড়ান্ত করতে নিচের ৬ ডিজিটের ওটিপি (OTP) কোডটি প্রদান করুন:`
+      : "আপনার কোর্স ভর্তি আবেদন চূড়ান্ত করতে নিচের ৬ ডিজিটের ওটিপি (OTP) কোডটি প্রদান করুন:";
+  } else if (purpose === "sign-in") {
+    subjectTitle = "পোর্টাল লগইন ভেরিফিকেশন কোড";
+    introMessage = `${shortBn} পোর্টালে নিরাপদে লগইন সম্পন্ন করতে নিচের ৬ ডিজিটের ওটিপি (OTP) কোডটি ব্যবহার করুন:`;
+  } else if (purpose === "email-verification") {
+    subjectTitle = "অ্যাকাউন্ট ইমেইল যাচাইকরণ কোড";
+    introMessage = `${shortBn}-এ আপনার নতুন অ্যাকাউন্টের ইমেইল যাচাই সম্পন্ন করতে নিচের ৬ ডিজিটের ওটিপি (OTP) কোডটি ব্যবহার করুন:`;
+  } else if (purpose === "forget-password") {
+    subjectTitle = "পাসওয়ার্ড রিসেট ভেরিফিকেশন কোড";
+    introMessage =
+      "আপনার পাসওয়ার্ড পুনরায় সেট করতে নিচের ৬ ডিজিটের ভেরিফিকেশন কোডটি ব্যবহার করুন:";
+  }
+
+  const safeCourseBanner = courseTitle
+    ? `<div style="background:#F4F9FF;border:1px solid #90CAF9;border-radius:10px;padding:12px 16px;margin:0 0 18px 0;font-size:13px;color:#072B66;"><strong>নির্বাচিত কোর্স:</strong> ${courseTitle}</div>`
+    : "";
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="bn">
+    <head>
+      <meta charset="utf-8">
+      <title>${subjectTitle}</title>
+    </head>
+    <body style="font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background-color:#E3F2FD;margin:0;padding:24px 12px;color:#072B66;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #90CAF9;box-shadow:0 8px 24px rgba(13,71,161,0.12);">
+        <div style="background:linear-gradient(135deg,#072B66 0%,#0D47A1 60%,#2196F3 100%);color:#ffffff;padding:28px 24px;text-align:center;">
+          <h1 style="margin:0;font-size:20px;font-weight:800;letter-spacing:0.3px;">${instituteNameBn}</h1>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#E3F2FD;">${instituteNameEn}</p>
+        </div>
+        <div style="padding:28px 24px;">
+          <p style="font-size:15px;font-weight:700;color:#072B66;margin:0 0 12px 0;">
+            আসসালামু আলাইকুম ${userName ? userName : "সম্মানিত শিক্ষার্থী"},
+          </p>
+          <p style="font-size:14px;line-height:1.7;color:#334155;margin:0 0 18px 0;">
+            ${introMessage}
+          </p>
+          ${safeCourseBanner}
+          <div style="background:#E3F2FD;border:2px dashed #2196F3;border-radius:14px;padding:22px 16px;text-align:center;margin:20px 0;">
+            <p style="font-size:12px;font-weight:700;color:#0D47A1;margin:0 0 8px 0;text-transform:uppercase;letter-spacing:1px;">
+              ৬-ডিজিটের যাচাইকরণ কোড (OTP)
+            </p>
+            <p style="font-size:36px;font-weight:900;letter-spacing:10px;color:#072B66;margin:0;font-family:monospace;">
+              ${otp}
+            </p>
+            <p style="font-size:12px;color:#0D47A1;font-weight:600;margin:10px 0 0 0;">
+              এই কোডটি পরবর্তী ${expiryBn} মিনিটের জন্য কার্যকর থাকবে
+            </p>
+          </div>
+          <div style="background:#F4F9FF;border-left:4px solid #2196F3;padding:12px 14px;border-radius:8px;font-size:12px;color:#334155;line-height:1.6;">
+            <strong>নিরাপত্তা সতর্কতা:</strong> এই যাচাইকরণ কোডটি কারও সাথে শেয়ার করবেন না। আপনি যদি এই অনুরোধ না করে থাকেন, তবে অনুগ্রহ করে এই ইমেইলটি উপেক্ষা করুন।
+          </div>
+        </div>
+        <div style="background:#F8FBFF;padding:18px 24px;text-align:center;border-top:1px solid #E3F2FD;font-size:11px;color:#64748b;">
+          <p style="margin:0 0 4px 0;">© ${new Date().getFullYear()} ${instituteNameBn}। সর্বস্বত্ব সংরক্ষিত।</p>
+          <p style="margin:0;">ইমেইল: ${siteConfig.contact.email} | হোয়াটসঅ্যাপ: ${siteConfig.contact.whatsapp}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const transporter = createTransporter();
+
+  if (!transporter) {
+    console.log(
+      `\n=========================================\n[MAILER DEV MODE - ${purpose.toUpperCase()}]\nTo: ${toEmail}\nOTP Code: ${otp}\nCourse: ${courseTitle || "N/A"}\n=========================================\n`
+    );
+    return {
+      success: true,
+      simulated: true,
+      devOtp: process.env.NODE_ENV !== "production" ? otp : undefined,
+      message: "SMTP কনফিগার না থাকায় ডেভেলপমেন্ট মোডে কনসোলে কোড লগ করা হয়েছে।",
+    };
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: fromAddress,
+      to: toEmail,
+      subject: `[${shortBn}] ${subjectTitle}: ${otp}`,
+      html: htmlContent,
+    });
+    return { success: true, simulated: false, messageId: info.messageId };
+  } catch (error) {
+    console.error("Nodemailer sendVerificationOtpEmail error:", error);
+    throw error;
+  }
+}
