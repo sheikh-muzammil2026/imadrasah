@@ -654,7 +654,7 @@ export default function StudentDashboard() {
 
             return (
               <div
-                key={c.slug}
+                key={c._id || c.id || c.slug}
                 className="card-white flex flex-col justify-between space-y-4 hover:border-[#2196F3] transition"
               >
                 <div>
@@ -689,7 +689,7 @@ export default function StudentDashboard() {
                     </span>
                   ) : (
                     <Link
-                      href={`/courses/${c.slug}`}
+                      href={`/courses/${c.slug || c._id || c.id}`}
                       className="btn-accent text-xs px-3 py-1.5"
                     >
                       ভর্তি আবেদন

@@ -46,6 +46,7 @@ export const DEMO_SUPER_ADMIN = {
 
 // Initial default courses strictly derived from siteConfig.courses
 const INITIAL_COURSES = siteConfig.courses.map((c, idx) => ({
+  _id: String(c._id || c.slug || c.id || `course-${idx + 1}`),
   id: c.slug || `course-${idx + 1}`,
   title: c.titleBn,
   teacherId: "teacher-1",
@@ -228,9 +229,11 @@ export function getCourses() {
 
 export function addCourse(course) {
   const courses = getCourses();
+  const generatedId = `course-${Date.now()}`;
   const newCourse = {
     ...course,
-    id: `course-${Date.now()}`,
+    _id: String(course._id || generatedId),
+    id: generatedId,
     enrolledCount: 0,
     createdAt: new Date().toISOString().split("T")[0],
   };
@@ -240,7 +243,7 @@ export function addCourse(course) {
 }
 
 export function deleteCourse(courseId) {
-  const courses = getCourses().filter((c) => c.id !== courseId);
+  const courses = getCourses().filter((c) => (c._id || c.id) !== courseId);
   setStoredData("qk_courses", courses);
 }
 

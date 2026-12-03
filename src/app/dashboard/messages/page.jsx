@@ -147,7 +147,7 @@ export default function MessagesPage() {
   useEffect(() => {
     const sendHeartbeat = () => {
       if (typeof document !== "undefined" && document.visibilityState === "visible") {
-        fetch("/api/messages/heartbeat", { method: "POST" }).catch(() => {});
+        fetch("/api/messages/heartbeat", { method: "POST" }).catch(() => { });
       }
     };
     sendHeartbeat();
@@ -382,8 +382,8 @@ export default function MessagesPage() {
           type: file.type.startsWith("image/")
             ? "image"
             : file.type.startsWith("audio/")
-            ? "audio"
-            : "document",
+              ? "audio"
+              : "document",
         });
         toast.success("সংযুক্তি ফাইল সফলভাবে আপলোড হয়েছে!");
       } else {
@@ -544,7 +544,7 @@ export default function MessagesPage() {
               সুপার অ্যাডমিন যোগাযোগ নিয়ন্ত্রণ প্যানেল
             </span>
             <span className="bg-[#E3F2FD] text-[#0D47A1] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#90CAF9]">
-              অনুমোদিত জোড়া: {permissionsList.length}টি
+              অনুমোদিত পেয়ার: {permissionsList.length}টি
             </span>
           </div>
 
@@ -562,9 +562,8 @@ export default function MessagesPage() {
       <div className="flex-1 bg-white border border-[#90CAF9]/60 rounded-2xl shadow-soft overflow-hidden flex">
         {/* LEFT PANE: Conversation & Contacts List */}
         <div
-          className={`w-full md:w-72 lg:w-80 xl:w-96 border-r border-[#90CAF9]/50 flex flex-col bg-white shrink-0 ${
-            mobileShowChat ? "hidden md:flex" : "flex"
-          }`}
+          className={`w-full md:w-72 lg:w-80 xl:w-96 border-r border-[#90CAF9]/50 flex flex-col bg-white shrink-0 ${mobileShowChat ? "hidden md:flex" : "flex"
+            }`}
         >
           {/* Header & New Chat Button */}
           <div className="p-3.5 border-b border-[#90CAF9]/40 flex items-center justify-between bg-[#F8FAFD]">
@@ -606,11 +605,10 @@ export default function MessagesPage() {
                 <button
                   key={tab.id}
                   onClick={() => setRoleFilter(tab.id)}
-                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full transition cursor-pointer whitespace-nowrap ${
-                    roleFilter === tab.id
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full transition cursor-pointer whitespace-nowrap ${roleFilter === tab.id
                       ? "bg-[#0D47A1] text-white"
                       : "bg-[#E3F2FD]/50 text-slate-600 hover:text-[#0D47A1]"
-                  }`}
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -638,11 +636,10 @@ export default function MessagesPage() {
                   <button
                     key={conv.id}
                     onClick={() => handleSelectConversation(conv)}
-                    className={`w-full p-3 text-left transition flex items-center gap-3 cursor-pointer ${
-                      isActive
+                    className={`w-full p-3 text-left transition flex items-center gap-3 cursor-pointer ${isActive
                         ? "bg-[#E3F2FD]/70 border-l-4 border-[#2196F3]"
                         : "hover:bg-[#F8FAFD]"
-                    }`}
+                      }`}
                   >
                     {/* Avatar */}
                     <div className="relative shrink-0">
@@ -679,9 +676,9 @@ export default function MessagesPage() {
                         <span className="text-[9px] text-slate-400 whitespace-nowrap">
                           {conv.updatedAt
                             ? new Date(conv.updatedAt).toLocaleTimeString("bn-BD", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
                             : ""}
                         </span>
                       </div>
@@ -718,9 +715,8 @@ export default function MessagesPage() {
 
         {/* RIGHT PANE: Active Chat Window */}
         <div
-          className={`flex-1 flex flex-col bg-[#FDFEFE] ${
-            !mobileShowChat ? "hidden md:flex" : "flex"
-          }`}
+          className={`flex-1 flex flex-col bg-[#FDFEFE] ${!mobileShowChat ? "hidden md:flex" : "flex"
+            }`}
         >
           {activeConversation ? (
             <>
@@ -778,9 +774,9 @@ export default function MessagesPage() {
                         <span className="text-[10px] text-slate-400">
                           {activeConversation.recipient?.lastActiveAt
                             ? `সর্বশেষ: ${new Date(activeConversation.recipient.lastActiveAt).toLocaleTimeString("bn-BD", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}`
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}`
                             : "অফলাইন"}
                         </span>
                       )}
@@ -852,13 +848,11 @@ export default function MessagesPage() {
                         <div className={`relative max-w-[88%] sm:max-w-[72%] ${isSelf ? "text-right" : "text-left"}`}>
                           {/* Quick Reactions Bar (Appears on hover on desktop, or tap on mobile) */}
                           <div
-                            className={`reaction-container absolute -top-8 ${
-                              isSelf ? "right-0" : "left-0"
-                            } z-20 flex items-center gap-0.5 bg-white border border-[#90CAF9]/60 shadow-md rounded-full px-1.5 py-0.5 transition-all duration-150 ${
-                              activeReactionMsgId === msgId
+                            className={`reaction-container absolute -top-8 ${isSelf ? "right-0" : "left-0"
+                              } z-20 flex items-center gap-0.5 bg-white border border-[#90CAF9]/60 shadow-md rounded-full px-1.5 py-0.5 transition-all duration-150 ${activeReactionMsgId === msgId
                                 ? "opacity-100 scale-100 pointer-events-auto"
                                 : "opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto"
-                            }`}
+                              }`}
                           >
                             {REACTION_EMOJIS.map((emoji) => {
                               const hasReacted =
@@ -875,9 +869,8 @@ export default function MessagesPage() {
                                     e.stopPropagation();
                                     handleToggleReaction(msgId, emoji);
                                   }}
-                                  className={`w-6 h-6 flex items-center justify-center text-xs hover:scale-125 transition-transform rounded-full cursor-pointer ${
-                                    hasReacted ? "bg-[#E3F2FD] ring-1 ring-[#2196F3]" : "hover:bg-slate-100"
-                                  }`}
+                                  className={`w-6 h-6 flex items-center justify-center text-xs hover:scale-125 transition-transform rounded-full cursor-pointer ${hasReacted ? "bg-[#E3F2FD] ring-1 ring-[#2196F3]" : "hover:bg-slate-100"
+                                    }`}
                                   title={emoji}
                                 >
                                   {emoji}
@@ -891,11 +884,10 @@ export default function MessagesPage() {
                             onClick={() => {
                               setActiveReactionMsgId((prev) => (prev === msgId ? null : msgId));
                             }}
-                            className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs text-left cursor-pointer sm:cursor-default ${
-                              isSelf
+                            className={`rounded-2xl px-4 py-2.5 text-xs shadow-xs text-left cursor-pointer sm:cursor-default ${isSelf
                                 ? "bg-[#0D47A1] text-white rounded-br-xs"
                                 : "bg-white text-slate-800 border border-[#90CAF9]/50 rounded-bl-xs"
-                            }`}
+                              }`}
                           >
                             {/* Text */}
                             {msg.text && (
@@ -923,9 +915,8 @@ export default function MessagesPage() {
                                     href={msg.attachment.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className={`flex items-center gap-2 p-2 rounded-lg text-[11px] font-bold ${
-                                      isSelf ? "bg-white/10 text-white" : "bg-[#E3F2FD] text-[#0D47A1]"
-                                    }`}
+                                    className={`flex items-center gap-2 p-2 rounded-lg text-[11px] font-bold ${isSelf ? "bg-white/10 text-white" : "bg-[#E3F2FD] text-[#0D47A1]"
+                                      }`}
                                   >
                                     <Paperclip className="w-3.5 h-3.5" />
                                     <span className="truncate">
@@ -938,16 +929,15 @@ export default function MessagesPage() {
 
                             {/* Timestamp & Read Tick */}
                             <div
-                              className={`flex items-center gap-1 justify-end text-[9px] mt-1 ${
-                                isSelf ? "text-blue-200" : "text-slate-400"
-                              }`}
+                              className={`flex items-center gap-1 justify-end text-[9px] mt-1 ${isSelf ? "text-blue-200" : "text-slate-400"
+                                }`}
                             >
                               <span>
                                 {msg.createdAt
                                   ? new Date(msg.createdAt).toLocaleTimeString("bn-BD", {
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })
                                   : ""}
                               </span>
                               {isSelf && (
@@ -965,9 +955,8 @@ export default function MessagesPage() {
                           {/* Reaction Badges Below Bubble */}
                           {Object.keys(reactionsMap).length > 0 && (
                             <div
-                              className={`flex flex-wrap gap-1 mt-1 ${
-                                isSelf ? "justify-end" : "justify-start"
-                              }`}
+                              className={`flex flex-wrap gap-1 mt-1 ${isSelf ? "justify-end" : "justify-start"
+                                }`}
                             >
                               {Object.entries(reactionsMap).map(([emoji, reacts]) => {
                                 const myReact = reacts.some(
@@ -985,11 +974,10 @@ export default function MessagesPage() {
                                       handleToggleReaction(msgId, emoji);
                                     }}
                                     title={`${userNames} (${reacts.length})`}
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition shadow-2xs cursor-pointer ${
-                                      myReact
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition shadow-2xs cursor-pointer ${myReact
                                         ? "bg-[#E3F2FD] border-[#2196F3] text-[#0D47A1]"
                                         : "bg-white/95 border-slate-200 text-slate-700 hover:bg-slate-50"
-                                    }`}
+                                      }`}
                                   >
                                     <span>{emoji}</span>
                                     <span>{reacts.length}</span>
@@ -1125,11 +1113,10 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => setShowEmojiPicker((prev) => !prev)}
-                    className={`p-2.5 rounded-xl transition cursor-pointer ${
-                      showEmojiPicker
+                    className={`p-2.5 rounded-xl transition cursor-pointer ${showEmojiPicker
                         ? "bg-[#E3F2FD] text-[#0D47A1]"
                         : "text-slate-500 hover:text-[#0D47A1] hover:bg-[#E3F2FD]"
-                    }`}
+                      }`}
                     title="ইমোজি"
                   >
                     <Smile className="w-4 h-4" />

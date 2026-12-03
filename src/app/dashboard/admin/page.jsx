@@ -24,21 +24,26 @@ import {
   AlertTriangle,
   Check,
   X,
+  Loader2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 import { getCurrentUser, getStoredData, initStore } from "@/lib/store";
+import { deleteUserAction } from "@/app/actions/userActions";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [currentUser, setCurrentUser] = useState(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [deleteTargetUser, setDeleteTargetUser] = useState(null);
+  const [deletingUser, setDeletingUser] = useState(false);
   const [pendingEnrollmentsCount, setPendingEnrollmentsCount] = useState(0);
   const [pendingAppsCount, setPendingAppsCount] = useState(0);
 
   // Courses state driven by 3 core courses from siteConfig
   const [courses, setCourses] = useState(
     siteConfig.courses.map((c, idx) => ({
+      _id: String(c._id || c.slug || c.id || idx + 1),
       id: c.slug || String(idx + 1),
       title: c.titleBn,
       teacher: c.instructor,
@@ -340,6 +345,28 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTargetUser) return;
+    const targetId = deleteTargetUser._id || deleteTargetUser.id;
+    setDeletingUser(true);
+
+    try {
+      const res = await deleteUserAction(targetId);
+      if (res?.success) {
+        toast.success(res.message || "ব্যবহারকারীর অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।");
+        setUsers((prev) => prev.filter((u) => String(u._id || u.id) !== String(targetId)));
+        setDeleteTargetUser(null);
+        loadUsersAndStats();
+      } else {
+        toast.error(res?.message || "ব্যবহারকারী মুছে ফেলতে সমস্যা হয়েছে।");
+      }
+    } catch {
+      toast.error("সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি।");
+    } finally {
+      setDeletingUser(false);
+    }
+  };
+
   const handleRoleChange = async (userId, newRole) => {
     try {
       const res = await fetch(`/api/users/users/${userId}/role`, {
@@ -379,8 +406,10 @@ export default function AdminDashboard() {
   const handleAddCourse = (e) => {
     e.preventDefault();
     if (!newCourse.title || !newCourse.fee) return;
+    const newId = String(Date.now());
     const added = {
-      id: String(Date.now()),
+      _id: newId,
+      id: newId,
       title: newCourse.title,
       teacher: newCourse.teacher || "আন্তর্জাতিক ক্বারী পরিষদ",
       schedule: "সপ্তাহে ৩ দিন (৪৫ মিনিট)",
@@ -395,7 +424,7 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteCourse = (id) => {
-    setCourses(courses.filter((c) => c.id !== id));
+    setCourses(courses.filter((c) => (c._id || c.id) !== id));
     toast.info("কোর্স মুছে ফেলা হয়েছে।");
   };
 
@@ -509,11 +538,10 @@ export default function AdminDashboard() {
             <button
               key={tab.id}
               onClick={() => handleTabClick(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer relative ${
-                activeTab === tab.id
-                  ? "bg-[#0D47A1] text-white shadow-xs"
-                  : "bg-white text-[#0D47A1] border border-[#90CAF9] hover:bg-[#E3F2FD]"
-              }`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer relative ${activeTab === tab.id
+                ? "bg-[#0D47A1] text-white shadow-xs"
+                : "bg-white text-[#0D47A1] border border-[#90CAF9] hover:bg-[#E3F2FD]"
+                }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
@@ -600,13 +628,13 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {courses.map((course) => (
               <div
-                key={course.id}
+                key={course._id || course.id}
                 className="card-white card-interactive p-5! space-y-3"
               >
                 <div className="flex justify-between items-start">
                   <h3 className="font-bold text-sm text-[#0D47A1]">{course.title}</h3>
                   <button
-                    onClick={() => handleDeleteCourse(course.id)}
+                    onClick={() => handleDeleteCourse(course._id || course.id)}
                     className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -664,6 +692,15 @@ export default function AdminDashboard() {
                   users.map((u) => {
                     const userId = u._id || u.id;
                     const isSuspended = u.status === "suspended";
+                    const isSelf =
+                      (currentUser?.id && String(currentUser.id) === String(userId)) ||
+                      (currentUser?.email &&
+                        u.email &&
+                        currentUser.email.toLowerCase() === u.email.toLowerCase());
+                    const canDelete =
+                      !isSelf &&
+                      u.role !== "super_admin" &&
+                      !(u.role === "admin" && currentUser?.role !== "super_admin");
                     const roleMeta = siteConfig.roleLabels?.[u.role] || {
                       bn: u.role,
                       badgeClass: "badge-success",
@@ -703,17 +740,29 @@ export default function AdminDashboard() {
                             )}
 
                             {/* Account status toggle button */}
-                            {u.role !== "super_admin" && (
+                            {u.role !== "super_admin" && !isSelf && (
                               <button
                                 onClick={() => handleToggleStatus(userId, u.status)}
-                                className={`py-1 px-2.5 rounded text-[11px] font-bold transition cursor-pointer ${
-                                  isSuspended
-                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                    : "bg-rose-600 hover:bg-rose-700 text-white"
-                                }`}
+                                className={`py-1 px-2.5 rounded text-[11px] font-bold transition cursor-pointer ${isSuspended
+                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  : "bg-amber-600 hover:bg-amber-700 text-white"
+                                  }`}
                                 title={isSuspended ? "অ্যাকাউন্ট পুনরায় সক্রিয় করুন" : "অ্যাকাউন্ট স্থগিত করুন"}
                               >
                                 {isSuspended ? "সক্রিয় করুন" : "স্থগিত করুন"}
+                              </button>
+                            )}
+
+                            {/* Permanent Delete User button (with self & hierarchy guard) */}
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTargetUser(u)}
+                                className="inline-flex items-center gap-1 py-1 px-2.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition cursor-pointer shadow-2xs"
+                                title="ব্যবহারকারী স্থায়ীভাবে মুছে ফেলুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>মুছুন</span>
                               </button>
                             )}
                           </div>
@@ -865,20 +914,19 @@ export default function AdminDashboard() {
                         </td>
                         <td className="table-td text-center whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                              rec.status === "present"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : rec.status === "late"
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${rec.status === "present"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : rec.status === "late"
                                 ? "bg-amber-50 text-amber-700 border border-amber-200"
                                 : "bg-rose-50 text-rose-700 border border-rose-200"
-                            }`}
+                              }`}
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             {rec.status === "present"
                               ? "উপস্থিত"
                               : rec.status === "late"
-                              ? "বিলম্বিত"
-                              : "অনুপস্থিত"}
+                                ? "বিলম্বিত"
+                                : "অনুপস্থিত"}
                           </span>
                         </td>
                         <td className="table-td text-center whitespace-nowrap">
@@ -989,20 +1037,18 @@ export default function AdminDashboard() {
                   setLeaveStatusFilter(f.id);
                   fetchTeacherLeavesAdmin(f.id);
                 }}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  leaveStatusFilter === f.id
-                    ? "bg-[#0D47A1] text-white shadow-xs"
-                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                }`}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${leaveStatusFilter === f.id
+                  ? "bg-[#0D47A1] text-white shadow-xs"
+                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                  }`}
               >
                 <span>{f.label}</span>
                 {f.count !== undefined && f.count > 0 && (
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                      leaveStatusFilter === f.id
-                        ? "bg-white text-[#0D47A1]"
-                        : "bg-slate-100 text-slate-700"
-                    }`}
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${leaveStatusFilter === f.id
+                      ? "bg-white text-[#0D47A1]"
+                      : "bg-slate-100 text-slate-700"
+                      }`}
                   >
                     {f.count}
                   </span>
@@ -1052,12 +1098,12 @@ export default function AdminDashboard() {
                       leave.leaveType === "medical"
                         ? "অসুস্থতাজনিত"
                         : leave.leaveType === "umrah_hajj"
-                        ? "হজ্জ / ওমরাহ"
-                        : leave.leaveType === "educational"
-                        ? "শিক্ষামূলক"
-                        : leave.leaveType === "other"
-                        ? "অন্যান্য"
-                        : "ব্যক্তিগত / পারিবারিক";
+                          ? "হজ্জ / ওমরাহ"
+                          : leave.leaveType === "educational"
+                            ? "শিক্ষামূলক"
+                            : leave.leaveType === "other"
+                              ? "অন্যান্য"
+                              : "ব্যক্তিগত / পারিবারিক";
 
                     return (
                       <tr key={lid} className="hover:bg-[#E3F2FD]/20">
@@ -1104,19 +1150,18 @@ export default function AdminDashboard() {
                         </td>
                         <td className="table-td text-center whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                              leave.status === "approved"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : leave.status === "rejected"
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${leave.status === "approved"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : leave.status === "rejected"
                                 ? "bg-rose-50 text-rose-700 border border-rose-200"
                                 : "bg-amber-50 text-amber-700 border border-amber-200"
-                            }`}
+                              }`}
                           >
                             {leave.status === "approved"
                               ? "অনুমোদিত"
                               : leave.status === "rejected"
-                              ? "প্রত্যাখ্যাত"
-                              : "অপেক্ষমাণ"}
+                                ? "প্রত্যাখ্যাত"
+                                : "অপেক্ষমাণ"}
                           </span>
                         </td>
                         <td className="table-td text-right whitespace-nowrap">
@@ -1205,22 +1250,20 @@ export default function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setReviewAction("approved")}
-                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
-                      reviewAction === "approved"
-                        ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                    }`}
+                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${reviewAction === "approved"
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }`}
                   >
                     অনুমোদন করুন (Approve)
                   </button>
                   <button
                     type="button"
                     onClick={() => setReviewAction("rejected")}
-                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
-                      reviewAction === "rejected"
-                        ? "bg-rose-600 text-white border-rose-600 shadow-xs"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                    }`}
+                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${reviewAction === "rejected"
+                      ? "bg-rose-600 text-white border-rose-600 shadow-xs"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }`}
                   >
                     প্রত্যাখ্যান করুন (Reject)
                   </button>
@@ -1254,14 +1297,81 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={handleConfirmReview}
                 disabled={Boolean(reviewingLeaveId)}
-                className={`text-xs py-2 px-5 font-bold rounded-xl text-white transition cursor-pointer ${
-                  reviewAction === "approved"
-                    ? "bg-emerald-600 hover:bg-emerald-700"
-                    : "bg-rose-600 hover:bg-rose-700"
-                }`}
+                className={`text-xs py-2 px-5 font-bold rounded-xl text-white transition cursor-pointer ${reviewAction === "approved"
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-rose-600 hover:bg-rose-700"
+                  }`}
               >
                 {reviewingLeaveId ? "সংরক্ষণ হচ্ছে..." : "সিদ্ধান্ত নিশ্চিত করুন"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Permanent Delete User Confirmation Modal */}
+      {deleteTargetUser && (
+        <div className="fixed inset-0 z-50 bg-[#072B66]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full border border-rose-200 shadow-2xl overflow-hidden font-bornomala">
+            <div className="bg-gradient-to-r from-[#072B66] to-[#0D47A1] px-6 py-4 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-300" />
+                <h3 className="text-sm font-extrabold">ব্যবহারকারী অ্যাকাউন্ট মুছে ফেলুন</h3>
+              </div>
+              <button
+                type="button"
+                disabled={deletingUser}
+                onClick={() => setDeleteTargetUser(null)}
+                className="rounded-lg bg-white/15 hover:bg-white/25 p-1 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                আপনি কি নিশ্চিতভাবে নিচের ব্যবহারকারীর অ্যাকাউন্টটি ডেটাবেজ থেকে{" "}
+                <span className="font-extrabold text-rose-700">স্থায়ীভাবে মুছে ফেলতে</span> চান? এই কাজটি আর পূর্বাবস্থায় ফিরিয়ে আনা যাবে না।
+              </p>
+
+              <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 space-y-1 text-xs">
+                <p className="font-extrabold text-[#0D47A1] text-sm">
+                  {deleteTargetUser.name || "ব্যবহারকারী"}
+                </p>
+                <p className="text-slate-600">{deleteTargetUser.email}</p>
+                <p className="text-[11px] font-bold text-[#2196F3] pt-1">
+                  রোল: {siteConfig.roleLabels?.[deleteTargetUser.role]?.bn || deleteTargetUser.role}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={deletingUser}
+                  onClick={() => setDeleteTargetUser(null)}
+                  className="rounded-xl border border-[#90CAF9] bg-white px-4 py-2 text-xs font-bold text-[#0D47A1] hover:bg-[#E3F2FD] transition cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingUser}
+                  onClick={handleConfirmDeleteUser}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-5 py-2 text-xs font-extrabold text-white shadow-md transition cursor-pointer disabled:opacity-60"
+                >
+                  {deletingUser ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>মুছে ফেলা হচ্ছে...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>স্থায়ীভাবে মুছে ফেলুন</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>

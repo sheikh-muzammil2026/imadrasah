@@ -12,11 +12,44 @@ import {
   ArrowUpRight,
   Award,
   Layers,
+  Users,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
 
-export default function CoursesSection() {
-  const courses = siteConfig.courses || [];
+const toBengaliNum = (num) => {
+  const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  const padded = num < 10 ? `0${num}` : `${num}`;
+  return padded.replace(/\d/g, (d) => bnDigits[Number(d)]);
+};
+
+const SLUG_HOURLY_DEFAULTS = {
+  "quran-foundations": "$7 / ঘণ্টা",
+  "recitation-tajweed": "$8 / ঘণ্টা",
+  "quran-hifz": "$10 / ঘণ্টা",
+};
+
+function getHourlyDisplay(course) {
+  const direct = String(course?.hourlyRate || course?.hourlyFee || "").trim();
+  if (direct) {
+    return /ঘণ্টা|hr|hour/i.test(direct) ? direct : `${direct} / ঘণ্টা`;
+  }
+  const rawFee = String(course?.fee || "").trim();
+  const parenMatch = rawFee.match(/\(([^)]*(?:ঘণ্টা|hr|hour)[^)]*)\)/i);
+  if (parenMatch && parenMatch[1]) {
+    return parenMatch[1].replace(/\s*\/\s*/, " / ").trim();
+  }
+  if (/ঘণ্টা|hr|hour/i.test(rawFee)) {
+    return rawFee.replace(/\s*\/\s*/, " / ").trim();
+  }
+  const slugKey = String(course?.slug || course?.id || "").toLowerCase();
+  return SLUG_HOURLY_DEFAULTS[slugKey] || "$7 / ঘণ্টা";
+}
+
+export default function CoursesSection({ courses: propCourses }) {
+  const courses =
+    Array.isArray(propCourses) && propCourses.length > 0
+      ? propCourses
+      : siteConfig.courses || [];
   const [featuredCourse, secondCourse, thirdCourse, ...extraCourses] = courses;
 
   return (
@@ -48,8 +81,8 @@ export default function CoursesSection() {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              অভিজ্ঞ হাফেজ ও সনদপ্রাপ্ত উস্তাদদের সরাসরি তত্ত্বাবধানে প্রতিটি
-              শিক্ষার্থীর বয়স ও স্তর অনুযায়ী সাজানো ১-অন-১ লাইভ কোর্স।
+              অভিজ্ঞ হাফেজ ও সনদপ্রাপ্ত উস্তাদদের সরাসরি তত্ত্বাবধানে ১-অন-১
+              প্রাইভেট, গ্রুপ, মহিলা ও শিশু-কিশোর ব্যাচসহ নমনীয় অনলাইন লাইভ কোর্স।
             </p>
           </div>
 
@@ -111,6 +144,15 @@ export default function CoursesSection() {
                           <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
                           <span>{featuredCourse.duration}</span>
                         </span>
+                        {(featuredCourse.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                          <span
+                            key={modeLabel}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#E3F2FD] border border-[#90CAF9]/80 px-3 py-1 text-xs font-extrabold text-[#0D47A1]"
+                          >
+                            <Users className="w-3.5 h-3.5 text-[#2196F3]" />
+                            <span>{modeLabel}</span>
+                          </span>
+                        ))}
                       </div>
                     </div>
 
@@ -134,7 +176,7 @@ export default function CoursesSection() {
 
                     {/* 2-Column Feature Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-                      {featuredCourse.features.slice(0, 4).map((feat, idx) => (
+                      {(featuredCourse.features || []).slice(0, 4).map((feat, idx) => (
                         <div
                           key={idx}
                           className="flex items-start gap-2 text-xs text-slate-700 bg-[#F8FBFF] rounded-xl px-3 py-2 border border-slate-100"
@@ -146,19 +188,19 @@ export default function CoursesSection() {
                     </div>
                   </div>
 
-                  {/* Bottom Docked Fee & CTA Bar */}
+                  {/* Bottom Docked Hourly Rate & CTA Bar */}
                   <div className="pt-4 border-t border-[#90CAF9]/50 flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <span className="text-[11px] font-semibold text-slate-500 block">
-                        মাসিক ফি (ঘণ্টাপ্রতি ফি)
+                        ঘণ্টাপ্রতি ফি (Per Hour)
                       </span>
                       <span className="text-xl sm:text-2xl font-extrabold text-[#0D47A1]">
-                        {featuredCourse.fee}
+                        {getHourlyDisplay(featuredCourse)}
                       </span>
                     </div>
 
                     <Link
-                      href={`/courses/${featuredCourse.slug}`}
+                      href={`/courses/${featuredCourse.slug || featuredCourse._id}`}
                       className="group/btn inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0D47A1]/20 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5"
                     >
                       <span>ভর্তি আবেদন করুন</span>
@@ -227,6 +269,15 @@ export default function CoursesSection() {
                     <Calendar className="w-3.5 h-3.5 text-[#90CAF9]" />
                     <span>{secondCourse.duration}</span>
                   </span>
+                  {(secondCourse.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                    <span
+                      key={modeLabel}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#2196F3]/30 border border-[#90CAF9]/40 px-3 py-1.5 text-[11px] font-extrabold text-white"
+                    >
+                      <Users className="w-3.5 h-3.5 text-[#90CAF9]" />
+                      <span>{modeLabel}</span>
+                    </span>
+                  ))}
                 </div>
 
                 {secondCourse.specialProvision && (
@@ -238,7 +289,7 @@ export default function CoursesSection() {
 
                 {/* Key Features */}
                 <div className="space-y-2 pt-1">
-                  {secondCourse.features.slice(0, 2).map((feat, idx) => (
+                  {(secondCourse.features || []).slice(0, 2).map((feat, idx) => (
                     <div
                       key={idx}
                       className="flex items-start gap-2 text-xs text-[#E3F2FD]/90"
@@ -254,15 +305,15 @@ export default function CoursesSection() {
               <div className="relative px-6 sm:px-7 py-4 bg-white/10 backdrop-blur-md border-t border-white/15 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-medium text-[#90CAF9] block">
-                    মাসিক ফি (ঘণ্টাপ্রতি ফি)
+                    ঘণ্টাপ্রতি ফি (Per Hour)
                   </span>
                   <span className="text-lg sm:text-xl font-extrabold text-white">
-                    {secondCourse.fee}
+                    {getHourlyDisplay(secondCourse)}
                   </span>
                 </div>
 
                 <Link
-                  href={`/courses/${secondCourse.slug}`}
+                  href={`/courses/${secondCourse.slug || secondCourse._id}`}
                   className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0D47A1] shadow-md transition-all duration-200 hover:bg-[#E3F2FD]"
                 >
                   <span>ভর্তি আবেদন</span>
@@ -324,6 +375,15 @@ export default function CoursesSection() {
                       <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
                       <span>{thirdCourse.duration}</span>
                     </span>
+                    {(thirdCourse.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                      <span
+                        key={modeLabel}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3F2FD] border border-[#90CAF9]/80 px-3 py-1.5 text-[11px] font-extrabold text-[#0D47A1]"
+                      >
+                        <Users className="w-3.5 h-3.5 text-[#2196F3]" />
+                        <span>{modeLabel}</span>
+                      </span>
+                    ))}
                   </div>
 
                   {thirdCourse.specialProvision && (
@@ -335,7 +395,7 @@ export default function CoursesSection() {
 
                   {/* Features */}
                   <div className="space-y-2 pt-1">
-                    {thirdCourse.features.slice(0, 2).map((feat, idx) => (
+                    {(thirdCourse.features || []).slice(0, 2).map((feat, idx) => (
                       <div
                         key={idx}
                         className="flex items-start gap-2 text-xs text-slate-600"
@@ -352,15 +412,15 @@ export default function CoursesSection() {
               <div className="px-6 sm:px-7 py-4 bg-gradient-to-r from-[#F4F9FF] to-[#E3F2FD]/70 border-t border-[#90CAF9]/60 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-semibold text-slate-500 block">
-                    মাসিক ফি (ঘণ্টাপ্রতি ফি)
+                    ঘণ্টাপ্রতি ফি (Per Hour)
                   </span>
                   <span className="text-lg sm:text-xl font-extrabold text-[#0D47A1]">
-                    {thirdCourse.fee}
+                    {getHourlyDisplay(thirdCourse)}
                   </span>
                 </div>
 
                 <Link
-                  href={`/courses/${thirdCourse.slug}`}
+                  href={`/courses/${thirdCourse.slug || thirdCourse._id}`}
                   className="group/btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:shadow-[#2196F3]/30"
                 >
                   <span>ভর্তি আবেদন</span>
@@ -370,28 +430,62 @@ export default function CoursesSection() {
             </article>
           )}
 
-          {/* Fallback if more than 3 courses exist in siteConfig */}
+          {/* Additional published courses from MongoDB */}
           {extraCourses.map((course, idx) => (
             <article
-              key={course.id}
-              className="lg:col-span-6 group rounded-3xl bg-white border border-[#90CAF9]/70 overflow-hidden shadow-soft flex flex-col justify-between"
+              key={course._id || course.id || course.slug}
+              className="lg:col-span-6 group rounded-3xl bg-white border border-[#90CAF9]/70 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] hover:border-[#2196F3] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
             >
-              <div className="p-6 space-y-3">
-                <span className="inline-block rounded-full bg-[#E3F2FD] px-3 py-1 text-[11px] font-bold text-[#0D47A1]">
-                  {course.badge} • ০{idx + 4}
-                </span>
-                <h3 className="text-xl font-extrabold text-[#0D47A1]">
-                  {course.titleBn}
-                </h3>
-                <p className="text-xs text-slate-600">{course.shortDesc}</p>
+              <div>
+                {course.image && (
+                  <div className="relative h-44 w-full overflow-hidden bg-[#E3F2FD]">
+                    <img
+                      src={course.image}
+                      alt={course.titleBn}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute top-3 right-3 rounded-lg bg-[#0D47A1]/90 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                      কোর্স {toBengaliNum(idx + 4)}
+                    </span>
+                  </div>
+                )}
+                <div className="p-6 space-y-3">
+                  <span className="inline-block rounded-full bg-[#E3F2FD] px-3 py-1 text-[11px] font-bold text-[#0D47A1]">
+                    {course.badge || course.department}
+                  </span>
+                  <h3 className="text-xl font-extrabold text-[#0D47A1] group-hover:text-[#2196F3] transition-colors">
+                    {course.titleBn}
+                  </h3>
+                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                    {course.shortDesc}
+                  </p>
+                  {Array.isArray(course.courseModes) && course.courseModes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {course.courseModes.map((modeLabel) => (
+                        <span
+                          key={modeLabel}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#E3F2FD] border border-[#90CAF9]/70 px-2.5 py-0.5 text-[10px] font-extrabold text-[#0D47A1]"
+                        >
+                          <Users className="w-3 h-3 text-[#2196F3]" />
+                          <span>{modeLabel}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="px-6 py-4 bg-[#F4F9FF] border-t border-[#90CAF9]/50 flex items-center justify-between">
-                <span className="text-lg font-extrabold text-[#0D47A1]">
-                  {course.fee}
-                </span>
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-500 block">
+                    ঘণ্টাপ্রতি ফি (Per Hour)
+                  </span>
+                  <span className="text-lg font-extrabold text-[#0D47A1]">
+                    {getHourlyDisplay(course)}
+                  </span>
+                </div>
                 <Link
-                  href={`/courses/${course.slug}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] px-4 py-2 text-xs font-bold text-white"
+                  href={`/courses/${course.slug || course._id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-4 py-2 text-xs font-bold text-white shadow-sm hover:shadow-md transition"
                 >
                   <span>ভর্তি আবেদন</span>
                   <ChevronRight className="w-3.5 h-3.5" />

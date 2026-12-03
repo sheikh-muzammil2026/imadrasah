@@ -50,9 +50,9 @@ export default function Footer() {
             <div className="w-8 h-0.5 bg-[#90CAF9] mb-4 rounded-full" />
             <ul className="space-y-2.5 text-xs sm:text-sm text-[#E3F2FD]">
               {siteConfig.courses.map((course) => (
-                <li key={course.id}>
+                <li key={course._id || course.id || course.slug}>
                   <Link
-                    href={`/courses/${course.slug}`}
+                    href={`/courses/${course.slug || course._id || course.id}`}
                     className="hover:text-white hover:underline transition duration-150 block truncate"
                     title={course.titleBn}
                   >

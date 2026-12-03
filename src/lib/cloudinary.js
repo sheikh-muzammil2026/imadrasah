@@ -95,6 +95,8 @@ export async function uploadToCloudinary({
       targetPath = `${serverBase}/api/teacher-applications/upload-cv`;
     } else if (folder === "imadrasah/avatars") {
       targetPath = `${serverBase}/api/users/upload-avatar`;
+    } else if (folder === "imadrasah/courses") {
+      targetPath = `${serverBase}/api/courses/upload-thumbnail`;
     } else if (folder === "imadrasah/teacher-photos") {
       targetPath = `${serverBase}/api/teacher-applications/upload-photo`;
     } else if (folder === "imadrasah/teacher-certificates") {

@@ -9,12 +9,12 @@ import GallerySection from "@/components/public/home/GallerySection";
 import SadaqahBanner from "@/components/public/home/sadaqahBanner";
 import FaqSection from "@/components/public/home/faqSection";
 
-export default function HomePage() {
+export default function HomePage({ courses = [] }) {
   return (
     <div className="min-h-screen bg-[#E3F2FD]">
       <HeroSection />
       {/* <StatsSection /> */}
-      <CoursesSection />
+      <CoursesSection courses={courses} />
       {/* Esteemed Faculty / Teachers Section */}
       <FacultySection />
       <EbooksSection />

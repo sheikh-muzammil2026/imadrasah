@@ -424,19 +424,17 @@ function StudentsManagementContent() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-                isActive
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${isActive
                   ? "bg-[#0D47A1] text-white shadow-xs"
                   : "text-slate-600 hover:text-[#0D47A1] hover:bg-[#E3F2FD]/60"
-              }`}
+                }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.badge !== undefined && tab.badge > 0 && (
                 <span
-                  className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
-                    tab.badgeColor || (isActive ? "bg-white text-[#0D47A1]" : "bg-[#E3F2FD] text-[#0D47A1]")
-                  }`}
+                  className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${tab.badgeColor || (isActive ? "bg-white text-[#0D47A1]" : "bg-[#E3F2FD] text-[#0D47A1]")
+                    }`}
                 >
                   {tab.badge}
                 </span>
@@ -467,11 +465,10 @@ function StudentsManagementContent() {
                 <button
                   key={st}
                   onClick={() => setStudentStatusFilter(st)}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                    studentStatusFilter === st
+                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${studentStatusFilter === st
                       ? "bg-[#0D47A1] text-white"
                       : "bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#90CAF9]/40"
-                  }`}
+                    }`}
                 >
                   {st === "all" ? "সকল" : st === "active" ? "সক্রিয়" : "নিষ্ক্রিয়"}
                 </button>
@@ -538,16 +535,14 @@ function StudentsManagementContent() {
                         </td>
                         <td className="p-3">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              isActive
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive
                                 ? "bg-emerald-100 text-emerald-800"
                                 : "bg-red-100 text-red-800"
-                            }`}
+                              }`}
                           >
                             <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                isActive ? "bg-emerald-500" : "bg-red-500"
-                              }`}
+                              className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"
+                                }`}
                             />
                             <span>{isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}</span>
                           </span>
@@ -557,11 +552,10 @@ function StudentsManagementContent() {
                             <button
                               onClick={() => handleToggleStudentStatus(stId, st.status || "active")}
                               disabled={togglingStatusId === stId}
-                              className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
-                                isActive
+                              className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${isActive
                                   ? "text-amber-600 hover:bg-amber-50"
                                   : "text-emerald-600 hover:bg-emerald-50"
-                              }`}
+                                }`}
                               title={isActive ? "নিষ্ক্রিয় করুন" : "সক্রিয় করুন"}
                             >
                               {isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
@@ -616,11 +610,10 @@ function StudentsManagementContent() {
                 <button
                   key={st.id}
                   onClick={() => setEnrollmentStatusFilter(st.id)}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap ${
-                    enrollmentStatusFilter === st.id
+                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap ${enrollmentStatusFilter === st.id
                       ? "bg-[#0D47A1] text-white"
                       : "bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#90CAF9]/40"
-                  }`}
+                    }`}
                 >
                   {st.label}
                 </button>
@@ -767,7 +760,7 @@ function StudentsManagementContent() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {siteConfig.courses.map((course) => (
               <div
-                key={course.id}
+                key={course._id || course.id || course.slug}
                 className="bg-white rounded-2xl border border-[#90CAF9]/60 p-5 shadow-2xs space-y-4"
               >
                 <div className="flex items-start justify-between">
@@ -861,11 +854,10 @@ function StudentsManagementContent() {
                       </td>
                       <td className="p-3">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            att.status === "present" || !att.status
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${att.status === "present" || !att.status
                               ? "bg-emerald-100 text-emerald-800"
                               : "bg-red-100 text-red-800"
-                          }`}
+                            }`}
                         >
                           {att.status === "present" || !att.status ? "উপস্থিত" : "অনুপস্থিত"}
                         </span>
