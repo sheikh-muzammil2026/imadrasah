@@ -39,44 +39,59 @@ export default function CourseDetailsClient({ course: initialCourse }) {
     features: Array.isArray(baseCourse?.features) ? baseCourse.features : [],
   };
 
+  const admissionPolicy = siteConfig.admissionPolicy || {
+    headingBn: "ভর্তি ও কোর্স পরিচালনা নীতিমালা",
+    badge: "",
+    intro: "",
+    points: [],
+  };
+
   const [currentUser, setCurrentUser] = useState(null);
   const [enrollmentStatus, setEnrollmentStatus] = useState(null); // null | "pending" | "approved" | "rejected"
   const [enrollmentData, setEnrollmentData] = useState(null);
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
 
   useEffect(() => {
-    initStore();
-    const user = getCurrentUser();
-    setCurrentUser(user);
+    let cancelled = false;
 
-    if (user?.email) {
-      checkEnrollmentStatus(user.email, course.slug || course._id, course._id);
-    }
-  }, [course.slug, course._id]);
-
-  const checkEnrollmentStatus = async (email, courseSlug, courseId) => {
-    try {
-      const params = new URLSearchParams({
-        userEmail: email,
-        courseSlug,
-      });
-      if (courseId) params.set("courseId", courseId);
-
-      const res = await fetch(`/api/course-enrollments?${params.toString()}`);
-      const data = await res.json();
-      if (
-        data.success &&
-        Array.isArray(data.enrollments) &&
-        data.enrollments.length > 0
-      ) {
-        const latest = data.enrollments[0];
-        setEnrollmentStatus(latest.status);
-        setEnrollmentData(latest);
+    const loadUserAndEnrollment = async () => {
+      initStore();
+      const user = getCurrentUser();
+      if (!cancelled) {
+        setCurrentUser(user);
       }
-    } catch (err) {
-      console.error("Failed to check enrollment status:", err);
-    }
-  };
+
+      if (!user?.email) return;
+
+      try {
+        const params = new URLSearchParams({
+          userEmail: user.email,
+          courseSlug: course.slug || course._id,
+        });
+        if (course._id) params.set("courseId", course._id);
+
+        const res = await fetch(`/api/course-enrollments?${params.toString()}`);
+        const data = await res.json();
+        if (
+          !cancelled &&
+          data.success &&
+          Array.isArray(data.enrollments) &&
+          data.enrollments.length > 0
+        ) {
+          const latest = data.enrollments[0];
+          setEnrollmentStatus(latest.status);
+          setEnrollmentData(latest);
+        }
+      } catch (err) {
+        console.error("Failed to check enrollment status:", err);
+      }
+    };
+
+    loadUserAndEnrollment();
+    return () => {
+      cancelled = true;
+    };
+  }, [course.slug, course._id]);
 
   const handleEnrollClick = () => {
     if (enrollmentStatus === "approved") {
