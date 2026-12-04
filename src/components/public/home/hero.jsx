@@ -69,7 +69,7 @@ export default function HeroSection() {
           <div className="mt-10 sm:mt-12 max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 rounded-lg bg-[#2196F3]/25 border border-[#90CAF9]/30 px-3.5 py-1 text-xs font-semibold text-[#E3F2FD] mb-5">
               <Sparkles className="w-3.5 h-3.5 text-[#90CAF9]" />
-              <span>আন্তর্জাতিক মানের ১-অন-১ অনলাইন কুরআন ও হিফজ একাডেমি</span>
+              <span>আন্তর্জাতিক মানের ১-টু-১ অনলাইন কুরআন ও হিফজ একাডেমি</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.16] text-white">
@@ -84,7 +84,7 @@ export default function HeroSection() {
               শিশু-কিশোর ও বয়স্ক শিক্ষার্থীদের জন্য অভিজ্ঞ ও সনদপ্রাপ্ত
               উস্তাদদের সরাসরি তত্ত্বাবধানে{" "}
               <span className="text-white font-semibold underline decoration-[#2196F3] decoration-2 underline-offset-4">
-                ১-অন-১ লাইভ ক্লাসে
+                ১-টু-১ লাইভ ক্লাসে
               </span>{" "}
               সহীহ তাজবীদসহ কুরআন শিক্ষা ও পূর্ণাঙ্গ হিফজ।
             </p>
@@ -165,14 +165,14 @@ export default function HeroSection() {
             </div>
           </div>
 
-          {/* BENTO CARD 2: Live 1-on-1 Class Structure (3 Cols) */}
+          {/* BENTO CARD 2: Live 1-to-1 Class Structure (3 Cols) */}
           <div className="lg:col-span-3 rounded-2xl bg-white border border-[#90CAF9]/70 p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.12)] flex flex-col justify-between">
             <div>
               <div className="w-11 h-11 rounded-xl bg-[#E3F2FD] text-[#0D47A1] flex items-center justify-center mb-4">
                 <Video className="w-5 h-5 text-[#2196F3]" />
               </div>
               <h3 className="text-base sm:text-lg font-extrabold text-[#0D47A1]">
-                ১-অন-১ লাইভ ক্লাস সিস্টেম
+                ১-টু-১ লাইভ ক্লাস সিস্টেম
               </h3>
               <p className="mt-2 text-xs text-slate-600 leading-relaxed">
                 প্রতিটি শিক্ষার্থীর জন্য আলাদা নির্ধারিত শিক্ষক, যাতে

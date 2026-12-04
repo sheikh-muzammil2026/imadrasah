@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Search,
   ChevronRight,
@@ -17,21 +18,17 @@ import {
   ShieldCheck,
   Users,
   UserPlus,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
-import { siteConfig } from "@/config/siteConfig";
 import TeachingMethodology from "@/components/public/courses/TeachingMethodology";
 import CourseApplyModal from "@/components/public/courses/CourseApplyModal";
+import CoursesLoadingSkeleton from "@/components/public/courses/CoursesLoadingSkeleton";
 
 const toBengaliNum = (num) => {
   const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
   const padded = num < 10 ? `0${num}` : `${num}`;
   return padded.replace(/\d/g, (d) => bnDigits[Number(d)]);
-};
-
-const SLUG_HOURLY_DEFAULTS = {
-  "quran-foundations": "$7 / ঘণ্টা",
-  "recitation-tajweed": "$8 / ঘণ্টা",
-  "quran-hifz": "$10 / ঘণ্টা",
 };
 
 function getHourlyDisplay(course) {
@@ -47,19 +44,28 @@ function getHourlyDisplay(course) {
   if (/ঘণ্টা|hr|hour/i.test(rawFee)) {
     return rawFee.replace(/\s*\/\s*/, " / ").trim();
   }
-  const slugKey = String(course?.slug || course?.id || "").toLowerCase();
-  return SLUG_HOURLY_DEFAULTS[slugKey] || "$7 / ঘণ্টা";
+  return rawFee || "আলোচনা সাপেক্ষে";
 }
 
-export default function PublicCoursesClient({ courses: initialCourses = [] }) {
+export default function PublicCoursesClient({
+  courses: initialCourses = [],
+  isLoading = false,
+  fetchError = null,
+}) {
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedCourseForApply, setSelectedCourseForApply] = useState(null);
+  const [retrying, setRetrying] = useState(false);
 
-  const courses =
-    Array.isArray(initialCourses) && initialCourses.length > 0
-      ? initialCourses
-      : siteConfig.courses || [];
+  // Strictly live MongoDB courses (no static/mock fallback)
+  const courses = useMemo(
+    () =>
+      Array.isArray(initialCourses)
+        ? initialCourses.filter((c) => c && c._id)
+        : [],
+    [initialCourses]
+  );
 
   const categories = useMemo(() => {
     const seen = new Set();
@@ -93,6 +99,16 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
   const isDefaultUnfilteredView =
     selectedCategory === "all" && !searchTerm.trim();
 
+  const handleRetry = () => {
+    setRetrying(true);
+    router.refresh();
+    setTimeout(() => setRetrying(false), 900);
+  };
+
+  if (isLoading) {
+    return <CoursesLoadingSkeleton variant="page" />;
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-white to-[#E3F2FD]/45 font-bornomala">
       {/* UPPER DARK ARCHITECTURAL HERO BAND */}
@@ -124,7 +140,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
           </h1>
 
           <p className="mt-3.5 text-xs sm:text-base text-[#E3F2FD]/90 max-w-2xl mx-auto leading-relaxed">
-            ১-অন-১ প্রাইভেট, গ্রুপ, মহিলা ও শিশু-কিশোর ব্যাচে আন্তর্জাতিক সনদপ্রাপ্ত
+            ১-টু-১ প্রাইভেট, গ্রুপ, মহিলা ও শিশু-কিশোর ব্যাচে আন্তর্জাতিক সনদপ্রাপ্ত
             শিক্ষকদের সরাসরি তত্ত্বাবধানে সহীহ কুরআন শিক্ষা ও পূর্ণাঙ্গ হিফজ প্রোগ্রাম।
           </p>
 
@@ -189,7 +205,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#90CAF9]/80 px-3.5 py-1 text-xs font-bold text-[#0D47A1] shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
-              <span>বয়স ও স্তরভিত্তিক ১-অন-১ কোর্স</span>
+              <span>বয়স ও স্তরভিত্তিক ১-টু-১ কোর্স</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0D47A1] tracking-tight">
               আপনার উপযুক্ত{" "}
@@ -209,8 +225,42 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
           </p>
         </div>
 
-        {/* Empty State */}
-        {filteredCourses.length === 0 ? (
+        {/* Empty / Error State */}
+        {courses.length === 0 ? (
+          <div className="rounded-3xl bg-white border-2 border-dashed border-[#90CAF9] p-12 text-center max-w-xl mx-auto space-y-3.5 shadow-soft">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E3F2FD] border border-[#90CAF9]/80 flex items-center justify-center">
+              {fetchError ? (
+                <AlertCircle className="w-7 h-7 text-rose-600" />
+              ) : (
+                <BookOpen className="w-7 h-7 text-[#2196F3]" />
+              )}
+            </div>
+            <h3 className="text-lg sm:text-xl font-extrabold text-[#072B66]">
+              বর্তমানে কোনো কোর্স পাওয়া যায়নি
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {fetchError
+                ? fetchError
+                : "এই মুহূর্তে ডাটাবেসে কোনো প্রকাশিত কোর্স নেই। নতুন কোর্স যুক্ত হলে এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।"}
+            </p>
+            <p className="text-[11px] font-medium text-slate-500 font-ubuntu-sans">
+              {fetchError
+                ? "Unable to fetch courses from the database right now."
+                : "No published courses are currently available."}
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleRetry}
+                disabled={retrying}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#90CAF9] bg-[#F4F9FF] hover:bg-[#E3F2FD] px-5 py-2.5 text-xs font-bold text-[#0D47A1] transition cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[#2196F3] ${retrying ? "animate-spin" : ""}`} />
+                <span>পুনরায় চেষ্টা করুন</span>
+              </button>
+            </div>
+          </div>
+        ) : filteredCourses.length === 0 ? (
           <div className="rounded-3xl bg-white border-2 border-dashed border-[#90CAF9] p-12 text-center max-w-lg mx-auto space-y-3 shadow-soft">
             <BookOpen className="w-10 h-10 text-[#2196F3] mx-auto" />
             <h3 className="text-lg font-extrabold text-[#0D47A1]">
@@ -226,7 +276,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                 setSearchTerm("");
                 setSelectedCategory("all");
               }}
-              className="btn-outline text-xs mt-2"
+              className="btn-outline text-xs mt-2 cursor-pointer"
             >
               সব কোর্স দেখুন
             </button>
@@ -241,7 +291,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
               if (idx === 0 && isDefaultUnfilteredView) {
                 return (
                   <article
-                    key={course._id || course.id || course.slug}
+                    key={course._id}
                     className="lg:col-span-12 group relative rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:-translate-y-1"
                   >
                     <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
@@ -284,7 +334,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                               <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
                               <span>{course.schedule}</span>
                             </span>
-                            {(course.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                            {(course.courseModes || ["১-টু-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
                               <span
                                 key={modeLabel}
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3F2FD] border border-[#90CAF9]/80 px-3 py-1.5 text-xs font-extrabold text-[#0D47A1]"
@@ -368,7 +418,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
               if (idx === 1 && isDefaultUnfilteredView) {
                 return (
                   <article
-                    key={course._id || course.id || course.slug}
+                    key={course._id}
                     className="lg:col-span-6 group relative rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.28)] transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
                   >
                     <div
@@ -421,7 +471,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                           <Calendar className="w-3.5 h-3.5 text-[#90CAF9]" />
                           <span>{course.schedule}</span>
                         </span>
-                        {(course.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                        {(course.courseModes || ["১-টু-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
                           <span
                             key={modeLabel}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2196F3]/30 border border-[#90CAF9]/40 px-3 py-1.5 text-[11px] font-extrabold text-white"
@@ -496,7 +546,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
 
               return (
                 <article
-                  key={course._id || course.id || course.slug}
+                  key={course._id}
                   className={`${colSpan} group relative rounded-3xl overflow-hidden border shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:-translate-y-1 flex flex-col justify-between ${isTinted
                     ? "bg-[#F4F9FF] border-[#90CAF9]/80"
                     : "bg-white border-[#90CAF9]/70"
@@ -544,7 +594,7 @@ export default function PublicCoursesClient({ courses: initialCourses = [] }) {
                           <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
                           <span>{course.schedule}</span>
                         </span>
-                        {(course.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                        {(course.courseModes || ["১-টু-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
                           <span
                             key={modeLabel}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3F2FD] border border-[#90CAF9]/80 px-3 py-1.5 text-[11px] font-extrabold text-[#0D47A1]"

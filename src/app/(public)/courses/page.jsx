@@ -1,9 +1,19 @@
+import { Suspense } from "react";
 import PublicCoursesClient from "@/components/public/courses/PublicCoursesClient";
-import { fetchPublishedCoursesServer } from "@/lib/express-server";
+import CoursesLoadingSkeleton from "@/components/public/courses/CoursesLoadingSkeleton";
+import { fetchPublishedCoursesWithMetaServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoursesPage() {
-  const publishedCourses = await fetchPublishedCoursesServer();
-  return <PublicCoursesClient courses={publishedCourses} />;
+async function LiveCoursesLoader() {
+  const { courses, error } = await fetchPublishedCoursesWithMetaServer();
+  return <PublicCoursesClient courses={courses} fetchError={error} />;
+}
+
+export default function CoursesPage() {
+  return (
+    <Suspense fallback={<CoursesLoadingSkeleton variant="page" />}>
+      <LiveCoursesLoader />
+    </Suspense>
+  );
 }

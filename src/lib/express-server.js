@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { siteConfig } from "@/config/siteConfig";
 
 /**
  * Resolves the Express backend base URL from environment variables.
@@ -117,14 +116,8 @@ export async function expressFetch(path, options = {}) {
 const DEFAULT_COURSE_IMAGE =
   "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?q=80&w=600&auto=format&fit=crop";
 
-const SLUG_HOURLY_FALLBACKS = {
-  "quran-foundations": "$7 / ঘণ্টা",
-  "recitation-tajweed": "$8 / ঘণ্টা",
-  "quran-hifz": "$10 / ঘণ্টা",
-};
-
 /**
- * Extracts ONLY the per-hour rate (never returning monthly totals like "$63/মাস" or "$72").
+ * Extracts ONLY the per-hour rate from a database course document.
  */
 export function extractHourlyRate(doc) {
   const direct = String(doc?.hourlyRate || doc?.hourlyFee || "").trim();
@@ -139,27 +132,25 @@ export function extractHourlyRate(doc) {
   if (/ঘণ্টা|hr|hour/i.test(rawFee)) {
     return rawFee.replace(/\s*\/\s*/, " / ").trim();
   }
-  const slugKey = String(doc?.slug || doc?.id || "").toLowerCase();
-  if (SLUG_HOURLY_FALLBACKS[slugKey]) {
-    return SLUG_HOURLY_FALLBACKS[slugKey];
-  }
-  return "$7 / ঘণ্টা";
+  return rawFee || "";
 }
 
 export function normalizeCourseModes(rawModes, fallbackLabel) {
   if (Array.isArray(rawModes) && rawModes.length > 0) {
-    return rawModes.map((m) => String(m).trim()).filter(Boolean);
+    return rawModes
+      .map((m) => String(m).trim().replace(/১-অন-১/g, "১-টু-১").replace(/1-on-1/gi, "1-to-1"))
+      .filter(Boolean);
   }
   if (typeof rawModes === "string" && rawModes.trim()) {
     return rawModes
       .split(",")
-      .map((m) => m.trim())
+      .map((m) => m.trim().replace(/১-অন-১/g, "১-টু-১").replace(/1-on-1/gi, "1-to-1"))
       .filter(Boolean);
   }
   if (fallbackLabel && /গ্রুপ|group|৩-৫/i.test(fallbackLabel)) {
-    return ["১-অন-১ প্রাইভেট ক্লাস", "গ্রুপ ব্যাচ"];
+    return ["১-টু-১ প্রাইভেট ক্লাস", "গ্রুপ ব্যাচ"];
   }
-  return ["১-অন-১ প্রাইভেট ক্লাস"];
+  return ["১-টু-১ প্রাইভেট ক্লাস"];
 }
 
 /**
@@ -190,7 +181,7 @@ export function normalizeCourseDoc(doc) {
     Array.isArray(doc.features) && doc.features.length > 0
       ? doc.features
       : [
-          "৪৫ মিনিটের সরাসরি ইন্টারঅ্যাক্টিভ ১-অন-১ লাইভ ক্লাস",
+          "৪৫ মিনিটের সরাসরি ইন্টারঅ্যাক্টিভ ১-টু-১ লাইভ ক্লাস",
           "অভিজ্ঞ ও আন্তর্জাতিক সনদপ্রাপ্ত উস্তাদদের তত্ত্বাবধান",
           "পুরুষ ও মহিলা শিক্ষার্থীদের জন্য সম্পূর্ণ স্বতন্ত্র ব্যাচ",
           "কোর্স শেষে ভেরিফাইড ডিজিটাল সার্টিফিকেট",
@@ -371,11 +362,11 @@ export async function fetchManagedCoursesServer({
 }
 
 /**
- * Merges published courses fetched from Express MongoDB `courses` collection
- * with fallback static `siteConfig.courses` (deduplicated by slug) so newly
- * published DB courses always appear immediately without losing core catalog items.
+ * Fetches ONLY live approved & published courses from the MongoDB `courses`
+ * collection via the Express backend API (zero static/mock fallbacks).
+ * Returns `{ courses, error }` so pages can render clean empty or error states.
  */
-export async function fetchPublishedCoursesServer({ limit, search } = {}) {
+export async function fetchPublishedCoursesWithMetaServer({ limit, search } = {}) {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (limit) params.set("limit", String(limit));
@@ -385,93 +376,76 @@ export async function fetchPublishedCoursesServer({ limit, search } = {}) {
     : `/api/courses${params.toString() ? `?${params.toString()}` : ""}`;
 
   const result = await expressFetch(endpoint, { auth: false });
-  const rawDbCourses = Array.isArray(result.data) ? result.data : [];
 
-  // Safeguard: strictly keep only approved & published courses even if remote Express is pre-redeploy
+  if (!result.ok) {
+    return {
+      courses: [],
+      error:
+        result.error ||
+        "ডাটাবেস থেকে কোর্স লোড করা সম্ভব হয়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+    };
+  }
+
+  const rawDbCourses = Array.isArray(result.data)
+    ? result.data
+    : Array.isArray(result.data?.courses)
+    ? result.data.courses
+    : [];
+
+  // Strictly keep only approved & published database courses with genuine MongoDB `_id`
   const dbCourses = rawDbCourses
     .map(normalizeCourseDoc)
-    .filter((c) => c && c.status === "approved" && c.isPublished);
+    .filter((c) => c && c._id && c.status === "approved" && c.isPublished);
 
-  const seenSlugs = new Set(
-    dbCourses.map((c) => String(c.slug || c._id || c.id || "").toLowerCase())
-  );
+  const sliced =
+    limit && Number.isFinite(Number(limit))
+      ? dbCourses.slice(0, Number(limit))
+      : dbCourses;
 
-  const fallbackCourses = (siteConfig.courses || [])
-    .filter((c) => !seenSlugs.has(String(c.slug || c._id || c.id || "").toLowerCase()))
-    .map((c) => {
-      const rate = extractHourlyRate(c);
-      return {
-        ...c,
-        _id: String(c._id || c.id || c.slug),
-        status: "approved",
-        isPublished: true,
-        hourlyRate: rate,
-        fee: rate,
-        courseModes: normalizeCourseModes(c.courseModes, c.batchSize),
-        customModeNote: c.customModeNote || "",
-        features: Array.isArray(c.features) ? c.features : [],
-        syllabus: Array.isArray(c.syllabus) ? c.syllabus : [],
-      };
-    });
-
-  const merged = [...dbCourses, ...fallbackCourses];
-  if (limit && Number.isFinite(Number(limit))) {
-    return merged.slice(0, Number(limit));
-  }
-  return merged;
+  return { courses: sliced, error: null };
 }
 
 /**
- * Fetches a single published/accessible course by ObjectId or slug from Express,
- * falling back to `siteConfig.courses` for legacy/static slugs.
+ * Convenience wrapper returning strictly live published MongoDB courses array.
+ */
+export async function fetchPublishedCoursesServer(options = {}) {
+  const { courses } = await fetchPublishedCoursesWithMetaServer(options);
+  return courses;
+}
+
+/**
+ * Fetches a single live course by MongoDB ObjectId or slug from Express (no static fallback).
  */
 export async function fetchCourseBySlugOrIdServer(idOrSlug) {
   const param = decodeURIComponent(String(idOrSlug || "")).trim();
-  if (param) {
-    const result = await expressFetch(`/api/courses/${encodeURIComponent(param)}`, {
-      auth: false,
-    });
-    if (result.ok && result.data && (result.data.slug || result.data._id || result.data.id)) {
-      return normalizeCourseDoc(result.data);
-    }
+  if (!param) return null;
 
-    // If remote Express only supports ObjectId on /:id, scan GET /api/courses by slug
-    if (result.status === 400 || result.status === 404) {
-      const listResult = await expressFetch("/api/courses", { auth: false });
-      if (listResult.ok && Array.isArray(listResult.data)) {
-        const lowerParam = param.toLowerCase();
-        const matched = listResult.data.find(
-          (c) =>
-            String(c._id || "").toLowerCase() === lowerParam ||
-            String(c.slug || "").toLowerCase() === lowerParam
-        );
-        if (matched) return normalizeCourseDoc(matched);
-      }
+  const result = await expressFetch(`/api/courses/${encodeURIComponent(param)}`, {
+    auth: false,
+  });
+  if (result.ok && result.data && (result.data._id || result.data.id || result.data.slug)) {
+    return normalizeCourseDoc(result.data);
+  }
+
+  // If remote Express only supports ObjectId on /:id, scan GET /api/courses by slug or _id
+  if (result.status === 400 || result.status === 404) {
+    const listResult = await expressFetch("/api/courses", { auth: false });
+    const listData = Array.isArray(listResult.data)
+      ? listResult.data
+      : Array.isArray(listResult.data?.courses)
+      ? listResult.data.courses
+      : [];
+
+    if (listResult.ok && listData.length > 0) {
+      const lowerParam = param.toLowerCase();
+      const matched = listData.find(
+        (c) =>
+          String(c._id || "").toLowerCase() === lowerParam ||
+          String(c.slug || "").toLowerCase() === lowerParam
+      );
+      if (matched) return normalizeCourseDoc(matched);
     }
   }
 
-  const lower = param.toLowerCase();
-  const fallback =
-    (siteConfig.courses || []).find((c) => {
-      const slugMatch = (c.slug || "").toLowerCase() === lower;
-      const idMatch = String(c._id || c.id || "").toLowerCase() === lower;
-      const aliasMatch =
-        (lower === "nurani" && c.slug === "quran-foundations") ||
-        (lower === "nazera" && c.slug === "recitation-tajweed") ||
-        (lower === "hifz" && c.slug === "quran-hifz");
-      return slugMatch || idMatch || aliasMatch;
-    }) || siteConfig.courses?.[0] || null;
-
-  return fallback
-    ? {
-        ...fallback,
-        _id: String(fallback._id || fallback.id || fallback.slug),
-        hourlyRate: extractHourlyRate(fallback),
-        fee: extractHourlyRate(fallback),
-        courseModes: normalizeCourseModes(fallback.courseModes, fallback.batchSize),
-        customModeNote: fallback.customModeNote || "",
-        status: "approved",
-        isPublished: true,
-      }
-    : null;
+  return null;
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   Clock,
@@ -15,20 +16,16 @@ import {
   Layers,
   Users,
   UserPlus,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
-import { siteConfig } from "@/config/siteConfig";
 import CourseApplyModal from "@/components/public/courses/CourseApplyModal";
+import CoursesLoadingSkeleton from "@/components/public/courses/CoursesLoadingSkeleton";
 
 const toBengaliNum = (num) => {
   const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
   const padded = num < 10 ? `0${num}` : `${num}`;
   return padded.replace(/\d/g, (d) => bnDigits[Number(d)]);
-};
-
-const SLUG_HOURLY_DEFAULTS = {
-  "quran-foundations": "$7 / ঘণ্টা",
-  "recitation-tajweed": "$8 / ঘণ্টা",
-  "quran-hifz": "$10 / ঘণ্টা",
 };
 
 function getHourlyDisplay(course) {
@@ -44,17 +41,33 @@ function getHourlyDisplay(course) {
   if (/ঘণ্টা|hr|hour/i.test(rawFee)) {
     return rawFee.replace(/\s*\/\s*/, " / ").trim();
   }
-  const slugKey = String(course?.slug || course?.id || "").toLowerCase();
-  return SLUG_HOURLY_DEFAULTS[slugKey] || "$7 / ঘণ্টা";
+  return rawFee || "আলোচনা সাপেক্ষে";
 }
 
-export default function CoursesSection({ courses: propCourses }) {
+export default function CoursesSection({
+  courses: propCourses = [],
+  isLoading = false,
+  fetchError = null,
+}) {
+  const router = useRouter();
   const [selectedCourseForApply, setSelectedCourseForApply] = useState(null);
-  const courses =
-    Array.isArray(propCourses) && propCourses.length > 0
-      ? propCourses
-      : siteConfig.courses || [];
+  const [retrying, setRetrying] = useState(false);
+
+  if (isLoading) {
+    return <CoursesLoadingSkeleton variant="home" />;
+  }
+
+  // Strictly render live courses fetched from MongoDB (no static/mock fallback)
+  const courses = Array.isArray(propCourses)
+    ? propCourses.filter((c) => c && c._id)
+    : [];
   const [featuredCourse, secondCourse, thirdCourse, ...extraCourses] = courses;
+
+  const handleRetry = () => {
+    setRetrying(true);
+    router.refresh();
+    setTimeout(() => setRetrying(false), 900);
+  };
 
   return (
     <section className="relative overflow-hidden py-16 sm:py-22 bg-gradient-to-b from-[#E3F2FD]/60 via-[#F8FBFF] to-white border-t border-[#90CAF9]/40">
@@ -85,7 +98,7 @@ export default function CoursesSection({ courses: propCourses }) {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              অভিজ্ঞ হাফেজ ও সনদপ্রাপ্ত উস্তাদদের সরাসরি তত্ত্বাবধানে ১-অন-১
+              অভিজ্ঞ হাফেজ ও সনদপ্রাপ্ত উস্তাদদের সরাসরি তত্ত্বাবধানে ১-টু-১
               প্রাইভেট, গ্রুপ, মহিলা ও শিশু-কিশোর ব্যাচসহ নমনীয় অনলাইন লাইভ কোর্স।
             </p>
           </div>
@@ -100,11 +113,49 @@ export default function CoursesSection({ courses: propCourses }) {
           </Link>
         </div>
 
-        {/* UNIQUE 3-CARD ASYMMETRIC BENTO SHOWCASE */}
+        {/* UNIQUE ASYMMETRIC BENTO SHOWCASE (100% LIVE MONGODB COURSES) */}
+        {courses.length === 0 ? (
+          <div className="rounded-3xl bg-white border-2 border-dashed border-[#90CAF9] p-10 sm:p-14 text-center max-w-xl mx-auto space-y-3.5 shadow-soft">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E3F2FD] border border-[#90CAF9]/80 flex items-center justify-center text-[#0D47A1]">
+              {fetchError ? (
+                <AlertCircle className="w-7 h-7 text-rose-600" />
+              ) : (
+                <BookOpen className="w-7 h-7 text-[#2196F3]" />
+              )}
+            </div>
+            <h3 className="text-lg sm:text-xl font-extrabold text-[#072B66]">
+              বর্তমানে কোনো কোর্স পাওয়া যায়নি
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {fetchError
+                ? fetchError
+                : "এই মুহূর্তে কোনো প্রকাশিত কোর্স ডাটাবেসে যুক্ত নেই। নতুন কোর্স প্রকাশিত হলে এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।"}
+            </p>
+            <p className="text-[11px] font-medium text-slate-500 font-ubuntu-sans">
+              {fetchError
+                ? "Unable to load courses from the database right now."
+                : "No published courses are currently available."}
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleRetry}
+                disabled={retrying}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#90CAF9] bg-[#F4F9FF] hover:bg-[#E3F2FD] px-5 py-2.5 text-xs font-bold text-[#0D47A1] transition cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[#2196F3] ${retrying ? "animate-spin" : ""}`} />
+                <span>পুনরায় চেষ্টা করুন</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
           {/* CARD 1: FLAGSHIP HORIZONTAL SPLIT SHOWCASE (Full 12 Columns on Desktop) */}
           {featuredCourse && (
-            <article className="lg:col-span-12 group relative rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_18px_45px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:shadow-[0_24px_50px_-15px_rgba(33,150,243,0.22)]">
+            <article
+              key={featuredCourse._id}
+              className="lg:col-span-12 group relative rounded-3xl bg-white border border-[#90CAF9]/80 overflow-hidden shadow-[0_18px_45px_-15px_rgba(13,71,161,0.14)] transition-all duration-300 hover:border-[#2196F3] hover:shadow-[0_24px_50px_-15px_rgba(33,150,243,0.22)]"
+            >
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 {/* Left Visual Gallery Pane (5 Columns) */}
                 <div className="lg:col-span-5 relative min-h-[240px] sm:min-h-[290px] overflow-hidden bg-[#E3F2FD]">
@@ -148,7 +199,7 @@ export default function CoursesSection({ courses: propCourses }) {
                           <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
                           <span>{featuredCourse.duration}</span>
                         </span>
-                        {(featuredCourse.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                        {(featuredCourse.courseModes || ["১-টু-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
                           <span
                             key={modeLabel}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-[#E3F2FD] border border-[#90CAF9]/80 px-3 py-1 text-xs font-extrabold text-[#0D47A1]"
@@ -229,7 +280,10 @@ export default function CoursesSection({ courses: propCourses }) {
 
           {/* CARD 2: DEEP ARCHITECTURAL NAVY CARD (Bottom Left — 6 Columns) */}
           {secondCourse && (
-            <article className="lg:col-span-6 group relative rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white overflow-hidden shadow-[0_20px_50px_-15px_rgba(13,71,161,0.3)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between">
+            <article
+              key={secondCourse._id}
+              className="lg:col-span-6 group relative rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white overflow-hidden shadow-[0_20px_50px_-15px_rgba(13,71,161,0.3)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
+            >
               {/* Geometric Lattice Overlay */}
               <div
                 aria-hidden="true"
@@ -284,7 +338,7 @@ export default function CoursesSection({ courses: propCourses }) {
                     <Calendar className="w-3.5 h-3.5 text-[#90CAF9]" />
                     <span>{secondCourse.duration}</span>
                   </span>
-                  {(secondCourse.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                  {(secondCourse.courseModes || ["১-টু-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
                     <span
                       key={modeLabel}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#2196F3]/30 border border-[#90CAF9]/40 px-3 py-1.5 text-[11px] font-extrabold text-white"
@@ -351,7 +405,10 @@ export default function CoursesSection({ courses: propCourses }) {
 
           {/* CARD 3: MODERN EDITORIAL SKY-ACCENT CARD (Bottom Right — 6 Columns) */}
           {thirdCourse && (
-            <article className="lg:col-span-6 group relative rounded-3xl bg-white border-2 border-[#90CAF9]/70 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.12)] transition-all duration-300 hover:border-[#2196F3] hover:shadow-[0_24px_45px_-15px_rgba(33,150,243,0.22)] hover:-translate-y-1.5 flex flex-col justify-between">
+            <article
+              key={thirdCourse._id}
+              className="lg:col-span-6 group relative rounded-3xl bg-white border-2 border-[#90CAF9]/70 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.12)] transition-all duration-300 hover:border-[#2196F3] hover:shadow-[0_24px_45px_-15px_rgba(33,150,243,0.22)] hover:-translate-y-1.5 flex flex-col justify-between"
+            >
               {/* Top Soft Sky Header Zone */}
               <div className="bg-gradient-to-b from-[#E3F2FD]/80 to-white p-6 sm:p-7 pb-4 space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -401,7 +458,7 @@ export default function CoursesSection({ courses: propCourses }) {
                       <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
                       <span>{thirdCourse.duration}</span>
                     </span>
-                    {(thirdCourse.courseModes || ["১-অন-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
+                    {(thirdCourse.courseModes || ["১-টু-১ প্রাইভেট ক্লাস"]).map((modeLabel) => (
                       <span
                         key={modeLabel}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#E3F2FD] border border-[#90CAF9]/80 px-3 py-1.5 text-[11px] font-extrabold text-[#0D47A1]"
@@ -470,7 +527,7 @@ export default function CoursesSection({ courses: propCourses }) {
           {/* Additional published courses from MongoDB */}
           {extraCourses.map((course, idx) => (
             <article
-              key={course._id || course.id || course.slug}
+              key={course._id}
               className="lg:col-span-6 group rounded-3xl bg-white border border-[#90CAF9]/70 overflow-hidden shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] hover:border-[#2196F3] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
             >
               <div>
@@ -542,6 +599,7 @@ export default function CoursesSection({ courses: propCourses }) {
             </article>
           ))}
         </div>
+        )}
       </div>
 
       {/* Direct Admission Form Modal (Supports Logged-in Users & Guests) */}

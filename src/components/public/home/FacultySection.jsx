@@ -45,7 +45,7 @@ export default function FacultySection() {
                 experience:
                   t.experience || fallback.experience || "অভিজ্ঞ শিক্ষক",
                 specialty:
-                  t.specialty || fallback.specialty || "১-অন-১ তাজবীদ ও মাশক",
+                  t.specialty || fallback.specialty || "১-টু-১ তাজবীদ ও মাশক",
                 gender: t.gender || fallback.gender || "male",
                 image: t.image || t.avatar || fallback.image,
               };
@@ -264,7 +264,7 @@ export default function FacultySection() {
                 আমাদের নিবেদিত শিক্ষক টিমের সাথে কুরআন শিখতে চান?
               </h4>
               <p className="text-xs sm:text-sm text-[#E3F2FD]/90 mt-0.5">
-                আন্তর্জাতিক সিলেবাসে আজই আপনার বা আপনার সন্তানের জন্য ১-অন-১
+                আন্তর্জাতিক সিলেবাসে আজই আপনার বা আপনার সন্তানের জন্য ১-টু-১
                 ফ্রি ট্রায়াল ক্লাসে যুক্ত হোন।
               </p>
             </div>

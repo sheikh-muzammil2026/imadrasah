@@ -794,7 +794,7 @@ function StudentsManagementContent() {
                   <p className="text-[11px] font-bold text-[#0D47A1]">উপলব্ধ বিশেষ ব্যাচসমূহ:</p>
                   <div className="flex flex-wrap gap-1.5">
                     <span className="text-[10px] bg-[#E3F2FD] text-[#0D47A1] px-2 py-0.5 rounded-md font-bold">
-                      ১-অন-১ মাশক সেশন
+                      ১-টু-১ মাশক সেশন
                     </span>
                     <span className="text-[10px] bg-pink-50 text-pink-700 px-2 py-0.5 rounded-md font-bold">
                       স্বতন্ত্র মহিলা ব্যাচ

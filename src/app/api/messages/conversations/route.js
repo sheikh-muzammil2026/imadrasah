@@ -117,7 +117,7 @@ export async function GET(request) {
 
 /**
  * POST /api/messages/conversations
- * Finds or creates a 1-on-1 direct conversation thread between caller and recipient.
+ * Finds or creates a 1-to-1 direct conversation thread between caller and recipient.
  */
 export async function POST(request) {
   try {

@@ -30,9 +30,8 @@ const toBengaliNum = (num) => {
 
 export default function CourseDetailsClient({ course: initialCourse }) {
   const router = useRouter();
-  const baseCourse = initialCourse || siteConfig.courses[0];
+  const baseCourse = initialCourse || {};
   const course = {
-    ...siteConfig.courses[0],
     ...baseCourse,
     _id: String(baseCourse?._id || baseCourse?.id || baseCourse?.slug || ""),
     syllabus: Array.isArray(baseCourse?.syllabus) ? baseCourse.syllabus : [],

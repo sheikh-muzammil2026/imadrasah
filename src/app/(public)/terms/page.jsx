@@ -24,7 +24,7 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="text-base font-bold text-[#0D47A1]">১. সাধারণ নিয়ম ও গ্রহণযোগ্যতা</h2>
           <p>
-            {siteConfig.identity.name.bn}-এর অনলাইন ১-অন-১ ক্লাস, কোর্স সামগ্রী অথবা যেকোনো সেবা ব্যবহারের মাধ্যমে আপনি এই সকল প্রাতিষ্ঠানিক শর্তাবলি মেনে নিতে অঙ্গীকারবদ্ধ।
+            {siteConfig.identity.name.bn}-এর অনলাইন ১-টু-১ ক্লাস, কোর্স সামগ্রী অথবা যেকোনো সেবা ব্যবহারের মাধ্যমে আপনি এই সকল প্রাতিষ্ঠানিক শর্তাবলি মেনে নিতে অঙ্গীকারবদ্ধ।
           </p>
         </section>
 

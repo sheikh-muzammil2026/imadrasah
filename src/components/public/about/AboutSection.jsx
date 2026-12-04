@@ -139,7 +139,7 @@ export default function AboutSection({ isFullPage = true }) {
                 </div>
 
                 <h3 className="text-xl font-extrabold text-white leading-snug">
-                  ১-অন-১ লাইভ ও স্বতন্ত্র নারী শিক্ষক
+                  ১-টু-১ লাইভ ও স্বতন্ত্র নারী শিক্ষক
                 </h3>
 
                 <p className="text-xs sm:text-sm text-[#E3F2FD]/90 leading-relaxed">
@@ -152,7 +152,7 @@ export default function AboutSection({ isFullPage = true }) {
               <div className="relative mt-6 pt-3.5 border-t border-white/15 flex items-center justify-between text-[11px] font-bold text-[#90CAF9]">
                 <span>১০০% পর্দা ও ব্যক্তিগত যত্ন</span>
                 <span className="font-ubuntu-sans uppercase tracking-wider">
-                  1-ON-1 LIVE
+                  1-TO-1 LIVE
                 </span>
               </div>
             </div>

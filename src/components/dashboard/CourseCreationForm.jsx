@@ -25,9 +25,9 @@ import { createCourseAction, updateCourseAction } from "@/app/actions/courseActi
 
 export const COURSE_MODE_OPTIONS = [
   {
-    value: "১-অন-১ প্রাইভেট ক্লাস",
-    labelBn: "১-অন-১ প্রাইভেট ক্লাস",
-    labelEn: "1-on-1 Private",
+    value: "১-টু-১ প্রাইভেট ক্লাস",
+    labelBn: "১-টু-১ প্রাইভেট ক্লাস",
+    labelEn: "1-to-1 Private",
   },
   {
     value: "গ্রুপ ব্যাচ",
@@ -93,7 +93,7 @@ export default function CourseCreationForm({
   const initialModes =
     Array.isArray(initialCourse?.courseModes) && initialCourse.courseModes.length > 0
       ? initialCourse.courseModes
-      : ["১-অন-১ প্রাইভেট ক্লাস"];
+      : ["১-টু-১ প্রাইভেট ক্লাস"];
 
   const initialSyllabusText =
     Array.isArray(initialCourse?.syllabus) && initialCourse.syllabus.length > 0

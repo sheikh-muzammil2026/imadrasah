@@ -71,7 +71,7 @@ export async function GET(request) {
 
 /**
  * POST /api/messages/admin/permissions
- * Super Admin Endpoint: Grant 1-on-1 messaging permission between User A and User B
+ * Super Admin Endpoint: Grant 1-to-1 messaging permission between User A and User B
  */
 export async function POST(request) {
   try {

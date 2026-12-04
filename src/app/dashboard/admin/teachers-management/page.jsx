@@ -882,7 +882,7 @@ function TeachersManagementContent() {
                         </span>
                       </td>
                       <td className="p-3 text-slate-500 text-[11px]">
-                        {att.note || "নিয়মিত ১-অন-১ ক্লাস সম্পন্ন"}
+                        {att.note || "নিয়মিত ১-টু-১ ক্লাস সম্পন্ন"}
                       </td>
                     </tr>
                   ))}

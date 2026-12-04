@@ -21,7 +21,7 @@ export default function FAQPage() {
           সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ)
         </h1>
         <p className="page-subtitle-muted">
-          {siteConfig.identity.name.shortBn}-এর অনলাইন ১-অন-১ পাঠদান, শিডিউল ও ভর্তি সংক্রান্ত যেকোনো প্রশ্নের উত্তর এখানে পাবেন।
+          {siteConfig.identity.name.shortBn}-এর অনলাইন ১-টু-১ পাঠদান, শিডিউল ও ভর্তি সংক্রান্ত যেকোনো প্রশ্নের উত্তর এখানে পাবেন।
         </p>
       </div>
 
