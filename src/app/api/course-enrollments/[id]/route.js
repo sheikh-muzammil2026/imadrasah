@@ -17,13 +17,49 @@ export async function GET(request, { params }) {
     const enrollment = await collection.findOne(query);
 
     if (!enrollment) {
-      return NextResponse.json({ success: false, message: "Enrollment not found" }, { status: 404 });
+      return NextResponse.json({ success: false, message: "ভর্তি আবেদনটি খুঁজে পাওয়া যায়নি।" }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, enrollment });
+    const serializedEnrollment = {
+      ...enrollment,
+      _id: String(enrollment._id),
+    };
+
+    // Fetch linked user profile (excluding password) for richer read-only display
+    let linkedUser = null;
+    try {
+      const usersCollection = getUsersCollection();
+      const userOr = [];
+      if (enrollment.userId && ObjectId.isValid(enrollment.userId)) {
+        userOr.push({ _id: new ObjectId(enrollment.userId) });
+      }
+      if (enrollment.userEmail) {
+        userOr.push({ email: String(enrollment.userEmail).toLowerCase().trim() });
+      }
+      if (userOr.length > 0) {
+        const foundUser = await usersCollection.findOne(
+          { $or: userOr },
+          { projection: { password: 0, passwordHash: 0 } }
+        );
+        if (foundUser) {
+          linkedUser = {
+            ...foundUser,
+            _id: String(foundUser._id),
+          };
+        }
+      }
+    } catch (userLookupErr) {
+      console.error("Optional user lookup error:", userLookupErr);
+    }
+
+    return NextResponse.json({
+      success: true,
+      enrollment: serializedEnrollment,
+      user: linkedUser,
+    });
   } catch (error) {
     console.error("Error fetching enrollment:", error);
-    return NextResponse.json({ success: false, message: "Error" }, { status: 500 });
+    return NextResponse.json({ success: false, message: "ভর্তি আবেদন লোড করতে ত্রুটি হয়েছে।" }, { status: 500 });
   }
 }
 
@@ -72,14 +108,26 @@ export async function PATCH(request, { params }) {
       };
 
       if (existingUser) {
+        const profilePatch = {
+          studentId,
+          role: existingUser.role === "admin" || existingUser.role === "super_admin" || existingUser.role === "teacher" ? existingUser.role : "student",
+          status: existingUser.status || "active",
+          updatedAt: new Date(),
+        };
+        if (enrollment.phone && !existingUser.phone) profilePatch.phone = enrollment.phone;
+        if (enrollment.whatsapp && !existingUser.whatsapp) profilePatch.whatsapp = enrollment.whatsapp;
+        if (enrollment.fatherName && !existingUser.fatherName) profilePatch.fatherName = enrollment.fatherName;
+        if (enrollment.country && !existingUser.country) profilePatch.country = enrollment.country;
+        if (enrollment.nationality && !existingUser.nationality) profilePatch.nationality = enrollment.nationality;
+        if (enrollment.dateOfBirth && !existingUser.dateOfBirth) profilePatch.dateOfBirth = enrollment.dateOfBirth;
+        if (enrollment.languagesUnderstood && !existingUser.languagesUnderstood) {
+          profilePatch.languagesUnderstood = enrollment.languagesUnderstood;
+        }
+
         await usersCollection.updateOne(
           { _id: existingUser._id },
           {
-            $set: {
-              studentId,
-              role: existingUser.role === "admin" || existingUser.role === "teacher" ? existingUser.role : "student",
-              updatedAt: new Date(),
-            },
+            $set: profilePatch,
             $addToSet: {
               enrolledCourses: courseAccessItem,
             },
@@ -90,7 +138,15 @@ export async function PATCH(request, { params }) {
           name: enrollment.userName,
           email: userEmail,
           role: "student",
+          status: "active",
           studentId,
+          phone: enrollment.phone || "",
+          whatsapp: enrollment.whatsapp || enrollment.phone || "",
+          fatherName: enrollment.fatherName || "",
+          country: enrollment.country || "",
+          nationality: enrollment.nationality || "",
+          dateOfBirth: enrollment.dateOfBirth || "",
+          languagesUnderstood: enrollment.languagesUnderstood || "",
           enrolledCourses: [courseAccessItem],
           emailVerified: true,
           createdAt: new Date(),

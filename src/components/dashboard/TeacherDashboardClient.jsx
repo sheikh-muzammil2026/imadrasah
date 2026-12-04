@@ -27,6 +27,9 @@ import {
   Info,
   ShieldAlert,
   Pencil,
+  MessageSquare,
+  Layers,
+  ArrowRightLeft,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
@@ -65,6 +68,8 @@ export default function TeacherDashboardClient({
   const [enrollments, setEnrollments] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [attendanceLogs, setAttendanceLogs] = useState([]);
+  const [assignedGroups, setAssignedGroups] = useState([]);
+  const [loadingAssignedGroups, setLoadingAssignedGroups] = useState(false);
 
   // Derived course lists strictly from SSR props (zero duplicated useState)
   const courses = teacherCourses;
@@ -413,9 +418,9 @@ export default function TeacherDashboardClient({
       );
     }
 
-    // Fetch live course enrollments (approved students)
+    // Fetch live course enrollments (approved & active students only)
     try {
-      const resEnr = await fetch("/api/course-enrollments?status=approved");
+      const resEnr = await fetch("/api/course-enrollments?status=approved&activeStudentsOnly=true");
       const dataEnr = await resEnr.json().catch(() => ({}));
       if (dataEnr.success && Array.isArray(dataEnr.enrollments)) {
         const liveEnrollments = dataEnr.enrollments.map((enr) => ({
@@ -451,6 +456,20 @@ export default function TeacherDashboardClient({
     } catch {
       const storedEnrollments = getEnrollments();
       setEnrollments(storedEnrollments);
+    }
+
+    // Fetch teacher's assigned batches & 1-to-1 students from MongoDB
+    try {
+      setLoadingAssignedGroups(true);
+      const resAssign = await fetch("/api/teacher-student-assignments");
+      const dataAssign = await resAssign.json().catch(() => ({}));
+      if (resAssign.ok && dataAssign.success && Array.isArray(dataAssign.assignments)) {
+        setAssignedGroups(dataAssign.assignments);
+      }
+    } catch (err) {
+      console.error("Failed to fetch teacher assignments:", err);
+    } finally {
+      setLoadingAssignedGroups(false);
     }
 
     // Fetch attendance logs (API or fallback)
@@ -1355,6 +1374,143 @@ export default function TeacherDashboardClient({
           </div>
         )}
       </div>
+      )}
+
+      {/* Assigned Batches & 1-to-1 Students Section (Overview & Students) */}
+      {(showSection("overview") || showSection("students")) && (
+        <div id="assigned-groups" className="card-white space-y-5 border border-[#90CAF9]/70 scroll-mt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h2 className="text-base sm:text-lg font-black text-[#0D47A1] flex items-center gap-2">
+                <Layers className="w-5 h-5 text-[#2196F3]" />
+                <span>আমার নির্ধারিত ব্যাচ ও ১-টু-১ শিক্ষার্থী</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                অ্যাডমিন কর্তৃক বরাদ্দকৃত ব্যাচ এবং ১-টু-১ শিক্ষার্থীরা এখানে দেখা যাবে — প্রতিটি শিক্ষার্থীর সাথে সরাসরি বার্তা বিনিময় চালু রয়েছে।
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[#0D47A1] bg-[#E3F2FD] px-3 py-1 rounded-full border border-[#90CAF9]/60 self-start sm:self-auto">
+              মোট: {toBengaliNum(assignedGroups.length)} টি অ্যাসাইনমেন্ট
+            </span>
+          </div>
+
+          {loadingAssignedGroups ? (
+            <p className="text-xs text-slate-500 py-6 text-center">ব্যাচ ও শিক্ষার্থীর তথ্য লোড হচ্ছে...</p>
+          ) : assignedGroups.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#90CAF9] bg-[#F8FBFF] p-6 text-center space-y-1.5">
+              <Users className="w-8 h-8 text-[#90CAF9] mx-auto" />
+              <p className="text-xs font-bold text-[#0D47A1]">
+                আপনার জন্য এখনও কোনো ব্যাচ বা ১-টু-১ শিক্ষার্থী বরাদ্দ করা হয়নি।
+              </p>
+              <p className="text-[11px] text-slate-500">
+                প্রশাসন থেকে ব্যাচ বা ১-টু-১ শিক্ষার্থী নির্ধারণ করলে এখানে সাথে সাথে প্রদর্শিত হবে।
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {assignedGroups.map((group) => {
+                const isOneToOne = group.type === "one_to_one";
+                const studentsList = Array.isArray(group.students) ? group.students : [];
+                return (
+                  <div
+                    key={group._id || group.id}
+                    className="rounded-2xl border border-[#90CAF9]/60 bg-[#F8FBFF]/60 p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            isOneToOne
+                              ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                              : "bg-[#E3F2FD] text-[#0D47A1] border-[#90CAF9]/60"
+                          }`}
+                        >
+                          {isOneToOne ? (
+                            <ArrowRightLeft className="w-3 h-3" />
+                          ) : (
+                            <Layers className="w-3 h-3" />
+                          )}
+                          <span>{isOneToOne ? "১-টু-১ ক্লাস" : "ব্যাচ / গ্রুপ"}</span>
+                        </span>
+                        <h3 className="text-sm font-extrabold text-[#072B66] mt-1.5">
+                          {isOneToOne ? (group.courseTitle || "১-টু-১ ব্যক্তিগত ক্লাস") : group.name}
+                        </h3>
+                        {!isOneToOne && group.courseTitle && (
+                          <p className="text-xs text-slate-600 mt-0.5">{group.courseTitle}</p>
+                        )}
+                        {group.schedule && (
+                          <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                            <Clock className="w-3 h-3 text-[#2196F3]" />
+                            <span>{group.schedule}</span>
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-bold text-[#0D47A1] bg-white px-2 py-1 rounded-lg border border-[#90CAF9]/50 shrink-0">
+                        {toBengaliNum(studentsList.length)} জন
+                      </span>
+                    </div>
+
+                    {studentsList.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 italic">এই ব্যাচে বর্তমানে কোনো সক্রিয় শিক্ষার্থী নেই।</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {studentsList.map((st) => {
+                          const sid = st._id || st.id;
+                          return (
+                            <div
+                              key={sid}
+                              className="rounded-xl bg-white border border-[#90CAF9]/45 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="text-xs font-extrabold text-[#072B66] truncate">
+                                    {st.name}
+                                  </p>
+                                  {st.studentId && (
+                                    <span className="font-mono text-[10px] font-bold bg-[#E3F2FD] text-[#0D47A1] px-1.5 py-0.5 rounded shrink-0">
+                                      {st.studentId}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] text-slate-500 truncate">{st.email}</p>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Link
+                                  href={`/dashboard/messages?contactId=${encodeURIComponent(sid)}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0D47A1] hover:bg-[#072B66] text-white text-[11px] font-bold transition"
+                                >
+                                  <MessageSquare className="w-3 h-3 text-[#90CAF9]" />
+                                  <span>বার্তা পাঠান</span>
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenReportModal({
+                                      studentEmail: st.email,
+                                      studentId: st.studentId || "0401",
+                                      studentName: st.name,
+                                      courseTitle: group.courseTitle || group.name || "",
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#E3F2FD] hover:bg-[#2196F3] text-[#0D47A1] hover:text-white text-[11px] font-bold transition cursor-pointer"
+                                  title="মাসিক মূল্যায়ন রিপোর্ট দিন"
+                                >
+                                  <Award className="w-3 h-3" />
+                                  <span>রিপোর্ট</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
       {/* Enrolled Students Table */}

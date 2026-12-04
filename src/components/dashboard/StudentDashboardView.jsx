@@ -20,6 +20,10 @@ import {
   ShieldCheck,
   Sparkles,
   Quote,
+  MessageSquare,
+  Layers,
+  ArrowRightLeft,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
@@ -45,6 +49,7 @@ export default function StudentDashboardView({ section = "overview" }) {
   // Remote enrollments from MongoDB / Next API
   const [dbEnrollments, setDbEnrollments] = useState([]);
   const [loadingEnrollments, setLoadingEnrollments] = useState(true);
+  const [teacherAssignments, setTeacherAssignments] = useState([]);
 
   // Assignment submission modal
   const [selectedAssign, setSelectedAssign] = useState(null);
@@ -64,6 +69,17 @@ export default function StudentDashboardView({ section = "overview" }) {
       const data = await res.json();
       if (data.success && Array.isArray(data.enrollments)) {
         setDbEnrollments(data.enrollments);
+      }
+
+      // Fetch assigned teachers & batches
+      try {
+        const assignRes = await fetch("/api/teacher-student-assignments");
+        const assignData = await assignRes.json().catch(() => ({}));
+        if (assignRes.ok && assignData.success && Array.isArray(assignData.assignments)) {
+          setTeacherAssignments(assignData.assignments);
+        }
+      } catch (assignErr) {
+        console.warn("Failed to fetch assigned teachers:", assignErr);
       }
 
       // Fetch monthly verified reports
@@ -632,6 +648,109 @@ export default function StudentDashboardView({ section = "overview" }) {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* SECTION: My Assigned Teachers & Batches */}
+      {(showSection("overview") || showSection("my-courses")) && (
+        <div id="my-teachers" className="space-y-4 scroll-mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-black text-[#0D47A1] flex items-center gap-2">
+              <UserCheck className="w-5 h-5 text-[#2196F3]" />
+              <span>আমার নির্ধারিত উস্তাদ ও ব্যাচসমূহ</span>
+            </h2>
+            <span className="text-xs text-slate-500">
+              সরাসরি উস্তাদের সাথে যোগাযোগের সুবিধা
+            </span>
+          </div>
+
+          {teacherAssignments.length === 0 ? (
+            <div className="card-white p-6 text-center space-y-2 border-dashed">
+              <Layers className="w-8 h-8 text-[#90CAF9] mx-auto" />
+              <p className="text-xs font-bold text-[#0D47A1]">
+                আপনার জন্য এখনও কোনো ব্যাচ বা উস্তাদ নির্ধারিত হয়নি।
+              </p>
+              <p className="text-[11px] text-slate-500">
+                ভর্তি অনুমোদনের পর প্রশাসন কর্তৃক ব্যাচ ও উস্তাদ নির্ধারণ করা হলে এখানে সাথে সাথে দেখা যাবে।
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {teacherAssignments.map((assign) => {
+                const isOneToOne = assign.type === "one_to_one";
+                return (
+                  <div
+                    key={assign._id || assign.id}
+                    className="card-white flex flex-col justify-between gap-4 border border-[#90CAF9]/70 hover:border-[#2196F3] transition"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            isOneToOne
+                              ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                              : "bg-[#E3F2FD] text-[#0D47A1] border-[#90CAF9]/60"
+                          }`}
+                        >
+                          {isOneToOne ? (
+                            <ArrowRightLeft className="w-3 h-3" />
+                          ) : (
+                            <Layers className="w-3 h-3" />
+                          )}
+                          <span>{isOneToOne ? "১-টু-১ ব্যক্তিগত ক্লাস" : assign.name || "ব্যাচ"}</span>
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                          মেসেজিং সক্রিয়
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/45 p-3 flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#0D47A1] text-white font-extrabold flex items-center justify-center shrink-0">
+                          {(assign.teacherName || "উ").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold text-slate-400">নির্ধারিত উস্তাদ / শিক্ষক</p>
+                          <p className="text-sm font-extrabold text-[#072B66] truncate">
+                            {assign.teacherName}
+                          </p>
+                          {assign.teacherEmail && (
+                            <p className="text-[11px] text-slate-500 truncate">{assign.teacherEmail}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {(assign.courseTitle || assign.schedule) && (
+                        <div className="text-xs text-slate-600 space-y-1">
+                          {assign.courseTitle && (
+                            <p className="flex items-center gap-1.5">
+                              <BookOpen className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                              <span className="font-semibold text-[#072B66]">{assign.courseTitle}</span>
+                            </p>
+                          )}
+                          {assign.schedule && (
+                            <p className="flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{assign.schedule}</span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <Link
+                        href={`/dashboard/messages?contactId=${encodeURIComponent(assign.teacherId)}`}
+                        className="btn-primary py-2 px-3.5 text-xs flex items-center gap-1.5 w-full sm:w-auto justify-center"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-[#90CAF9]" />
+                        <span>উস্তাদকে বার্তা পাঠান</span>
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

@@ -15,7 +15,28 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ success: false, message: "ব্যবহারকারী পাওয়া যায়নি।" }, { status: 404 });
     }
 
-    const newStatus = user.status === "suspended" ? "active" : "suspended";
+    let requestedStatus = null;
+    try {
+      const body = await request.json().catch(() => null);
+      if (body && typeof body.status === "string") {
+        const candidate = body.status.toLowerCase().trim();
+        if (["active", "inactive", "suspended"].includes(candidate)) {
+          requestedStatus = candidate;
+        }
+      }
+    } catch {
+      // Optional body — fallback to toggle below
+    }
+
+    const currentStatus = String(user.status || "active").toLowerCase();
+    const newStatus =
+      requestedStatus ||
+      (currentStatus === "active"
+        ? user.role === "student"
+          ? "inactive"
+          : "suspended"
+        : "active");
+
     await collection.updateOne(query, {
       $set: { status: newStatus, updatedAt: new Date() },
     });
@@ -28,23 +49,30 @@ export async function PATCH(request, { params }) {
         role: request.headers.get("x-user-role") || "admin",
         email: request.headers.get("x-user-email") || "admin@qurankanan.com",
       },
-      action: "USER_STATUS_TOGGLED",
+      action: "USER_STATUS_UPDATED",
       target: {
         type: "user",
         id: user._id.toString(),
         name: user.name,
       },
       details: {
-        previousStatus: user.status || "active",
+        previousStatus: currentStatus,
         newStatus,
         email: user.email,
       },
       timestamp: new Date(),
     }).catch(() => {});
 
+    const statusLabelBn =
+      newStatus === "active"
+        ? "সক্রিয়"
+        : newStatus === "inactive"
+          ? "নিষ্ক্রিয়"
+          : "স্থগিত";
+
     return NextResponse.json({
       success: true,
-      message: `ব্যবহারকারী অ্যাকাউন্ট সফলভাবে ${newStatus === "active" ? "সক্রিয়" : "স্থগিত"} করা হয়েছে।`,
+      message: `ব্যবহারকারী অ্যাকাউন্ট সফলভাবে ${statusLabelBn} করা হয়েছে।`,
       status: newStatus,
     });
   } catch (error) {

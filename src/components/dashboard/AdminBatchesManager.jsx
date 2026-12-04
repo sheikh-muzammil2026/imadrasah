@@ -1,0 +1,1288 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import {
+  Users,
+  UserPlus,
+  GraduationCap,
+  Layers,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Search,
+  Check,
+  Clock,
+  BookOpen,
+  MessageSquare,
+  RefreshCw,
+  UserCheck,
+  ArrowRightLeft,
+  ShieldCheck,
+  Loader2,
+} from "lucide-react";
+import { toast } from "react-toastify";
+
+export default function AdminBatchesManager() {
+  const [teachers, setTeachers] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [assignments, setAssignments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+
+  // Filter pill: "all" | "batches" | "one_to_one" | "directory"
+  const [viewFilter, setViewFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Quick-add student per batch card: { [batchId]: selectedStudentId }
+  const [quickAddStudentMap, setQuickAddStudentMap] = useState({});
+
+  // Batch Create / Edit Modal
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [editingBatch, setEditingBatch] = useState(null);
+  const [batchForm, setBatchForm] = useState({
+    name: "",
+    courseTitle: "",
+    schedule: "",
+    teacherId: "",
+    studentIds: [],
+  });
+  const [batchStudentSearch, setBatchStudentSearch] = useState("");
+
+  // 1-to-1 Create / Edit Modal
+  const [pairModalOpen, setPairModalOpen] = useState(false);
+  const [editingPair, setEditingPair] = useState(null);
+  const [pairForm, setPairForm] = useState({
+    teacherId: "",
+    studentId: "",
+    courseTitle: "",
+    schedule: "",
+  });
+
+  const loadAllData = async () => {
+    setLoading(true);
+    try {
+      const [tRes, sRes, aRes, cRes] = await Promise.all([
+        fetch("/api/users/users?role=teacher"),
+        fetch("/api/users/users?role=student"),
+        fetch("/api/teacher-student-assignments"),
+        fetch("/api/courses").catch(() => null),
+      ]);
+
+      const tData = tRes.ok ? await tRes.json().catch(() => []) : [];
+      const sData = sRes.ok ? await sRes.json().catch(() => []) : [];
+      const aData = aRes.ok ? await aRes.json().catch(() => ({})) : {};
+      const cData = cRes && cRes.ok ? await cRes.json().catch(() => ({})) : {};
+
+      const activeTeachers = (Array.isArray(tData) ? tData : []).filter(
+        (u) => (u.status || "active") === "active"
+      );
+      const activeStudents = (Array.isArray(sData) ? sData : []).filter(
+        (u) => (u.status || "active") === "active"
+      );
+
+      setTeachers(activeTeachers);
+      setStudents(activeStudents);
+      setAssignments(Array.isArray(aData.assignments) ? aData.assignments : []);
+
+      const courseList = Array.isArray(cData)
+        ? cData
+        : Array.isArray(cData.courses)
+          ? cData.courses
+          : Array.isArray(cData.data)
+            ? cData.data
+            : [];
+      setCourses(courseList);
+    } catch (err) {
+      console.error("Failed to load batch management data:", err);
+      toast.error("ব্যাচ ও শিক্ষক-শিক্ষার্থী তথ্য লোড করতে সমস্যা হয়েছে।");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadAllData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const batches = useMemo(
+    () => assignments.filter((a) => a.type === "batch"),
+    [assignments]
+  );
+
+  const oneToOnePairs = useMemo(
+    () => assignments.filter((a) => a.type === "one_to_one"),
+    [assignments]
+  );
+
+  const qLower = searchQuery.trim().toLowerCase();
+
+  const filteredBatches = useMemo(() => {
+    if (!qLower) return batches;
+    return batches.filter((b) => {
+      const matchMain =
+        (b.name || "").toLowerCase().includes(qLower) ||
+        (b.courseTitle || "").toLowerCase().includes(qLower) ||
+        (b.teacherName || "").toLowerCase().includes(qLower) ||
+        (b.schedule || "").toLowerCase().includes(qLower);
+      const matchStudent = (b.students || []).some(
+        (s) =>
+          (s.name || "").toLowerCase().includes(qLower) ||
+          (s.studentId || "").toLowerCase().includes(qLower)
+      );
+      return matchMain || matchStudent;
+    });
+  }, [batches, qLower]);
+
+  const filteredPairs = useMemo(() => {
+    if (!qLower) return oneToOnePairs;
+    return oneToOnePairs.filter((p) => {
+      const student = p.students?.[0];
+      return (
+        (p.teacherName || "").toLowerCase().includes(qLower) ||
+        (p.courseTitle || "").toLowerCase().includes(qLower) ||
+        (student?.name || "").toLowerCase().includes(qLower) ||
+        (student?.studentId || "").toLowerCase().includes(qLower)
+      );
+    });
+  }, [oneToOnePairs, qLower]);
+
+  const filteredModalStudents = useMemo(() => {
+    const sq = batchStudentSearch.trim().toLowerCase();
+    if (!sq) return students;
+    return students.filter(
+      (s) =>
+        (s.name || "").toLowerCase().includes(sq) ||
+        (s.email || "").toLowerCase().includes(sq) ||
+        (s.studentId || "").toLowerCase().includes(sq)
+    );
+  }, [students, batchStudentSearch]);
+
+  // Helper counts for directory cards
+  const teacherLoadMap = useMemo(() => {
+    const map = {};
+    for (const a of assignments) {
+      const tid = String(a.teacherId || "");
+      if (!tid) continue;
+      if (!map[tid]) map[tid] = { batches: 0, oneToOne: 0 };
+      if (a.type === "batch") map[tid].batches += 1;
+      if (a.type === "one_to_one") map[tid].oneToOne += 1;
+    }
+    return map;
+  }, [assignments]);
+
+  const studentAssignedMap = useMemo(() => {
+    const map = {};
+    for (const a of assignments) {
+      for (const sid of a.studentIds || []) {
+        const key = String(sid);
+        if (!map[key]) map[key] = [];
+        map[key].push(a.type === "batch" ? a.name : `১-টু-১ (${a.teacherName})`);
+      }
+    }
+    return map;
+  }, [assignments]);
+
+  // ================= BATCH HANDLERS =================
+  const openCreateBatchModal = (prefillTeacherId = "") => {
+    setEditingBatch(null);
+    setBatchForm({
+      name: "",
+      courseTitle: "",
+      schedule: "",
+      teacherId: prefillTeacherId,
+      studentIds: [],
+    });
+    setBatchStudentSearch("");
+    setBatchModalOpen(true);
+  };
+
+  const openEditBatchModal = (batch) => {
+    setEditingBatch(batch);
+    setBatchForm({
+      name: batch.name || "",
+      courseTitle: batch.courseTitle || "",
+      schedule: batch.schedule || "",
+      teacherId: batch.teacherId || "",
+      studentIds: Array.isArray(batch.studentIds) ? [...batch.studentIds] : [],
+    });
+    setBatchStudentSearch("");
+    setBatchModalOpen(true);
+  };
+
+  const toggleStudentInBatchForm = (studentId) => {
+    const sid = String(studentId);
+    setBatchForm((prev) => ({
+      ...prev,
+      studentIds: prev.studentIds.includes(sid)
+        ? prev.studentIds.filter((id) => id !== sid)
+        : [...prev.studentIds, sid],
+    }));
+  };
+
+  const handleSaveBatch = async (e) => {
+    e.preventDefault();
+    if (!batchForm.name.trim()) {
+      toast.error("ব্যাচের নাম লিখুন।");
+      return;
+    }
+    if (!batchForm.teacherId) {
+      toast.error("একজন শিক্ষক নির্বাচন করুন।");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const isEdit = Boolean(editingBatch);
+      const url = isEdit
+        ? `/api/teacher-student-assignments/${encodeURIComponent(editingBatch._id || editingBatch.id)}`
+        : "/api/teacher-student-assignments";
+
+      const res = await fetch(url, {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "batch",
+          name: batchForm.name.trim(),
+          courseTitle: batchForm.courseTitle.trim(),
+          schedule: batchForm.schedule.trim(),
+          teacherId: batchForm.teacherId,
+          studentIds: batchForm.studentIds,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.success(data.message || "ব্যাচ সফলভাবে সংরক্ষিত হয়েছে।");
+        setBatchModalOpen(false);
+        setEditingBatch(null);
+        loadAllData();
+      } else {
+        toast.error(data.message || "ব্যাচ সংরক্ষণ ব্যর্থ হয়েছে।");
+      }
+    } catch (err) {
+      console.error("Save batch error:", err);
+      toast.error("সার্ভার সংযোগে ত্রুটি হয়েছে।");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleQuickAddStudentToBatch = async (batch) => {
+    const batchId = batch._id || batch.id;
+    const studentId = quickAddStudentMap[batchId];
+    if (!studentId) {
+      toast.error("যোগ করার জন্য একজন শিক্ষার্থী নির্বাচন করুন।");
+      return;
+    }
+
+    setBusyId(batchId);
+    try {
+      const res = await fetch(`/api/teacher-student-assignments/${encodeURIComponent(batchId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ addStudentId: studentId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.success("শিক্ষার্থী ব্যাচে যুক্ত হয়েছে এবং মেসেজিং অ্যাক্সেস চালু হয়েছে।");
+        setQuickAddStudentMap((prev) => ({ ...prev, [batchId]: "" }));
+        loadAllData();
+      } else {
+        toast.error(data.message || "শিক্ষার্থী যুক্ত করা যায়নি।");
+      }
+    } catch (err) {
+      console.error("Quick add student error:", err);
+      toast.error("সার্ভার ত্রুটি হয়েছে।");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRemoveStudentFromBatch = async (batch, studentId, studentName) => {
+    if (
+      !confirm(
+        `আপনি কি "${studentName}"-কে "${batch.name}" ব্যাচ থেকে সরাতে চান? অন্য কোনো ব্যাচে যুক্ত না থাকলে তাদের স্বয়ংক্রিয় মেসেজিং অনুমতিও বাতিল হবে।`
+      )
+    ) {
+      return;
+    }
+
+    const batchId = batch._id || batch.id;
+    setBusyId(batchId);
+    try {
+      const res = await fetch(`/api/teacher-student-assignments/${encodeURIComponent(batchId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ removeStudentId: studentId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.info("শিক্ষার্থী ব্যাচ থেকে সরানো হয়েছে।");
+        loadAllData();
+      } else {
+        toast.error(data.message || "শিক্ষার্থী সরানো যায়নি।");
+      }
+    } catch (err) {
+      console.error("Remove student from batch error:", err);
+      toast.error("সার্ভার ত্রুটি হয়েছে।");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // ================= 1-TO-1 PAIRING HANDLERS =================
+  const openCreatePairModal = (prefillTeacherId = "", prefillStudentId = "") => {
+    setEditingPair(null);
+    setPairForm({
+      teacherId: prefillTeacherId,
+      studentId: prefillStudentId,
+      courseTitle: "",
+      schedule: "",
+    });
+    setPairModalOpen(true);
+  };
+
+  const openEditPairModal = (pair) => {
+    setEditingPair(pair);
+    setPairForm({
+      teacherId: pair.teacherId || "",
+      studentId: pair.studentIds?.[0] || "",
+      courseTitle: pair.courseTitle || "",
+      schedule: pair.schedule || "",
+    });
+    setPairModalOpen(true);
+  };
+
+  const handleSavePair = async (e) => {
+    e.preventDefault();
+    if (!pairForm.teacherId || !pairForm.studentId) {
+      toast.error("একজন শিক্ষক এবং একজন শিক্ষার্থী নির্বাচন করুন।");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const isEdit = Boolean(editingPair);
+      const url = isEdit
+        ? `/api/teacher-student-assignments/${encodeURIComponent(editingPair._id || editingPair.id)}`
+        : "/api/teacher-student-assignments";
+
+      const res = await fetch(url, {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "one_to_one",
+          teacherId: pairForm.teacherId,
+          studentId: pairForm.studentId,
+          courseTitle: pairForm.courseTitle.trim(),
+          schedule: pairForm.schedule.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.success(data.message || "১-টু-১ পেয়ারিং সফলভাবে সংরক্ষিত হয়েছে।");
+        setPairModalOpen(false);
+        setEditingPair(null);
+        loadAllData();
+      } else {
+        toast.error(data.message || "১-টু-১ পেয়ারিং সংরক্ষণ ব্যর্থ হয়েছে।");
+      }
+    } catch (err) {
+      console.error("Save 1-to-1 pair error:", err);
+      toast.error("সার্ভার সংযোগে ত্রুটি হয়েছে।");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ================= DELETE ASSIGNMENT =================
+  const handleDeleteAssignment = async (item) => {
+    const label =
+      item.type === "batch"
+        ? `"${item.name}" ব্যাচটি`
+        : `"${item.teacherName}" ও "${item.students?.[0]?.name || "শিক্ষার্থী"}"-এর ১-টু-১ পেয়ারিংটি`;
+    if (
+      !confirm(
+        `আপনি কি নিশ্চিতভাবে ${label} মুছে ফেলতে চান? অন্য কোনো সক্রিয় ব্যাচ বা পেয়ারিং না থাকলে তাদের স্বয়ংক্রিয় মেসেজিং অ্যাক্সেসও বন্ধ হয়ে যাবে।`
+      )
+    ) {
+      return;
+    }
+
+    const id = item._id || item.id;
+    setBusyId(id);
+    try {
+      const res = await fetch(`/api/teacher-student-assignments/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.info(data.message || "সফলভাবে মুছে ফেলা হয়েছে।");
+        loadAllData();
+      } else {
+        toast.error(data.message || "মুছে ফেলা যায়নি।");
+      }
+    } catch (err) {
+      console.error("Delete assignment error:", err);
+      toast.error("সার্ভার ত্রুটি হয়েছে।");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl border border-[#90CAF9]/60 p-12 text-center space-y-2.5">
+        <RefreshCw className="w-6 h-6 text-[#2196F3] animate-spin mx-auto" />
+        <p className="text-xs font-bold text-slate-500">
+          শিক্ষক, শিক্ষার্থী ও ব্যাচ তথ্য লোড হচ্ছে...
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Summary & Action Toolbar */}
+      <div className="bg-white rounded-2xl border border-[#90CAF9]/60 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>অ্যাসাইনমেন্ট করলেই উস্তাদ ও শিক্ষার্থীর সরাসরি মেসেজিং স্বয়ংক্রিয়ভাবে চালু হয়</span>
+            </div>
+            <h2 className="text-base sm:text-lg font-extrabold text-[#072B66]">
+              ব্যাচ / গ্রুপ এবং ১-টু-১ শিক্ষক–শিক্ষার্থী বণ্টন
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openCreateBatchModal("")}
+              className="btn-primary py-2 px-3.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>নতুন ব্যাচ তৈরি করুন</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreatePairModal("", "")}
+              className="btn-accent py-2 px-3.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+              <span>নতুন ১-টু-১ পেয়ারিং</span>
+            </button>
+            <button
+              type="button"
+              onClick={loadAllData}
+              className="p-2 rounded-xl border border-[#90CAF9]/70 text-[#0D47A1] hover:bg-[#E3F2FD] transition cursor-pointer"
+              title="রিফ্রেশ করুন"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Mini Metrics */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/50 p-3">
+            <p className="text-[11px] text-slate-500 font-bold">সক্রিয় ব্যাচ / গ্রুপ</p>
+            <p className="text-xl font-black text-[#0D47A1] mt-0.5">{batches.length}</p>
+          </div>
+          <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/50 p-3">
+            <p className="text-[11px] text-slate-500 font-bold">১-টু-১ পেয়ারিং</p>
+            <p className="text-xl font-black text-[#2196F3] mt-0.5">{oneToOnePairs.length}</p>
+          </div>
+          <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/50 p-3">
+            <p className="text-[11px] text-slate-500 font-bold">উপলব্ধ শিক্ষক</p>
+            <p className="text-xl font-black text-emerald-700 mt-0.5">{teachers.length}</p>
+          </div>
+          <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/50 p-3">
+            <p className="text-[11px] text-slate-500 font-bold">সক্রিয় শিক্ষার্থী</p>
+            <p className="text-xl font-black text-indigo-700 mt-0.5">{students.length}</p>
+          </div>
+        </div>
+
+        {/* Search & View Filter Pills */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div className="relative flex-1 max-w-md">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="ব্যাচের নাম, শিক্ষক, শিক্ষার্থী বা আইডি দিয়ে খুঁজুন..."
+              className="w-full pl-9 pr-3 py-2 border border-[#90CAF9]/60 rounded-xl bg-[#E3F2FD]/20 text-xs focus:outline-hidden focus:border-[#2196F3]"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {[
+              { id: "all", label: "সব দেখুন" },
+              { id: "batches", label: `ব্যাচ (${batches.length})` },
+              { id: "one_to_one", label: `১-টু-১ (${oneToOnePairs.length})` },
+              { id: "directory", label: "শিক্ষক ও শিক্ষার্থী" },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setViewFilter(pill.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  viewFilter === pill.id
+                    ? "bg-[#0D47A1] text-white"
+                    : "bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#90CAF9]/40"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ================= SECTION A: BATCH / GROUP GENERATOR ================= */}
+      {(viewFilter === "all" || viewFilter === "batches") && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#072B66] flex items-center gap-2">
+              <Layers className="w-4 h-4 text-[#2196F3]" />
+              <span>ব্যাচ ও গ্রুপসমূহ ({filteredBatches.length}টি)</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => openCreateBatchModal("")}
+              className="text-xs font-bold text-[#2196F3] hover:text-[#0D47A1] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>ব্যাচ যোগ করুন</span>
+            </button>
+          </div>
+
+          {filteredBatches.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-dashed border-[#90CAF9] p-8 text-center space-y-2.5">
+              <Layers className="w-8 h-8 text-[#90CAF9] mx-auto" />
+              <p className="text-xs font-bold text-slate-600">
+                এখনও কোনো ব্যাচ তৈরি করা হয়নি।
+              </p>
+              <button
+                type="button"
+                onClick={() => openCreateBatchModal("")}
+                className="btn-primary py-1.5 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>প্রথম ব্যাচ তৈরি করুন</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {filteredBatches.map((batch) => {
+                const bId = batch._id || batch.id;
+                const assignedIds = new Set(batch.studentIds || []);
+                const availableToAdd = students.filter(
+                  (s) => !assignedIds.has(String(s._id || s.id))
+                );
+                const isBusy = busyId === bId;
+
+                return (
+                  <div
+                    key={bId}
+                    className="bg-white rounded-2xl border border-[#90CAF9]/70 p-4 sm:p-5 shadow-2xs space-y-4 flex flex-col justify-between"
+                  >
+                    <div className="space-y-3">
+                      {/* Header */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold bg-[#E3F2FD] text-[#0D47A1] px-2 py-0.5 rounded-full border border-[#90CAF9]/60">
+                              ব্যাচ / গ্রুপ
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+                              <MessageSquare className="w-2.5 h-2.5" />
+                              <span>মেসেজিং সক্রিয়</span>
+                            </span>
+                          </div>
+                          <h4 className="text-sm sm:text-base font-extrabold text-[#072B66] mt-1.5 break-words">
+                            {batch.name}
+                          </h4>
+                          {batch.courseTitle && (
+                            <p className="text-xs text-slate-600 flex items-center gap-1 mt-0.5">
+                              <BookOpen className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                              <span className="truncate">{batch.courseTitle}</span>
+                            </p>
+                          )}
+                          {batch.schedule && (
+                            <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                              <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                              <span>{batch.schedule}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => openEditBatchModal(batch)}
+                            className="p-1.5 rounded-lg text-[#0D47A1] hover:bg-[#E3F2FD] transition cursor-pointer"
+                            title="ব্যাচ সম্পাদনা করুন"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleDeleteAssignment(batch)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                            title="ব্যাচ মুছে ফেলুন"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Assigned Teacher */}
+                      <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/45 px-3 py-2 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-full bg-[#0D47A1] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                            {(batch.teacherName || "উ").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-slate-400 font-bold">নির্ধারিত উস্তাদ</p>
+                            <p className="text-xs font-extrabold text-[#072B66] truncate">
+                              {batch.teacherName}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-bold text-[#0D47A1] bg-white px-2 py-0.5 rounded-md border border-[#90CAF9]/50 shrink-0">
+                          {(batch.students || []).length} জন শিক্ষার্থী
+                        </span>
+                      </div>
+
+                      {/* Assigned Students Chips */}
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-bold text-slate-500">তালিকাভুক্ত শিক্ষার্থী:</p>
+                        {(batch.students || []).length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {batch.students.map((st) => {
+                              const sid = st._id || st.id;
+                              return (
+                                <span
+                                  key={sid}
+                                  className="inline-flex items-center gap-1.5 bg-[#E3F2FD]/70 border border-[#90CAF9]/60 text-[#072B66] text-[11px] font-bold pl-2.5 pr-1.5 py-1 rounded-full"
+                                >
+                                  <span>{st.name}</span>
+                                  {st.studentId && (
+                                    <span className="font-mono text-[10px] text-[#0D47A1]/80">
+                                      ({st.studentId})
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleRemoveStudentFromBatch(batch, sid, st.name)}
+                                    className="w-4 h-4 rounded-full hover:bg-red-100 text-slate-500 hover:text-red-600 flex items-center justify-center transition cursor-pointer"
+                                    title="ব্যাচ থেকে সরান"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-slate-400 italic">
+                            এই ব্যাচে এখনো কোনো শিক্ষার্থী যোগ করা হয়নি।
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Quick Add Student Footer */}
+                    <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
+                      <select
+                        value={quickAddStudentMap[bId] || ""}
+                        onChange={(e) =>
+                          setQuickAddStudentMap((prev) => ({ ...prev, [bId]: e.target.value }))
+                        }
+                        className="flex-1 min-w-0 text-xs border border-[#90CAF9]/60 rounded-xl px-2.5 py-1.5 bg-[#F8FBFF] focus:outline-hidden focus:border-[#2196F3]"
+                      >
+                        <option value="">+ শিক্ষার্থী নির্বাচন করে যুক্ত করুন...</option>
+                        {availableToAdd.map((st) => {
+                          const sid = String(st._id || st.id);
+                          return (
+                            <option key={sid} value={sid}>
+                              {st.name} {st.studentId ? `(${st.studentId})` : ""}
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={isBusy || !quickAddStudentMap[bId]}
+                        onClick={() => handleQuickAddStudentToBatch(batch)}
+                        className="px-3 py-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#072B66] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 transition cursor-pointer"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <UserPlus className="w-3.5 h-3.5" />
+                        )}
+                        <span>যুক্ত করুন</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================= SECTION B: 1-TO-1 PAIRING ================= */}
+      {(viewFilter === "all" || viewFilter === "one_to_one") && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#072B66] flex items-center gap-2">
+              <ArrowRightLeft className="w-4 h-4 text-[#2196F3]" />
+              <span>১-টু-১ শিক্ষক–শিক্ষার্থী পেয়ারিং ({filteredPairs.length}টি)</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => openCreatePairModal("", "")}
+              className="text-xs font-bold text-[#2196F3] hover:text-[#0D47A1] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>পেয়ারিং যোগ করুন</span>
+            </button>
+          </div>
+
+          {filteredPairs.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-dashed border-[#90CAF9] p-8 text-center space-y-2.5">
+              <ArrowRightLeft className="w-8 h-8 text-[#90CAF9] mx-auto" />
+              <p className="text-xs font-bold text-slate-600">
+                এখনও কোনো ১-টু-১ শিক্ষক–শিক্ষার্থী পেয়ারিং তৈরি করা হয়নি।
+              </p>
+              <button
+                type="button"
+                onClick={() => openCreatePairModal("", "")}
+                className="btn-accent py-1.5 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>প্রথম ১-টু-১ পেয়ারিং করুন</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredPairs.map((pair) => {
+                const pId = pair._id || pair.id;
+                const studentObj = pair.students?.[0] || null;
+                const isBusy = busyId === pId;
+
+                return (
+                  <div
+                    key={pId}
+                    className="bg-white rounded-2xl border border-[#90CAF9]/70 p-4 shadow-2xs space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
+                        <ArrowRightLeft className="w-2.5 h-2.5" />
+                        <span>১-টু-১ ক্লাস</span>
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+                          <MessageSquare className="w-2.5 h-2.5" />
+                          <span>মেসেজিং চালু</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => openEditPairModal(pair)}
+                          className="p-1 text-[#0D47A1] hover:bg-[#E3F2FD] rounded-lg transition cursor-pointer"
+                          title="সম্পাদনা করুন"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleDeleteAssignment(pair)}
+                          className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                          title="পেয়ারিং বাতিল করুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/45 px-3 py-2">
+                        <p className="text-[10px] font-bold text-slate-400">উস্তাদ / শিক্ষক</p>
+                        <p className="text-xs font-extrabold text-[#072B66] truncate">
+                          {pair.teacherName}
+                        </p>
+                        {pair.teacherEmail && (
+                          <p className="text-[10px] text-slate-500 truncate">{pair.teacherEmail}</p>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl bg-[#E3F2FD]/45 border border-[#90CAF9]/50 px-3 py-2">
+                        <p className="text-[10px] font-bold text-slate-500">শিক্ষার্থী</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-extrabold text-[#0D47A1] truncate">
+                            {studentObj?.name || "শিক্ষার্থী"}
+                          </p>
+                          {studentObj?.studentId && (
+                            <span className="font-mono text-[10px] font-bold bg-white text-[#0D47A1] px-1.5 py-0.5 rounded border border-[#90CAF9]/50 shrink-0">
+                              {studentObj.studentId}
+                            </span>
+                          )}
+                        </div>
+                        {studentObj?.email && (
+                          <p className="text-[10px] text-slate-500 truncate">{studentObj.email}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {(pair.courseTitle || pair.schedule) && (
+                      <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                        {pair.courseTitle && (
+                          <p className="flex items-center gap-1.5 truncate">
+                            <BookOpen className="w-3 h-3 text-[#2196F3] shrink-0" />
+                            <span className="truncate">{pair.courseTitle}</span>
+                          </p>
+                        )}
+                        {pair.schedule && (
+                          <p className="flex items-center gap-1.5 truncate">
+                            <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="truncate">{pair.schedule}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================= SECTION C: AVAILABLE TEACHERS & ACTIVE STUDENTS DIRECTORY ================= */}
+      {(viewFilter === "all" || viewFilter === "directory") && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Teachers List */}
+          <div className="bg-white rounded-2xl border border-[#90CAF9]/60 p-4 sm:p-5 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="text-sm font-extrabold text-[#072B66] flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-[#2196F3]" />
+                <span>উপলব্ধ শিক্ষক তালিকা ({teachers.length} জন)</span>
+              </h3>
+            </div>
+            {teachers.length === 0 ? (
+              <p className="text-xs text-slate-400 py-6 text-center">কোনো সক্রিয় শিক্ষক পাওয়া যায়নি।</p>
+            ) : (
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {teachers.map((t) => {
+                  const tid = String(t._id || t.id);
+                  const load = teacherLoadMap[tid] || { batches: 0, oneToOne: 0 };
+                  return (
+                    <div
+                      key={tid}
+                      className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/45 px-3 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-[#072B66] truncate">{t.name}</p>
+                        <p className="text-[10px] text-slate-500 truncate">{t.email}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] font-bold text-[#0D47A1] bg-[#E3F2FD] px-1.5 py-0.5 rounded">
+                            ব্যাচ: {load.batches}
+                          </span>
+                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                            ১-টু-১: {load.oneToOne}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openCreateBatchModal(tid)}
+                          className="px-2 py-1 rounded-lg bg-[#E3F2FD] hover:bg-[#0D47A1] text-[#0D47A1] hover:text-white text-[10px] font-bold transition cursor-pointer"
+                        >
+                          + ব্যাচ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openCreatePairModal(tid, "")}
+                          className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[10px] font-bold transition cursor-pointer"
+                        >
+                          + ১-টু-১
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Active Students List */}
+          <div className="bg-white rounded-2xl border border-[#90CAF9]/60 p-4 sm:p-5 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="text-sm font-extrabold text-[#072B66] flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-[#2196F3]" />
+                <span>সক্রিয় শিক্ষার্থী তালিকা ({students.length} জন)</span>
+              </h3>
+            </div>
+            {students.length === 0 ? (
+              <p className="text-xs text-slate-400 py-6 text-center">কোনো সক্রিয় শিক্ষার্থী পাওয়া যায়নি।</p>
+            ) : (
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {students.map((s) => {
+                  const sid = String(s._id || s.id);
+                  const assignedLabels = studentAssignedMap[sid] || [];
+                  return (
+                    <div
+                      key={sid}
+                      className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/45 px-3 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-extrabold text-[#072B66] truncate">{s.name}</p>
+                          {s.studentId && (
+                            <span className="font-mono text-[10px] font-bold bg-[#E3F2FD] text-[#0D47A1] px-1.5 py-0.5 rounded shrink-0">
+                              {s.studentId}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-slate-500 truncate">{s.email}</p>
+                        {assignedLabels.length > 0 ? (
+                          <p className="text-[10px] text-emerald-700 font-bold truncate mt-0.5">
+                            যুক্ত: {assignedLabels.join(", ")}
+                          </p>
+                        ) : (
+                          <p className="text-[10px] text-amber-600 font-semibold mt-0.5">
+                            এখনও কোনো ব্যাচে যুক্ত নয়
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openCreatePairModal("", sid)}
+                        className="px-2.5 py-1 rounded-lg bg-[#E3F2FD] hover:bg-[#0D47A1] text-[#0D47A1] hover:text-white text-[10px] font-bold transition shrink-0 cursor-pointer"
+                      >
+                        ১-টু-১ অ্যাসাইন
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: CREATE / EDIT BATCH ================= */}
+      {batchModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072B66]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBatchModalOpen(false);
+          }}
+        >
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-[#90CAF9] shadow-2xl overflow-hidden my-4 flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-[#F8FBFF]">
+              <h3 className="text-sm sm:text-base font-extrabold text-[#072B66] flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#2196F3]" />
+                <span>{editingBatch ? "ব্যাচ সম্পাদনা করুন" : "নতুন ব্যাচ / গ্রুপ তৈরি করুন"}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setBatchModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBatch} className="p-5 space-y-4 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#072B66]">ব্যাচের নাম *</label>
+                  <input
+                    type="text"
+                    required
+                    value={batchForm.name}
+                    onChange={(e) => setBatchForm({ ...batchForm, name: e.target.value })}
+                    placeholder="যেমন: হিফজ স্পেশাল ব্যাচ - ০১"
+                    className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs focus:outline-hidden focus:border-[#2196F3]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#072B66]">নির্ধারিত শিক্ষক / উস্তাদ *</label>
+                  <select
+                    required
+                    value={batchForm.teacherId}
+                    onChange={(e) => setBatchForm({ ...batchForm, teacherId: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs bg-white focus:outline-hidden focus:border-[#2196F3]"
+                  >
+                    <option value="">-- শিক্ষক নির্বাচন করুন --</option>
+                    {teachers.map((t) => {
+                      const tid = String(t._id || t.id);
+                      return (
+                        <option key={tid} value={tid}>
+                          {t.name} ({t.email})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#072B66]">কোর্সের নাম (ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    list="batch-course-suggestions"
+                    value={batchForm.courseTitle}
+                    onChange={(e) => setBatchForm({ ...batchForm, courseTitle: e.target.value })}
+                    placeholder="যেমন: সহীহ কুরআন শিক্ষা কোর্স"
+                    className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs focus:outline-hidden focus:border-[#2196F3]"
+                  />
+                  <datalist id="batch-course-suggestions">
+                    {courses.map((c) => (
+                      <option key={c._id || c.id || c.slug} value={c.titleBn || c.title || ""} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#072B66]">ক্লাসের সময়সূচি (ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    value={batchForm.schedule}
+                    onChange={(e) => setBatchForm({ ...batchForm, schedule: e.target.value })}
+                    placeholder="যেমন: শনি-সোম-বুধ রাত ৮:৩০"
+                    className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs focus:outline-hidden focus:border-[#2196F3]"
+                  />
+                </div>
+              </div>
+
+              {/* Multi-Select Students Checklist */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-[#072B66]">
+                    শিক্ষার্থী নির্বাচন করুন ({batchForm.studentIds.length} জন নির্বাচিত)
+                  </label>
+                  {batchForm.studentIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setBatchForm((p) => ({ ...p, studentIds: [] }))}
+                      className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
+                    >
+                      সব মুছুন
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={batchStudentSearch}
+                    onChange={(e) => setBatchStudentSearch(e.target.value)}
+                    placeholder="শিক্ষার্থীর নাম বা আইডি লিখে খুঁজুন..."
+                    className="w-full pl-8 pr-3 py-1.5 border border-[#90CAF9]/60 rounded-xl text-xs bg-[#F8FBFF] focus:outline-hidden focus:border-[#2196F3]"
+                  />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+                </div>
+
+                <div className="max-h-48 overflow-y-auto border border-[#90CAF9]/50 rounded-xl divide-y divide-slate-100">
+                  {filteredModalStudents.length === 0 ? (
+                    <p className="text-xs text-slate-400 p-4 text-center">কোনো সক্রিয় শিক্ষার্থী নেই।</p>
+                  ) : (
+                    filteredModalStudents.map((st) => {
+                      const sid = String(st._id || st.id);
+                      const checked = batchForm.studentIds.includes(sid);
+                      return (
+                        <label
+                          key={sid}
+                          className={`flex items-center justify-between gap-2 px-3 py-2 cursor-pointer transition ${
+                            checked ? "bg-[#E3F2FD]/60" : "hover:bg-slate-50"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleStudentInBatchForm(sid)}
+                              className="w-4 h-4 accent-[#0D47A1] rounded"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#072B66] truncate">{st.name}</p>
+                              <p className="text-[10px] text-slate-500 truncate">{st.email}</p>
+                            </div>
+                          </div>
+                          {st.studentId && (
+                            <span className="font-mono text-[10px] font-bold bg-white border border-[#90CAF9]/50 text-[#0D47A1] px-1.5 py-0.5 rounded shrink-0">
+                              {st.studentId}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setBatchModalOpen(false)}
+                  className="btn-outline py-2 px-4 text-xs cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="btn-primary py-2 px-4 text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>{editingBatch ? "পরিবর্তন সংরক্ষণ" : "ব্যাচ তৈরি করুন"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: CREATE / EDIT 1-TO-1 PAIRING ================= */}
+      {pairModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072B66]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPairModalOpen(false);
+          }}
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full border border-[#90CAF9] shadow-2xl overflow-hidden my-4">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-[#F8FBFF]">
+              <h3 className="text-sm sm:text-base font-extrabold text-[#072B66] flex items-center gap-2">
+                <ArrowRightLeft className="w-4 h-4 text-[#2196F3]" />
+                <span>
+                  {editingPair ? "১-টু-১ পেয়ারিং সম্পাদনা" : "নতুন ১-টু-১ শিক্ষক–শিক্ষার্থী পেয়ারিং"}
+                </span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPairModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePair} className="p-5 space-y-3.5">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[#072B66]">শিক্ষক / উস্তাদ নির্বাচন করুন *</label>
+                <select
+                  required
+                  value={pairForm.teacherId}
+                  onChange={(e) => setPairForm({ ...pairForm, teacherId: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs bg-white focus:outline-hidden focus:border-[#2196F3]"
+                >
+                  <option value="">-- শিক্ষক নির্বাচন করুন --</option>
+                  {teachers.map((t) => {
+                    const tid = String(t._id || t.id);
+                    return (
+                      <option key={tid} value={tid}>
+                        {t.name} ({t.email})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[#072B66]">সক্রিয় শিক্ষার্থী নির্বাচন করুন *</label>
+                <select
+                  required
+                  value={pairForm.studentId}
+                  onChange={(e) => setPairForm({ ...pairForm, studentId: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs bg-white focus:outline-hidden focus:border-[#2196F3]"
+                >
+                  <option value="">-- শিক্ষার্থী নির্বাচন করুন --</option>
+                  {students.map((s) => {
+                    const sid = String(s._id || s.id);
+                    return (
+                      <option key={sid} value={sid}>
+                        {s.name} {s.studentId ? `(${s.studentId})` : ""} — {s.email}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[#072B66]">কোর্স / বিষয় (ঐচ্ছিক)</label>
+                <input
+                  type="text"
+                  list="pair-course-suggestions"
+                  value={pairForm.courseTitle}
+                  onChange={(e) => setPairForm({ ...pairForm, courseTitle: e.target.value })}
+                  placeholder="যেমন: ১-টু-১ তাজবীদ ও নাজেরা"
+                  className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs focus:outline-hidden focus:border-[#2196F3]"
+                />
+                <datalist id="pair-course-suggestions">
+                  {courses.map((c) => (
+                    <option key={c._id || c.id || c.slug} value={c.titleBn || c.title || ""} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[#072B66]">ক্লাসের সময়সূচি (ঐচ্ছিক)</label>
+                <input
+                  type="text"
+                  value={pairForm.schedule}
+                  onChange={(e) => setPairForm({ ...pairForm, schedule: e.target.value })}
+                  placeholder="যেমন: প্রতিদিন সন্ধ্যা ৭:০০টা"
+                  className="w-full px-3 py-2 border border-[#90CAF9]/70 rounded-xl text-xs focus:outline-hidden focus:border-[#2196F3]"
+                />
+              </div>
+
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-800 flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span>সংরক্ষণ করলেই শিক্ষক ও শিক্ষার্থীর সরাসরি চ্যাট স্বয়ংক্রিয়ভাবে চালু হয়ে যাবে।</span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setPairModalOpen(false)}
+                  className="btn-outline py-2 px-4 text-xs cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="btn-primary py-2 px-4 text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>{editingPair ? "হালনাগাদ করুন" : "পেয়ারিং নিশ্চিত করুন"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

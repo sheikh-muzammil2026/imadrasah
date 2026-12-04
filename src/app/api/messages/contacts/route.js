@@ -31,7 +31,7 @@ export async function GET(request) {
     if (user.role === "super_admin") {
       const query = {
         _id: { $ne: ObjectId.isValid(user.id) ? new ObjectId(user.id) : user.id },
-        status: { $ne: "suspended" },
+        status: { $nin: ["inactive", "suspended"] },
       };
 
       if (role && role !== "all") {
@@ -95,7 +95,7 @@ export async function GET(request) {
 
     const query = {
       $or: [{ _id: { $in: objectIds } }, { id: { $in: stringIds } }],
-      status: { $ne: "suspended" },
+      status: { $nin: ["inactive", "suspended"] },
     };
 
     if (role && role !== "all") {

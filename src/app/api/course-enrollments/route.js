@@ -65,6 +65,7 @@ export async function GET(request) {
     const courseId = searchParams.get("courseId");
     const status = searchParams.get("status");
     const search = searchParams.get("search");
+    const activeStudentsOnly = searchParams.get("activeStudentsOnly") === "true";
 
     const query = {};
     if (userEmail) query.userEmail = userEmail.toLowerCase().trim();
@@ -93,10 +94,32 @@ export async function GET(request) {
     }
 
     const collection = getCourseEnrollmentsCollection();
-    const enrollments = await collection
+    let enrollments = await collection
       .find(query)
       .sort({ appliedAt: -1 })
       .toArray();
+
+    // Optionally exclude enrollments whose linked student account is marked inactive/suspended
+    if (activeStudentsOnly && enrollments.length > 0) {
+      const usersCol = getUsersCollection();
+      const inactiveUsers = await usersCol
+        .find(
+          { status: { $in: ["inactive", "suspended"] } },
+          { projection: { _id: 1, email: 1 } }
+        )
+        .toArray();
+      const inactiveIdSet = new Set(inactiveUsers.map((u) => String(u._id)));
+      const inactiveEmailSet = new Set(
+        inactiveUsers
+          .map((u) => String(u.email || "").toLowerCase().trim())
+          .filter(Boolean)
+      );
+      enrollments = enrollments.filter((enr) => {
+        const uid = enr.userId ? String(enr.userId) : "";
+        const email = String(enr.userEmail || "").toLowerCase().trim();
+        return !inactiveIdSet.has(uid) && !inactiveEmailSet.has(email);
+      });
+    }
 
     return NextResponse.json({
       success: true,

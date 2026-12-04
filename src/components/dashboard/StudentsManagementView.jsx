@@ -34,6 +34,8 @@ import {
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 import { getCurrentUser } from "@/lib/store";
+import StudentDetailsModal from "./StudentDetailsModal";
+import AdminBatchesManager from "./AdminBatchesManager";
 
 const STUDENT_SECTION_META = {
   directory: {
@@ -71,8 +73,8 @@ export default function StudentsManagementView({ section = "directory" }) {
   const [students, setStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
-  const [studentStatusFilter, setStudentStatusFilter] = useState("all");
   const [togglingStatusId, setTogglingStatusId] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
   // Tab 2: Admissions / Enrollments State
   const [enrollments, setEnrollments] = useState([]);
@@ -166,10 +168,21 @@ export default function StudentsManagementView({ section = "directory" }) {
   };
 
   useEffect(() => {
-    fetchStudents();
-    fetchEnrollments();
-    fetchAttendance();
-    fetchReports();
+    let active = true;
+    const loadInitial = async () => {
+      if (!active) return;
+      await Promise.all([
+        fetchStudents(),
+        fetchEnrollments(),
+        fetchAttendance(),
+        fetchReports(),
+      ]);
+    };
+    const timer = setTimeout(loadInitial, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   // Student Status Toggle Handler
@@ -184,10 +197,15 @@ export default function StudentsManagementView({ section = "directory" }) {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        toast.success(`শিক্ষার্থীর অ্যাকাউন্ট স্ট্যাটাস সফলভাবে ${nextStatus === "active" ? "সক্রিয়" : "নিষ্ক্রিয়"} করা হয়েছে।`);
-        setStudents((prev) =>
-          prev.map((s) => (s._id === studentId || s.id === studentId ? { ...s, status: nextStatus } : s))
-        );
+        if (nextStatus === "inactive") {
+          toast.info("শিক্ষার্থী নিষ্ক্রিয় করা হয়েছে এবং সক্রিয় তালিকা থেকে সরানো হয়েছে। পুনরায় সক্রিয় করতে 'শিক্ষার্থী সক্রিয়/নিষ্ক্রিয়' পাতায় যান।");
+          setStudents((prev) => prev.filter((s) => s._id !== studentId && s.id !== studentId));
+        } else {
+          toast.success("শিক্ষার্থীর অ্যাকাউন্ট সফলভাবে সক্রিয় করা হয়েছে।");
+          setStudents((prev) =>
+            prev.map((s) => (s._id === studentId || s.id === studentId ? { ...s, status: nextStatus } : s))
+          );
+        }
       } else {
         toast.error(data.message || "স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।");
       }
@@ -225,6 +243,7 @@ export default function StudentsManagementView({ section = "directory" }) {
             studentId: data.studentId,
           }));
         }
+        fetchStudents();
       } else {
         toast.error(data.message || "অনুমোদনে সমস্যা হয়েছে।");
       }
@@ -311,17 +330,17 @@ export default function StudentsManagementView({ section = "directory" }) {
     }
   };
 
-  // Filtered Students
+  // Filtered Active Students Only (inactive students are managed solely on /students-management/status)
   const filteredStudents = students.filter((s) => {
-    const matchesSearch =
+    const isActive = (s.status || "active") === "active";
+    if (!isActive) return false;
+    return (
       (s.name || "").toLowerCase().includes(studentSearch.toLowerCase()) ||
       (s.email || "").toLowerCase().includes(studentSearch.toLowerCase()) ||
       (s.phone || "").toLowerCase().includes(studentSearch.toLowerCase()) ||
       (s.studentId || "").toLowerCase().includes(studentSearch.toLowerCase()) ||
-      (s.country || "").toLowerCase().includes(studentSearch.toLowerCase());
-    const matchesStatus =
-      studentStatusFilter === "all" || (s.status || "active") === studentStatusFilter;
-    return matchesSearch && matchesStatus;
+      (s.country || "").toLowerCase().includes(studentSearch.toLowerCase())
+    );
   });
 
   // Filtered Enrollments
@@ -442,20 +461,18 @@ export default function StudentsManagementView({ section = "directory" }) {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-bold shrink-0">ফিল্টার:</span>
-              {["all", "active", "inactive"].map((st) => (
-                <button
-                  key={st}
-                  onClick={() => setStudentStatusFilter(st)}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${studentStatusFilter === st
-                      ? "bg-[#0D47A1] text-white"
-                      : "bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#90CAF9]/40"
-                    }`}
-                >
-                  {st === "all" ? "সকল" : st === "active" ? "সক্রিয়" : "নিষ্ক্রিয়"}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>শুধুমাত্র সক্রিয় শিক্ষার্থী ({filteredStudents.length})</span>
+              </span>
+              <Link
+                href="/dashboard/admin/students-management/status"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E3F2FD] hover:bg-[#0D47A1] text-[#0D47A1] hover:text-white text-xs font-bold transition"
+              >
+                <UserX className="w-3.5 h-3.5" />
+                <span>সক্রিয় / নিষ্ক্রিয় ব্যবস্থাপনা</span>
+              </Link>
             </div>
           </div>
 
@@ -465,100 +482,205 @@ export default function StudentsManagementView({ section = "directory" }) {
               <span>শিক্ষার্থী তালিকা লোড হচ্ছে...</span>
             </div>
           ) : filteredStudents.length > 0 ? (
-            <div className="overflow-x-auto border border-[#90CAF9]/40 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#E3F2FD] text-[#0D47A1] font-bold border-b border-[#90CAF9]/40">
-                  <tr>
-                    <th className="p-3">শিক্ষার্থী</th>
-                    <th className="p-3">আইডি / তথ্য</th>
-                    <th className="p-3">যোগাযোগ</th>
-                    <th className="p-3">দেশ</th>
-                    <th className="p-3">স্ট্যাটাস</th>
-                    <th className="p-3 text-right">অ্যাকশন</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#90CAF9]/20">
-                  {filteredStudents.map((st) => {
-                    const stId = st._id || st.id;
-                    const isActive = (st.status || "active") === "active";
-                    return (
-                      <tr key={stId} className="hover:bg-[#F8FAFD] transition">
-                        <td className="p-3">
-                          <div className="flex items-center gap-2.5">
-                            {st.image ? (
-                              <img
-                                src={st.image}
-                                alt={st.name}
-                                className="w-8 h-8 rounded-full object-cover border border-[#90CAF9]"
-                              />
-                            ) : (
-                              <div className="w-8 h-8 rounded-full bg-[#E3F2FD] text-[#0D47A1] font-bold flex items-center justify-center border border-[#90CAF9]">
-                                {st.name ? st.name.charAt(0).toUpperCase() : "S"}
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto border border-[#90CAF9]/40 rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#E3F2FD] text-[#0D47A1] font-bold border-b border-[#90CAF9]/40">
+                    <tr>
+                      <th className="p-3">শিক্ষার্থী</th>
+                      <th className="p-3">আইডি / তথ্য</th>
+                      <th className="p-3">যোগাযোগ</th>
+                      <th className="p-3">দেশ</th>
+                      <th className="p-3">স্ট্যাটাস</th>
+                      <th className="p-3 text-right">অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#90CAF9]/20">
+                    {filteredStudents.map((st) => {
+                      const stId = st._id || st.id;
+                      const isActive = (st.status || "active") === "active";
+                      return (
+                        <tr key={stId} className="hover:bg-[#F8FAFD] transition">
+                          <td className="p-3">
+                            <div className="flex items-center gap-2.5">
+                              {st.image ? (
+                                <img
+                                  src={st.image}
+                                  alt={st.name}
+                                  className="w-8 h-8 rounded-full object-cover border border-[#90CAF9]"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded-full bg-[#E3F2FD] text-[#0D47A1] font-bold flex items-center justify-center border border-[#90CAF9]">
+                                  {st.name ? st.name.charAt(0).toUpperCase() : "S"}
+                                </div>
+                              )}
+                              <div>
+                                <p className="font-bold text-[#0D47A1]">{st.name}</p>
+                                <p className="text-[10px] text-slate-400">{st.email}</p>
                               </div>
-                            )}
-                            <div>
-                              <p className="font-bold text-[#0D47A1]">{st.name}</p>
-                              <p className="text-[10px] text-slate-400">{st.email}</p>
                             </div>
+                          </td>
+                          <td className="p-3">
+                            <span className="font-mono font-bold text-[#0D47A1] bg-[#E3F2FD] px-2 py-0.5 rounded-md border border-[#90CAF9]/40">
+                              {st.studentId || "0400+"}
+                            </span>
+                          </td>
+                          <td className="p-3 text-slate-600">
+                            {st.phone || "তথ্য নেই"}
+                          </td>
+                          <td className="p-3">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-600">
+                              <Globe2 className="w-3 h-3 text-[#2196F3]" />
+                              <span>{st.country || "বাংলাদেশ"}</span>
+                            </span>
+                          </td>
+                          <td className="p-3">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-red-100 text-red-800"
+                                }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"
+                                  }`}
+                              />
+                              <span>{isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}</span>
+                            </span>
+                          </td>
+                          <td className="p-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudent(st)}
+                                className="p-1.5 text-[#0D47A1] hover:bg-[#E3F2FD] rounded-lg transition cursor-pointer"
+                                title="পূর্ণাঙ্গ প্রোফাইল দেখুন"
+                                aria-label="পূর্ণাঙ্গ প্রোফাইল দেখুন"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStudentStatus(stId, st.status || "active")}
+                                disabled={togglingStatusId === stId}
+                                className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${isActive
+                                    ? "text-amber-600 hover:bg-amber-50"
+                                    : "text-emerald-600 hover:bg-emerald-50"
+                                  }`}
+                                title={isActive ? "নিষ্ক্রিয় করুন" : "সক্রিয় করুন"}
+                              >
+                                {isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                              </button>
+
+                              <Link
+                                href="/dashboard/messages"
+                                className="p-1.5 text-[#0D47A1] hover:bg-[#E3F2FD] rounded-lg transition"
+                                title="সরাসরি বার্তা পাঠান"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5 text-[#2196F3]" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards View */}
+              <div className="grid grid-cols-1 gap-3 md:hidden">
+                {filteredStudents.map((st) => {
+                  const stId = st._id || st.id;
+                  const isActive = (st.status || "active") === "active";
+                  return (
+                    <div
+                      key={stId}
+                      className="rounded-xl border border-[#90CAF9]/50 bg-[#F8FBFF]/60 p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {st.image ? (
+                            <img
+                              src={st.image}
+                              alt={st.name}
+                              className="w-10 h-10 rounded-full object-cover border border-[#90CAF9] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-[#E3F2FD] text-[#0D47A1] font-bold flex items-center justify-center border border-[#90CAF9] shrink-0">
+                              {st.name ? st.name.charAt(0).toUpperCase() : "S"}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm text-[#0D47A1] truncate">{st.name}</p>
+                            <p className="text-[11px] text-slate-500 truncate">{st.email}</p>
                           </div>
-                        </td>
-                        <td className="p-3">
-                          <span className="font-mono font-bold text-[#0D47A1] bg-[#E3F2FD] px-2 py-0.5 rounded-md border border-[#90CAF9]/40">
-                            {st.studentId || "0400+"}
-                          </span>
-                        </td>
-                        <td className="p-3 text-slate-600">
-                          {st.phone || "তথ্য নেই"}
-                        </td>
-                        <td className="p-3">
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-600">
+                        </div>
+                        <span
+                          className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-red-100 text-red-800"
+                            }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`} />
+                          <span>{isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 bg-white rounded-lg p-2.5 border border-[#90CAF9]/30">
+                        <div>
+                          <span className="text-slate-400 block text-[10px]">শিক্ষার্থী আইডি</span>
+                          <span className="font-mono font-bold text-[#0D47A1]">{st.studentId || "0400+"}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block text-[10px]">যোগাযোগ</span>
+                          <span className="font-semibold">{st.phone || "তথ্য নেই"}</span>
+                        </div>
+                        <div className="col-span-2">
+                          <span className="text-slate-400 block text-[10px]">দেশ</span>
+                          <span className="inline-flex items-center gap-1 font-semibold">
                             <Globe2 className="w-3 h-3 text-[#2196F3]" />
                             <span>{st.country || "বাংলাদেশ"}</span>
                           </span>
-                        </td>
-                        <td className="p-3">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-red-100 text-red-800"
-                              }`}
-                          >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"
-                                }`}
-                            />
-                            <span>{isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}</span>
-                          </span>
-                        </td>
-                        <td className="p-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => handleToggleStudentStatus(stId, st.status || "active")}
-                              disabled={togglingStatusId === stId}
-                              className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${isActive
-                                  ? "text-amber-600 hover:bg-amber-50"
-                                  : "text-emerald-600 hover:bg-emerald-50"
-                                }`}
-                              title={isActive ? "নিষ্ক্রিয় করুন" : "সক্রিয় করুন"}
-                            >
-                              {isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-                            </button>
+                        </div>
+                      </div>
 
-                            <Link
-                              href="/dashboard/messages"
-                              className="p-1.5 text-[#0D47A1] hover:bg-[#E3F2FD] rounded-lg transition"
-                              title="সরাসরি বার্তা পাঠান"
-                            >
-                              <MessageSquare className="w-3.5 h-3.5 text-[#2196F3]" />
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStudent(st)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#2196F3] hover:text-white text-xs font-bold transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>বিস্তারিত</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStudentStatus(stId, st.status || "active")}
+                          disabled={togglingStatusId === stId}
+                          className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${isActive
+                              ? "text-amber-600 border-amber-200 hover:bg-amber-50"
+                              : "text-emerald-600 border-emerald-200 hover:bg-emerald-50"
+                            }`}
+                          title={isActive ? "নিষ্ক্রিয় করুন" : "সক্রিয় করুন"}
+                        >
+                          {isActive ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                        </button>
+                        <Link
+                          href="/dashboard/messages"
+                          className="p-1.5 text-[#0D47A1] border border-[#90CAF9]/50 hover:bg-[#E3F2FD] rounded-lg transition"
+                          title="সরাসরি বার্তা পাঠান"
+                        >
+                          <MessageSquare className="w-4 h-4 text-[#2196F3]" />
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           ) : (
             <div className="py-12 text-center text-xs text-slate-500">
               কোনো শিক্ষার্থী পাওয়া যায়নি।
@@ -610,125 +732,236 @@ export default function StudentsManagementView({ section = "directory" }) {
               <span>ভর্তি আবেদন তালিকা লোড হচ্ছে...</span>
             </div>
           ) : filteredEnrollments.length > 0 ? (
-            <div className="overflow-x-auto border border-[#90CAF9]/40 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#E3F2FD] text-[#0D47A1] font-bold border-b border-[#90CAF9]/40">
-                  <tr>
-                    <th className="p-3">আবেদনকারী</th>
-                    <th className="p-3">কোর্স</th>
-                    <th className="p-3">আইডি / দেশ</th>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">স্ট্যাটাস</th>
-                    <th className="p-3 text-right">পদক্ষেপ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#90CAF9]/20">
-                  {filteredEnrollments.map((item) => {
-                    const eId = item._id || item.id;
-                    const isPending = item.status === "pending" || !item.status;
-                    const isApproved = item.status === "approved";
-                    const isRejected = item.status === "rejected";
+            <>
+              {/* Desktop Admissions Table */}
+              <div className="hidden md:block overflow-x-auto border border-[#90CAF9]/40 rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#E3F2FD] text-[#0D47A1] font-bold border-b border-[#90CAF9]/40">
+                    <tr>
+                      <th className="p-3">আবেদনকারী</th>
+                      <th className="p-3">কোর্স</th>
+                      <th className="p-3">আইডি / দেশ</th>
+                      <th className="p-3">তারিখ</th>
+                      <th className="p-3">স্ট্যাটাস</th>
+                      <th className="p-3 text-right">পদক্ষেপ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#90CAF9]/20">
+                    {filteredEnrollments.map((item) => {
+                      const eId = item._id || item.id;
+                      const isPending = item.status === "pending" || !item.status;
+                      const isApproved = item.status === "approved";
+                      const isRejected = item.status === "rejected";
 
-                    return (
-                      <tr key={eId} className="hover:bg-[#F8FAFD] transition">
-                        <td className="p-3">
-                          <p className="font-bold text-[#0D47A1]">{item.userName || "নাম প্রকাশহীন"}</p>
-                          <p className="text-[10px] text-slate-500">{item.userEmail}</p>
-                          <p className="text-[10px] text-slate-400">{item.phone}</p>
-                        </td>
-                        <td className="p-3">
-                          <span className="font-semibold text-slate-700 block max-w-xs truncate">
+                      return (
+                        <tr key={eId} className="hover:bg-[#F8FAFD] transition">
+                          <td className="p-3">
+                            <p className="font-bold text-[#0D47A1]">{item.userName || "নাম প্রকাশহীন"}</p>
+                            <p className="text-[10px] text-slate-500">{item.userEmail}</p>
+                            <p className="text-[10px] text-slate-400">{item.phone}</p>
+                          </td>
+                          <td className="p-3">
+                            <span className="font-semibold text-slate-700 block max-w-xs truncate">
+                              {item.courseTitle || item.courseSlug}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              ফি: {item.fee || "$63/USD"}
+                            </span>
+                          </td>
+                          <td className="p-3">
+                            {item.studentId ? (
+                              <span className="font-mono font-bold text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                {item.studentId}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-slate-400">নির্ধারিত হয়নি</span>
+                            )}
+                            <div className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
+                              <Globe2 className="w-3 h-3 text-[#2196F3]" />
+                              <span>{item.country || "বাংলাদেশ"}</span>
+                            </div>
+                          </td>
+                          <td className="p-3 text-slate-500 text-[11px]">
+                            {item.appliedAt
+                              ? new Date(item.appliedAt).toLocaleDateString("bn-BD")
+                              : "তথ্য নেই"}
+                          </td>
+                          <td className="p-3">
+                            {isPending && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                <Clock className="w-3 h-3" />
+                                <span>অপেক্ষমাণ</span>
+                              </span>
+                            )}
+                            {isApproved && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                <CheckCircle className="w-3 h-3" />
+                                <span>অনুমোদিত</span>
+                              </span>
+                            )}
+                            {isRejected && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">
+                                <XCircle className="w-3 h-3" />
+                                <span>বাতিলকৃত</span>
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedEnrollment(item)}
+                                className="p-1.5 text-[#0D47A1] hover:bg-[#E3F2FD] rounded-lg transition cursor-pointer"
+                                title="সম্পূর্ণ আবেদন দেখুন"
+                                aria-label="সম্পূর্ণ আবেদন দেখুন"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+
+                              {isPending && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApproveEnrollment(eId)}
+                                    disabled={processingEnrollId === eId}
+                                    className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition cursor-pointer"
+                                    title="অনুমোদন করুন (আইডি বরাদ্দ)"
+                                  >
+                                    <Check className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openRejectModal(item)}
+                                    disabled={processingEnrollId === eId}
+                                    className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                                    title="বাতিল করুন"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEnrollment(eId)}
+                                disabled={processingEnrollId === eId}
+                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                                title="মুছে ফেলুন"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Admissions Cards View */}
+              <div className="grid grid-cols-1 gap-3 md:hidden">
+                {filteredEnrollments.map((item) => {
+                  const eId = item._id || item.id;
+                  const isPending = item.status === "pending" || !item.status;
+                  const isApproved = item.status === "approved";
+                  const isRejected = item.status === "rejected";
+
+                  return (
+                    <div
+                      key={eId}
+                      className="rounded-xl border border-[#90CAF9]/50 bg-[#F8FBFF]/60 p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-[#0D47A1] truncate">
+                            {item.userName || "নাম প্রকাশহীন"}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate">{item.userEmail}</p>
+                        </div>
+                        {isPending && (
+                          <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                            <Clock className="w-3 h-3" />
+                            <span>অপেক্ষমাণ</span>
+                          </span>
+                        )}
+                        {isApproved && (
+                          <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                            <CheckCircle className="w-3 h-3" />
+                            <span>অনুমোদিত</span>
+                          </span>
+                        )}
+                        {isRejected && (
+                          <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">
+                            <XCircle className="w-3 h-3" />
+                            <span>বাতিলকৃত</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 bg-white rounded-lg p-2.5 border border-[#90CAF9]/30">
+                        <div className="col-span-2">
+                          <span className="text-slate-400 block text-[10px]">কোর্স</span>
+                          <span className="font-bold text-[#072B66]">
                             {item.courseTitle || item.courseSlug}
                           </span>
-                          <span className="text-[10px] text-slate-400">
-                            ফি: {item.fee || "$63/USD"}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          {item.studentId ? (
-                            <span className="font-mono font-bold text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                              {item.studentId}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-slate-400">নির্ধারিত হয়নি</span>
-                          )}
-                          <div className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
-                            <Globe2 className="w-3 h-3 text-[#2196F3]" />
-                            <span>{item.country || "বাংলাদেশ"}</span>
-                          </div>
-                        </td>
-                        <td className="p-3 text-slate-500 text-[11px]">
-                          {item.appliedAt
-                            ? new Date(item.appliedAt).toLocaleDateString("bn-BD")
-                            : "তথ্য নেই"}
-                        </td>
-                        <td className="p-3">
-                          {isPending && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                              <Clock className="w-3 h-3" />
-                              <span>অপেক্ষমাণ</span>
-                            </span>
-                          )}
-                          {isApproved && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              <CheckCircle className="w-3 h-3" />
-                              <span>অনুমোদিত</span>
-                            </span>
-                          )}
-                          {isRejected && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">
-                              <XCircle className="w-3 h-3" />
-                              <span>বাতিলকৃত</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => setSelectedEnrollment(item)}
-                              className="p-1.5 text-[#0D47A1] hover:bg-[#E3F2FD] rounded-lg transition cursor-pointer"
-                              title="বিস্তারিত দেখুন"
-                            >
-                              <Eye className="w-4 h-4" />
-                            </button>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block text-[10px]">ফোন</span>
+                          <span className="font-semibold">{item.phone || "তথ্য নেই"}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block text-[10px]">দেশ</span>
+                          <span className="font-semibold">{item.country || "বাংলাদেশ"}</span>
+                        </div>
+                      </div>
 
-                            {isPending && (
-                              <>
-                                <button
-                                  onClick={() => handleApproveEnrollment(eId)}
-                                  disabled={processingEnrollId === eId}
-                                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition cursor-pointer"
-                                  title="অনুমোদন করুন (আইডি বরাদ্দ)"
-                                >
-                                  <Check className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => openRejectModal(item)}
-                                  disabled={processingEnrollId === eId}
-                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                                  title="বাতিল করুন"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              </>
-                            )}
-
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEnrollment(item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#2196F3] hover:text-white text-xs font-bold transition cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>বিস্তারিত</span>
+                        </button>
+                        {isPending && (
+                          <>
                             <button
-                              onClick={() => handleDeleteEnrollment(eId)}
+                              type="button"
+                              onClick={() => handleApproveEnrollment(eId)}
                               disabled={processingEnrollId === eId}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                              title="মুছে ফেলুন"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Check className="w-3.5 h-3.5" />
+                              <span>অনুমোদন</span>
                             </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            <button
+                              type="button"
+                              onClick={() => openRejectModal(item)}
+                              disabled={processingEnrollId === eId}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>বাতিল</span>
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEnrollment(eId)}
+                          disabled={processingEnrollId === eId}
+                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg border border-slate-200 transition cursor-pointer"
+                          title="মুছে ফেলুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           ) : (
             <div className="py-12 text-center text-xs text-slate-500">
               কোনো ভর্তি আবেদন পাওয়া যায়নি।
@@ -737,61 +970,8 @@ export default function StudentsManagementView({ section = "directory" }) {
         </div>
       )}
 
-      {/* ================= TAB 3: ব্যাচ ও শ্রেণি বণ্টন (Batches) ================= */}
-      {activeTab === "batches" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {siteConfig.courses.map((course) => (
-              <div
-                key={course._id || course.id || course.slug}
-                className="bg-white rounded-2xl border border-[#90CAF9]/60 p-5 shadow-2xs space-y-4"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-[#0D47A1] bg-[#E3F2FD] px-2 py-0.5 rounded-full border border-[#90CAF9]/50">
-                      {course.department}
-                    </span>
-                    <h3 className="font-bold text-[#0D47A1] text-sm mt-1.5">{course.titleBn}</h3>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-[#2196F3] bg-[#E3F2FD] px-2 py-1 rounded-lg">
-                    {course.level}
-                  </span>
-                </div>
-
-                <div className="space-y-2 text-xs text-slate-600 border-t border-b border-slate-100 py-3">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">প্রশিক্ষক:</span>
-                    <span className="font-bold text-slate-800">{course.instructor}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">ক্লাস মাধ্যম:</span>
-                    <span className="font-bold text-[#0D47A1]">{course.classPlatform}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">সময়সূচি:</span>
-                    <span>{course.schedule}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold text-[#0D47A1]">উপলব্ধ বিশেষ ব্যাচসমূহ:</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="text-[10px] bg-[#E3F2FD] text-[#0D47A1] px-2 py-0.5 rounded-md font-bold">
-                      ১-টু-১ মাশক সেশন
-                    </span>
-                    <span className="text-[10px] bg-pink-50 text-pink-700 px-2 py-0.5 rounded-md font-bold">
-                      স্বতন্ত্র মহিলা ব্যাচ
-                    </span>
-                    <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-bold">
-                      শিশু হিফজ ব্যাচ
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ================= TAB 3: ব্যাচ ও শ্রেণি বণ্টন (Batches & 1-to-1 Pairings) ================= */}
+      {activeTab === "batches" && <AdminBatchesManager />}
 
       {/* ================= TAB 4: শিক্ষার্থীদের হাজিরা পর্যবেক্ষণ (Attendance) ================= */}
       {activeTab === "attendance" && (
@@ -938,81 +1118,40 @@ export default function StudentsManagementView({ section = "directory" }) {
         </div>
       )}
 
-      {/* MODAL: Enrollment Details View */}
-      {selectedEnrollment && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#90CAF9]/60 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-sm text-[#0D47A1] flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#2196F3]" />
-                <span>ভর্তি আবেদন পর্যালোচনা</span>
-              </h3>
-              <button
-                onClick={() => setSelectedEnrollment(null)}
-                className="text-slate-400 hover:text-slate-600 p-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* MODAL: Full Student Profile / Academic Record (Directory) */}
+      <StudentDetailsModal
+        mode="student"
+        student={selectedStudent}
+        fallbackEnrollments={
+          selectedStudent
+            ? enrollments.filter((e) => {
+                const stId = String(selectedStudent._id || selectedStudent.id || "");
+                const stEmail = String(selectedStudent.email || "").toLowerCase().trim();
+                return (
+                  (e.userId && String(e.userId) === stId) ||
+                  (stEmail && String(e.userEmail || "").toLowerCase().trim() === stEmail)
+                );
+              })
+            : []
+        }
+        isOpen={Boolean(selectedStudent)}
+        onClose={() => setSelectedStudent(null)}
+      />
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="bg-[#F8FAFD] p-2.5 rounded-xl border border-slate-100">
-                <p className="text-[10px] text-slate-400 font-bold">শিক্ষার্থীর নাম</p>
-                <p className="font-bold text-[#0D47A1]">{selectedEnrollment.userName}</p>
-              </div>
-              <div className="bg-[#F8FAFD] p-2.5 rounded-xl border border-slate-100">
-                <p className="text-[10px] text-slate-400 font-bold">ইমেইল</p>
-                <p className="font-bold text-[#0D47A1]">{selectedEnrollment.userEmail}</p>
-              </div>
-              <div className="bg-[#F8FAFD] p-2.5 rounded-xl border border-slate-100">
-                <p className="text-[10px] text-slate-400 font-bold">ফোন ও দেশ</p>
-                <p className="font-bold text-[#0D47A1]">
-                  {selectedEnrollment.phone} ({selectedEnrollment.country || "বাংলাদেশ"})
-                </p>
-              </div>
-              <div className="bg-[#F8FAFD] p-2.5 rounded-xl border border-slate-100">
-                <p className="text-[10px] text-slate-400 font-bold">নির্বাচিত কোর্স</p>
-                <p className="font-bold text-[#0D47A1]">{selectedEnrollment.courseTitle}</p>
-              </div>
-              <div className="bg-[#F8FAFD] p-2.5 rounded-xl border border-slate-100">
-                <p className="text-[10px] text-slate-400 font-bold">পেমেন্ট মেথড ও ফি</p>
-                <p className="font-bold text-emerald-700">
-                  {selectedEnrollment.paymentMethod || "অনলাইন"} - {selectedEnrollment.fee || "$63/USD"}
-                </p>
-              </div>
-              <div className="bg-[#F8FAFD] p-2.5 rounded-xl border border-slate-100">
-                <p className="text-[10px] text-slate-400 font-bold">বরাদ্দকৃত আইডি</p>
-                <p className="font-mono font-bold text-[#0D47A1]">
-                  {selectedEnrollment.studentId || "এখনও বরাদ্দ হয়নি"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                onClick={() => setSelectedEnrollment(null)}
-                className="btn-outline py-1.5 px-4 text-xs"
-              >
-                বন্ধ করুন
-              </button>
-              {selectedEnrollment.status === "pending" && (
-                <button
-                  onClick={() => {
-                    handleApproveEnrollment(selectedEnrollment._id || selectedEnrollment.id);
-                  }}
-                  className="btn-primary py-1.5 px-4 text-xs"
-                >
-                  অনুমোদন করুন (আইডি বরাদ্দ)
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* MODAL: Full Admission Application Details (Admissions) */}
+      <StudentDetailsModal
+        mode="admission"
+        enrollment={selectedEnrollment}
+        isOpen={Boolean(selectedEnrollment)}
+        onClose={() => setSelectedEnrollment(null)}
+        onApprove={handleApproveEnrollment}
+        onReject={(item) => openRejectModal(item)}
+        processingId={processingEnrollId}
+      />
 
       {/* MODAL: Reject Reason */}
       {rejectingItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-red-200 space-y-3">
             <h3 className="font-bold text-sm text-red-600">ভর্তি আবেদন বাতিলের কারণ</h3>
             <textarea

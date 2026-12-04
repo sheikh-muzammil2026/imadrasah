@@ -102,6 +102,7 @@ export default function MessagesPage() {
   const activeConvIdRef = useRef(null);
   const fileInputRef = useRef(null);
   const emojiPickerRef = useRef(null);
+  const autoOpenedContactRef = useRef(null);
 
   // Close emoji picker and reaction container on outside click
   useEffect(() => {
@@ -279,6 +280,21 @@ export default function MessagesPage() {
       toast.error("সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি।");
     }
   };
+
+  // Auto-open or start direct chat when navigated with ?contactId=<userId>
+  useEffect(() => {
+    if (!currentUser || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const contactId = params.get("contactId") || params.get("userId");
+    if (!contactId || autoOpenedContactRef.current === contactId) return;
+
+    autoOpenedContactRef.current = contactId;
+    const timer = setTimeout(() => {
+      handleStartConversationWithContact(contactId);
+      window.history.replaceState({}, "", window.location.pathname);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [currentUser]);
 
   // Send Message
   const handleSendMessage = async (e) => {

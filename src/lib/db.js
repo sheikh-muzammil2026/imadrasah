@@ -93,6 +93,10 @@ export function getContactPermissionsCollection() {
   return db.collection("contact_permissions");
 }
 
+export function getTeacherStudentAssignmentsCollection() {
+  return db.collection("teacher_student_assignments");
+}
+
 export function getFinanceCategoriesCollection() {
   return db.collection("finance_categories");
 }

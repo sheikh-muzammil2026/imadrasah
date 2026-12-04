@@ -714,6 +714,7 @@ export const siteConfig = {
     "/dashboard/admin/students-management/batches": ["admin", "super_admin"],
     "/dashboard/admin/students-management/attendance": ["admin", "super_admin"],
     "/dashboard/admin/students-management/reports": ["admin", "super_admin"],
+    "/dashboard/admin/students-management/status": ["admin", "super_admin"],
     "/dashboard/admin/teachers-management": ["admin", "super_admin"],
     "/dashboard/admin/teachers-management/directory": ["admin", "super_admin"],
     "/dashboard/admin/teachers-management/applications": ["admin", "super_admin"],
@@ -784,6 +785,7 @@ export const siteConfig = {
           { title: "ব্যাচ ও শ্রেণি বণ্টন", href: "/dashboard/admin/students-management/batches", icon: "Layers" },
           { title: "শিক্ষার্থীদের হাজিরা", href: "/dashboard/admin/students-management/attendance", icon: "CalendarCheck2" },
           { title: "ফলাফল ও মাসিক রিপোর্ট", href: "/dashboard/admin/students-management/reports", icon: "FileText" },
+          { title: "শিক্ষার্থী সক্রিয়/নিষ্ক্রিয়", href: "/dashboard/admin/students-management/status", icon: "UserCheck" },
         ],
       },
       {
@@ -855,6 +857,7 @@ export const siteConfig = {
           { title: "ব্যাচ ও শ্রেণি বণ্টন", href: "/dashboard/admin/students-management/batches", icon: "Layers" },
           { title: "শিক্ষার্থীদের হাজিরা", href: "/dashboard/admin/students-management/attendance", icon: "CalendarCheck2" },
           { title: "ফলাফল ও মাসিক রিপোর্ট", href: "/dashboard/admin/students-management/reports", icon: "FileText" },
+          { title: "শিক্ষার্থী সক্রিয়/নিষ্ক্রিয়", href: "/dashboard/admin/students-management/status", icon: "UserCheck" },
         ],
       },
       {
