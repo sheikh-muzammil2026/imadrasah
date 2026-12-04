@@ -24,7 +24,13 @@ export async function GET(request, { params }) {
       );
     }
 
-    return NextResponse.json({ success: true, application });
+    return NextResponse.json({
+      success: true,
+      application: {
+        ...application,
+        _id: application._id ? String(application._id) : "",
+      },
+    });
   } catch (error) {
     console.error("Error fetching application details:", error);
     return NextResponse.json({ success: false, message: "Error loading application" }, { status: 500 });
@@ -32,12 +38,19 @@ export async function GET(request, { params }) {
 }
 
 // PATCH /api/teacher-applications/[id]
-// Body: { action: "approve" | "reject" }
+// Body: { action: "approve" | "reject" } or { status: "approved" | "rejected" }
 export async function PATCH(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { action } = body;
+    const rawAction = String(body?.action || "").toLowerCase().trim();
+    const rawStatus = String(body?.status || "").toLowerCase().trim();
+    const resolvedAction =
+      rawAction === "approve" || rawStatus === "approved"
+        ? "approve"
+        : rawAction === "reject" || rawStatus === "rejected"
+          ? "reject"
+          : "";
 
     const query = ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { _id: id };
     const applicationsCollection = getTeacherApplicationsCollection();
@@ -48,23 +61,24 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ success: false, message: "আবেদনটি খুঁজে পাওয়া যায়নি।" }, { status: 404 });
     }
 
-    if (action === "approve") {
+    if (resolvedAction === "approve") {
       let teacherId = application.teacherId;
       if (!teacherId || application.status !== "approved") {
         teacherId = await generateNextTeacherId();
       }
 
+      const now = new Date();
       // 1. Update Application status
       await applicationsCollection.updateOne(query, {
         $set: {
           status: "approved",
           teacherId,
-          approvedAt: new Date(),
-          updatedAt: new Date(),
+          approvedAt: now,
+          updatedAt: now,
         },
       });
 
-      // 2. Link or create user in user collection
+      // 2. Link or create user in users collection
       const userEmail = application.email.toLowerCase().trim();
       const existingUser = await usersCollection.findOne({ email: userEmail });
 
@@ -78,7 +92,8 @@ export async function PATCH(request, { params }) {
               department: application.department,
               phone: application.phone || existingUser.phone,
               qualification: application.qualification,
-              updatedAt: new Date(),
+              image: existingUser.image || application.photoUrl || null,
+              updatedAt: now,
             },
           }
         );
@@ -91,9 +106,11 @@ export async function PATCH(request, { params }) {
           department: application.department,
           phone: application.phone,
           qualification: application.qualification,
+          image: application.photoUrl || null,
+          status: "active",
           emailVerified: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: now,
+          updatedAt: now,
         });
       }
 
@@ -102,15 +119,19 @@ export async function PATCH(request, { params }) {
         message: `শিক্ষক আবেদন সফলভাবে অনুমোদিত হয়েছে। আইডি: ${teacherId}`,
         teacherId,
         status: "approved",
+        approvedAt: now.toISOString(),
       });
-    } else if (action === "reject") {
-      const reason = body.rejectionReason || body.feedback || "অভিজ্ঞতা বা যোগ্যতার শর্ত পূরণ না হওয়ায়";
+    } else if (resolvedAction === "reject") {
+      const reason =
+        String(body.rejectionReason || body.rejectReason || body.feedback || "").trim() ||
+        "অভিজ্ঞতা বা যোগ্যতার শর্ত পূরণ না হওয়ায়";
+      const now = new Date();
       await applicationsCollection.updateOne(query, {
         $set: {
           status: "rejected",
           rejectionReason: reason,
-          rejectedAt: new Date(),
-          updatedAt: new Date(),
+          rejectedAt: now,
+          updatedAt: now,
         },
       });
 
@@ -119,6 +140,7 @@ export async function PATCH(request, { params }) {
         message: "শিক্ষক আবেদনটি কারণসহ বাতিল করা হয়েছে।",
         status: "rejected",
         rejectionReason: reason,
+        rejectedAt: now.toISOString(),
       });
     }
 

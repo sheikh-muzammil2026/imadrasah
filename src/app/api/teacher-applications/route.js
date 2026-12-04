@@ -25,10 +25,15 @@ export async function GET(request) {
     }
 
     const collection = getTeacherApplicationsCollection();
-    const applications = await collection
+    const rawApplications = await collection
       .find(query)
       .sort({ createdAt: -1 })
       .toArray();
+
+    const applications = rawApplications.map((doc) => ({
+      ...doc,
+      _id: doc._id ? String(doc._id) : "",
+    }));
 
     return NextResponse.json({
       success: true,

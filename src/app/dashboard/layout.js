@@ -54,9 +54,15 @@ export default function DashboardLayout({ children }) {
       else router.push("/dashboard/student");
       return;
     }
-    if (pathname.startsWith("/dashboard/admin") && !["admin", "super_admin"].includes(role)) {
-      if (role === "teacher") router.push("/dashboard/teacher");
-      else router.push("/dashboard/student");
+    if (pathname.startsWith("/dashboard/admin/finance")) {
+      if (!["admin", "super_admin", "accountant"].includes(role)) {
+        if (role === "teacher") router.push("/dashboard/teacher/overview");
+        else router.push("/dashboard/student/overview");
+        return;
+      }
+    } else if (pathname.startsWith("/dashboard/admin") && !["admin", "super_admin"].includes(role)) {
+      if (role === "teacher") router.push("/dashboard/teacher/overview");
+      else router.push("/dashboard/student/overview");
       return;
     }
     if (pathname.startsWith("/dashboard/teacher") && !["teacher", "admin", "super_admin"].includes(role)) {
@@ -85,31 +91,32 @@ export default function DashboardLayout({ children }) {
   }
 
   return (
-    <div className="flex h-screen bg-[#F5FAFD] antialiased overflow-hidden">
+    <div className="flex h-dvh sm:h-screen bg-[#F5FAFD] antialiased overflow-hidden">
       {/* Responsive Sidebar */}
       <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} user={currentUser} />
 
       {/* Main Container */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 h-dvh sm:h-screen overflow-hidden">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-[#90CAF9]/60 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-2xs z-30">
-          <div className="flex items-center gap-3">
+        <header className="h-14 sm:h-16 bg-white border-b border-[#90CAF9]/60 px-2.5 sm:px-6 flex items-center justify-between gap-2 shrink-0 shadow-2xs z-30">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 text-[#0D47A1] hover:text-[#2196F3] lg:hidden"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center rounded-xl text-[#0D47A1] hover:text-[#2196F3] hover:bg-[#E3F2FD] transition lg:hidden cursor-pointer shrink-0"
               aria-label="Toggle Sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm sm:text-base text-[#0D47A1] tracking-tight">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-extrabold text-xs sm:text-base text-[#0D47A1] tracking-tight truncate">
                 {siteConfig.identity.name.shortBn} ড্যাশবোর্ড
               </span>
             </div>
           </div>
 
           {/* User Profile & Role Badge & Logout */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 shrink-0">
             {/* Role Badge */}
             {(() => {
               const roleMeta = siteConfig.roleLabels?.[currentUser?.role] || {
@@ -118,17 +125,19 @@ export default function DashboardLayout({ children }) {
                 badgeClass: "badge-success",
               };
               return (
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${roleMeta.badgeClass}`}>
+                <span
+                  className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider shrink-0 ${roleMeta.badgeClass}`}
+                >
                   {currentUser?.role === "super_admin" ? (
-                    <Shield className="w-3.5 h-3.5" />
+                    <Shield className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   ) : currentUser?.role === "admin" ? (
-                    <Shield className="w-3.5 h-3.5" />
+                    <Shield className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   ) : currentUser?.role === "teacher" ? (
-                    <User className="w-3.5 h-3.5" />
+                    <User className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   ) : (
-                    <GraduationCap className="w-3.5 h-3.5" />
+                    <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   )}
-                  <span>{roleMeta.bn}</span>
+                  <span className="max-w-[75px] sm:max-w-none truncate">{roleMeta.bn}</span>
                 </span>
               );
             })()}
@@ -150,25 +159,29 @@ export default function DashboardLayout({ children }) {
             {/* User Avatar & Name -> Link to Profile */}
             <Link
               href="/dashboard/profile"
-              className="flex items-center gap-2.5 px-2 py-1 rounded-xl hover:bg-[#E3F2FD] transition group"
+              className="flex items-center gap-2 sm:gap-2.5 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-[#E3F2FD] transition group shrink-0"
               title="আমার প্রোফাইল দেখুন"
             >
               {currentUser?.image ? (
                 <img
                   src={currentUser.image}
                   alt={currentUser.name || "User"}
-                  className="w-8 h-8 rounded-full object-cover border border-[#90CAF9] shadow-xs shrink-0 group-hover:border-[#2196F3]"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-[#90CAF9] shadow-xs shrink-0 group-hover:border-[#2196F3]"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-[#E3F2FD] border border-[#90CAF9] flex items-center justify-center text-[#0D47A1] font-bold text-xs shrink-0 group-hover:border-[#2196F3]">
-                  {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#E3F2FD] border border-[#90CAF9] flex items-center justify-center text-[#0D47A1] font-bold text-xs shrink-0 group-hover:border-[#2196F3]">
+                  {currentUser?.name ? (
+                    currentUser.name.charAt(0).toUpperCase()
+                  ) : (
+                    <User className="w-4 h-4" />
+                  )}
                 </div>
               )}
-              <div className="hidden sm:block text-right">
-                <p className="text-xs font-bold text-[#0D47A1] leading-tight group-hover:text-[#2196F3] transition-colors">
+              <div className="hidden md:block text-right max-w-[150px] lg:max-w-[200px]">
+                <p className="text-xs font-bold text-[#0D47A1] leading-tight truncate group-hover:text-[#2196F3] transition-colors">
                   {currentUser?.name}
                 </p>
-                <p className="text-[10px] text-gray-400 leading-none mt-0.5">
+                <p className="text-[10px] text-gray-400 leading-none mt-0.5 truncate">
                   {currentUser?.email}
                 </p>
               </div>
@@ -177,18 +190,18 @@ export default function DashboardLayout({ children }) {
             {/* Logout Button */}
             <button
               onClick={handleLogout}
-              className="btn-danger py-1.5 px-2.5 text-xs"
+              className="btn-danger py-1.5 px-2 sm:px-2.5 text-xs flex items-center gap-1 shrink-0 cursor-pointer"
               title="লগআউট করুন"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">লগআউট</span>
             </button>
           </div>
         </header>
 
         {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
+        <main className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-5 lg:p-8 overscroll-contain">
+          <div className="max-w-7xl mx-auto min-w-0">{children}</div>
         </main>
       </div>
     </div>

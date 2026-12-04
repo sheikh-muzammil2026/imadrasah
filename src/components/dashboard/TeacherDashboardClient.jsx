@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -54,7 +55,9 @@ export default function TeacherDashboardClient({
   teacherCourses = [],
   publishedCourses = [],
   sessionUser = null,
+  section = "overview",
 }) {
+  const showSection = (name) => section === name;
   const router = useRouter();
   const [isMutatingCourse, startCourseTransition] = useTransition();
   const [currentUser, setCurrentUser] = useState(sessionUser);
@@ -747,8 +750,67 @@ export default function TeacherDashboardClient({
         </div>
       </div>
 
+      {/* Quick Navigation Shortcuts on Overview */}
+      {section === "overview" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            {
+              title: "শিক্ষক দৈনিক চেক-ইন",
+              desc: "আজকের উপস্থিতি ও ক্লাস লগ রেকর্ড করুন",
+              href: "/dashboard/teacher/check-in",
+              icon: Clock,
+            },
+            {
+              title: "শিক্ষার্থী ক্লাস হাজিরা",
+              desc: "১-ক্লিকে শিক্ষার্থীদের দৈনিক হাজিরা গ্রহণ করুন",
+              href: "/dashboard/teacher/attendance",
+              icon: CalendarCheck2,
+            },
+            {
+              title: "আমার কোর্স ও অ্যাসাইনমেন্ট",
+              desc: "কোর্স প্রস্তাবনা, এডিট ও নতুন অ্যাসাইনমেন্ট পরিচালনা",
+              href: "/dashboard/teacher/courses",
+              icon: BookOpen,
+            },
+            {
+              title: "তালিকাভুক্ত শিক্ষার্থী",
+              desc: "ভর্তিকৃত শিক্ষার্থীদের অগ্রগতি ও মাসিক রিপোর্ট প্রদান",
+              href: "/dashboard/teacher/students",
+              icon: Users,
+            },
+            {
+              title: "জমা পড়া অ্যাসাইনমেন্ট",
+              desc: "শিক্ষার্থীদের জমা দেওয়া টাস্ক মূল্যায়ন ও মার্কিং",
+              href: "/dashboard/teacher/submissions",
+              icon: FileCheck,
+            },
+          ].map((card) => {
+            const CardIcon = card.icon;
+            return (
+              <Link
+                key={card.href}
+                href={card.href}
+                className="card-white p-4 hover:border-[#2196F3] hover:shadow-md transition flex items-start gap-3 group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#E3F2FD] border border-[#90CAF9]/70 text-[#0D47A1] flex items-center justify-center shrink-0 group-hover:bg-[#0D47A1] group-hover:text-white transition">
+                  <CardIcon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-[#0D47A1] group-hover:text-[#2196F3] transition">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    {card.desc}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
       {/* SECTION: Teacher Daily Check-in & Class Log (শিক্ষক দৈনিক হাজিরা ও ক্লাস পরিচালনা) */}
-      {(() => {
+      {(showSection("overview") || showSection("check-in")) && (() => {
         const todayDateStr = new Date().toISOString().split("T")[0];
         const todayCheckInRecord = teacherAttendanceLogs.find((r) => r.date === todayDateStr);
 
@@ -898,6 +960,7 @@ export default function TeacherDashboardClient({
       })()}
 
       {/* SECTION: 1-Click Easy Attendance Tool ("হাজিরা নেয়ার অপশন সহজ করা") */}
+      {showSection("attendance") && (
       <div id="attendance" className="card-white space-y-6 scroll-mt-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
           <div>
@@ -1108,8 +1171,10 @@ export default function TeacherDashboardClient({
           </div>
         )}
       </div>
+      )}
 
       {/* Teacher Courses Section (Connected to main MongoDB `courses` collection via SSR) */}
+      {showSection("courses") && (
       <div id="courses" className="space-y-6 scroll-mt-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#90CAF9]/50">
           <div className="space-y-1.5">
@@ -1290,8 +1355,10 @@ export default function TeacherDashboardClient({
           </div>
         )}
       </div>
+      )}
 
       {/* Enrolled Students Table */}
+      {showSection("students") && (
       <div id="students" className="space-y-4 scroll-mt-6">
         <h2 className="text-lg font-black text-[#0D47A1]">
           তালিকাভুক্ত শিক্ষার্থীদের বিবরণ (Enrolled Students)
@@ -1362,8 +1429,10 @@ export default function TeacherDashboardClient({
           </table>
         </div>
       </div>
+      )}
 
       {/* Submitted Assignments & Grading Section */}
+      {showSection("submissions") && (
       <div id="submissions" className="space-y-4 scroll-mt-6">
         <h2 className="text-lg font-black text-[#0D47A1]">
           জমা পড়া অ্যাসাইনমেন্ট ও মূল্যায়ন (Submitted Assignments)
@@ -1431,6 +1500,7 @@ export default function TeacherDashboardClient({
           </table>
         </div>
       </div>
+      )}
 
       {/* Modal: Shared Reusable Course Creation / Edit Form (Identical to Admin) */}
       {showCourseModal && (

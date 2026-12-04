@@ -78,14 +78,26 @@ export function proxy(request) {
     }
   }
 
-  // Admin Zone
-  if (pathname.startsWith("/dashboard/admin")) {
+  // Admin Finance Zone (allows accountant alongside admin / super_admin)
+  if (pathname.startsWith("/dashboard/admin/finance")) {
+    const allowedRoles = siteConfig.routePermissions["/dashboard/admin/finance"] || [
+      "admin",
+      "super_admin",
+      "accountant",
+    ];
+    if (!allowedRoles.includes(userRole)) {
+      if (userRole === "teacher") {
+        return NextResponse.redirect(new URL("/dashboard/teacher/overview", request.url));
+      }
+      return NextResponse.redirect(new URL("/dashboard/student/overview", request.url));
+    }
+  } else if (pathname.startsWith("/dashboard/admin")) {
     const allowedRoles = siteConfig.routePermissions["/dashboard/admin"] || ["admin", "super_admin"];
     if (!allowedRoles.includes(userRole)) {
       if (userRole === "teacher") {
-        return NextResponse.redirect(new URL("/dashboard/teacher", request.url));
+        return NextResponse.redirect(new URL("/dashboard/teacher/overview", request.url));
       }
-      return NextResponse.redirect(new URL("/dashboard/student", request.url));
+      return NextResponse.redirect(new URL("/dashboard/student/overview", request.url));
     }
   }
 
