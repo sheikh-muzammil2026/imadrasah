@@ -454,8 +454,12 @@ export default function DonationClient({
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#072B66] bg-lattice text-white border border-[#2196F3]/40 flex items-center justify-between gap-2 shadow-sm">
-                  <div className="min-w-0">
+                <div className="relative overflow-hidden p-3.5 rounded-xl bg-gradient-to-r from-[#072B66] to-[#0D47A1] text-white border border-[#2196F3]/40 flex items-center justify-between gap-2 shadow-sm">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-75"
+                  />
+                  <div className="relative z-10 min-w-0">
                     <span className="text-[#90CAF9] block text-[10px] uppercase font-bold tracking-wider">
                       হিসাব নম্বর (Account Number)
                     </span>

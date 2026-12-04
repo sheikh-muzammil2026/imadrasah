@@ -51,12 +51,20 @@ body {
   font-family: var(--font-hind-siliguri), sans-serif;
 }
 
-/* Subtle Diamond Lattice Pattern */
+/* Subtle Diamond Lattice Pattern (Light Surface) */
 .bg-lattice {
   background-image: radial-gradient(rgba(33, 150, 243, 0.12) 1.5px, transparent 1.5px),
     radial-gradient(rgba(33, 150, 243, 0.12) 1.5px, #E3F2FD 1.5px);
   background-size: 32px 32px;
   background-position: 0 0, 16px 16px;
+}
+
+/* Transparent Lattice Overlay for Dark Institutional Navy Surfaces */
+.bg-lattice-dark {
+  background-image: radial-gradient(rgba(144, 202, 249, 0.18) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(144, 202, 249, 0.14) 1.25px, transparent 1.25px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
 }
 
 /* Soft Elevation Shadow */

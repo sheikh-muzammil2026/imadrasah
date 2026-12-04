@@ -33,6 +33,7 @@ import {
   Calendar,
   Sparkles,
   ShieldAlert,
+  Loader2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
@@ -79,6 +80,8 @@ export default function TeachersManagementView({
   const [teacherSearch, setTeacherSearch] = useState("");
   const [teacherStatusFilter, setTeacherStatusFilter] = useState("all");
   const [togglingStatusId, setTogglingStatusId] = useState(null);
+  const [deletingTeacher, setDeletingTeacher] = useState(null);
+  const [deletingTeacherLoading, setDeletingTeacherLoading] = useState(false);
 
   // Tab 2: Applications & CVs
   const [applications, setApplications] = useState(initialApplications);
@@ -210,6 +213,50 @@ export default function TeachersManagementView({
       toast.error("সার্ভার সংযোগে ত্রুটি।");
     } finally {
       setTogglingStatusId(null);
+    }
+  };
+
+  // Permanently Delete Teacher (with Confirmation Modal)
+  const handleConfirmDeleteTeacher = async () => {
+    if (!deletingTeacher) return;
+    const tId = deletingTeacher._id || deletingTeacher.id;
+    const tEmailLower = String(deletingTeacher.email || "").trim().toLowerCase();
+    const tCode = String(deletingTeacher.teacherId || "").trim();
+
+    setDeletingTeacherLoading(true);
+    try {
+      const res = await fetch(buildApiUrl(`/api/users/users/${encodeURIComponent(tId)}`), {
+        method: "DELETE",
+        headers: buildClientAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        toast.success(data.message || "শিক্ষকের অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।");
+        setTeachers((prev) =>
+          prev.filter((t) => String(t._id || t.id) !== String(tId))
+        );
+        setApplications((prev) =>
+          prev.filter((a) => {
+            const appEmail = String(a.email || "").trim().toLowerCase();
+            const appTid = String(a.teacherId || "").trim();
+            if (tEmailLower && appEmail === tEmailLower) return false;
+            if (tCode && appTid === tCode) return false;
+            return true;
+          })
+        );
+        if (selectedTeacherUser && String(selectedTeacherUser._id || selectedTeacherUser.id) === String(tId)) {
+          setSelectedTeacherUser(null);
+          setSelectedApp(null);
+        }
+        setDeletingTeacher(null);
+      } else {
+        toast.error(data.message || "শিক্ষক মুছে ফেলা সম্ভব হয়নি।");
+      }
+    } catch (err) {
+      console.error("Delete teacher error:", err);
+      toast.error("সার্ভার সংযোগে ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+    } finally {
+      setDeletingTeacherLoading(false);
     }
   };
 
@@ -630,6 +677,15 @@ export default function TeachersManagementView({
                             >
                               <MessageSquare className="w-3.5 h-3.5 text-[#2196F3]" />
                             </Link>
+
+                            <button
+                              type="button"
+                              onClick={() => setDeletingTeacher(t)}
+                              className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                              title="শিক্ষককে স্থায়ীভাবে মুছে ফেলুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -1123,6 +1179,105 @@ export default function TeachersManagementView({
                 className="bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-4 rounded-xl text-xs transition"
               >
                 বাতিল নিশ্চিত করুন
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Permanent Delete Teacher Confirmation */}
+      {deletingTeacher && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072B66]/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deletingTeacherLoading) {
+              setDeletingTeacher(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-teacher-modal-title"
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-5 font-bornomala"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-rose-100 pb-3.5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3
+                    id="delete-teacher-modal-title"
+                    className="font-extrabold text-base text-[#072B66]"
+                  >
+                    শিক্ষক স্থায়ীভাবে মুছে ফেলুন
+                  </h3>
+                  <p className="text-[11px] text-rose-600 font-semibold">
+                    সতর্কতা: এই কাজটি আর ফিরিয়ে আনা যাবে না
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingTeacherLoading}
+                onClick={() => setDeletingTeacher(null)}
+                aria-label="বন্ধ করুন"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-[#F8FBFF] border border-[#90CAF9]/60 p-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 font-semibold">শিক্ষকের নাম:</span>
+                <span className="font-extrabold text-[#072B66]">{deletingTeacher.name || "—"}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 font-semibold">শিক্ষক আইডি:</span>
+                <span className="font-mono font-bold text-[#0D47A1] bg-[#E3F2FD] px-2 py-0.5 rounded-md">
+                  {deletingTeacher.teacherId || "নির্ধারিত নয়"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 font-semibold">ইমেইল ঠিকানা:</span>
+                <span className="font-ubuntu-sans font-semibold text-slate-700 truncate max-w-[220px]">
+                  {deletingTeacher.email || "—"}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              আপনি কি নিশ্চিতভাবে এই শিক্ষকের অ্যাকাউন্টটি ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলতে চান? এর সাথে শিক্ষকের নিয়োগ আবেদন, ব্যাচ/১-টু-১ অ্যাসাইনমেন্ট এবং মেসেজিং পারমিশনও মুছে যাবে।
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={deletingTeacherLoading}
+                onClick={() => setDeletingTeacher(null)}
+                className="px-4 py-2 rounded-xl border border-[#90CAF9] bg-white hover:bg-[#E3F2FD] text-[#0D47A1] text-xs font-bold transition cursor-pointer disabled:opacity-50"
+              >
+                বাতিল করুন
+              </button>
+              <button
+                type="button"
+                disabled={deletingTeacherLoading}
+                onClick={handleConfirmDeleteTeacher}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer disabled:opacity-60"
+              >
+                {deletingTeacherLoading ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>মুছে ফেলা হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>স্থায়ীভাবে মুছুন</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

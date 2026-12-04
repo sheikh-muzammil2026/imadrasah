@@ -5,23 +5,31 @@ import { siteConfig } from "@/config/siteConfig";
  * Creates Nodemailer Transporter using environment variables
  */
 function createTransporter() {
-  const host = process.env.SMTP_HOST || "smtp.gmail.com";
+  const host = String(process.env.SMTP_HOST || "smtp.gmail.com").trim();
   const port = Number(process.env.SMTP_PORT) || 465;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const user = String(process.env.SMTP_USER || "").trim();
+  const pass = String(process.env.SMTP_PASS || "").replace(/\s+/g, "").trim();
 
   if (!user || !pass) {
-    return null;
+    const err = new Error(
+      "ইমেইল সার্ভার (SMTP_USER / SMTP_PASS) কনফিগার করা হয়নি। অনুগ্রহ করে .env ফাইল যাচাই করুন।"
+    );
+    err.code = "SMTP_NOT_CONFIGURED";
+    throw err;
   }
 
   return nodemailer.createTransport({
     host,
     port,
     secure: port === 465,
+    requireTLS: port === 587,
     auth: {
       user,
       pass,
     },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
   });
 }
 
@@ -32,7 +40,10 @@ export async function sendOtpEmail({ toEmail, otp, userName }) {
   const instituteNameBn = siteConfig.identity.name.bn;
   const instituteNameEn = siteConfig.identity.name.en;
   const fromAddress =
-    process.env.SMTP_FROM || `"${instituteNameEn}" <${siteConfig.contact.email}>`;
+    process.env.SMTP_FROM ||
+    (process.env.SMTP_USER
+      ? `"${instituteNameEn}" <${process.env.SMTP_USER}>`
+      : `"${instituteNameEn}" <${siteConfig.contact.email}>`);
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -86,17 +97,6 @@ export async function sendOtpEmail({ toEmail, otp, userName }) {
 
   const transporter = createTransporter();
 
-  if (!transporter) {
-    console.log(
-      `\n=========================================\n[MAILER DEV MODE - NO SMTP CREDENTIALS]\nTo: ${toEmail}\nOTP Code: ${otp}\nSubject: ইমেইল পরিবর্তনের ভেরিফিকেশন কোড\n=========================================\n`
-    );
-    return {
-      success: true,
-      simulated: true,
-      message: "SMTP তথ্য কনফিগার না থাকায় ডেভেলপমেন্ট মোডে লগ করা হয়েছে।",
-    };
-  }
-
   try {
     const info = await transporter.sendMail({
       from: fromAddress,
@@ -104,9 +104,9 @@ export async function sendOtpEmail({ toEmail, otp, userName }) {
       subject: `[${siteConfig.identity.name.shortBn}] আপনার ভেরিফিকেশন কোড: ${otp}`,
       html: htmlContent,
     });
-    return { success: true, messageId: info.messageId };
+    return { success: true, simulated: false, messageId: info.messageId };
   } catch (error) {
-    console.error("Nodemailer send error:", error);
+    console.error("Nodemailer sendOtpEmail error:", error);
     throw error;
   }
 }
@@ -118,7 +118,10 @@ export async function sendPasswordResetEmail({ toEmail, otp, userName }) {
   const instituteNameBn = siteConfig.identity.name.bn;
   const instituteNameEn = siteConfig.identity.name.en;
   const fromAddress =
-    process.env.SMTP_FROM || `"${instituteNameEn}" <${siteConfig.contact.email}>`;
+    process.env.SMTP_FROM ||
+    (process.env.SMTP_USER
+      ? `"${instituteNameEn}" <${process.env.SMTP_USER}>`
+      : `"${instituteNameEn}" <${siteConfig.contact.email}>`);
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -161,17 +164,6 @@ export async function sendPasswordResetEmail({ toEmail, otp, userName }) {
 
   const transporter = createTransporter();
 
-  if (!transporter) {
-    console.log(
-      `\n=========================================\n[MAILER DEV MODE - PASSWORD RESET]\nTo: ${toEmail}\nOTP Code: ${otp}\n=========================================\n`
-    );
-    return {
-      success: true,
-      simulated: true,
-      message: "SMTP কনফিগার না থাকায় ডেভেলপমেন্ট মোডে লগ করা হয়েছে।",
-    };
-  }
-
   try {
     const info = await transporter.sendMail({
       from: fromAddress,
@@ -179,9 +171,9 @@ export async function sendPasswordResetEmail({ toEmail, otp, userName }) {
       subject: `[${siteConfig.identity.name.shortBn}] পাসওয়ার্ড রিসেট কোড: ${otp}`,
       html: htmlContent,
     });
-    return { success: true, messageId: info.messageId };
+    return { success: true, simulated: false, messageId: info.messageId };
   } catch (error) {
-    console.error("Nodemailer send error:", error);
+    console.error("Nodemailer sendPasswordResetEmail error:", error);
     throw error;
   }
 }
@@ -282,18 +274,6 @@ export async function sendVerificationOtpEmail({
   `;
 
   const transporter = createTransporter();
-
-  if (!transporter) {
-    console.log(
-      `\n=========================================\n[MAILER DEV MODE - ${purpose.toUpperCase()}]\nTo: ${toEmail}\nOTP Code: ${otp}\nCourse: ${courseTitle || "N/A"}\n=========================================\n`
-    );
-    return {
-      success: true,
-      simulated: true,
-      devOtp: process.env.NODE_ENV !== "production" ? otp : undefined,
-      message: "SMTP কনফিগার না থাকায় ডেভেলপমেন্ট মোডে কনসোলে কোড লগ করা হয়েছে।",
-    };
-  }
 
   try {
     const info = await transporter.sendMail({

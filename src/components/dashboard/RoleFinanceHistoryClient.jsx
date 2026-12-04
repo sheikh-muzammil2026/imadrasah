@@ -106,8 +106,12 @@ export default function RoleFinanceHistoryClient({
   return (
     <div className="space-y-6 font-bornomala pb-10">
       {/* Hero Banner */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] bg-lattice text-white p-6 sm:p-7 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.22)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-        <div className="space-y-1.5">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white p-6 sm:p-7 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.22)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-75"
+        />
+        <div className="relative z-10 space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-0.5 text-[11px] font-bold text-[#E3F2FD]">
             <Wallet className="w-3.5 h-3.5 text-[#90CAF9]" />
             <span>{isTeacher ? "শিক্ষক আর্থিক পোর্টাল" : "শিক্ষার্থী পেমেন্ট পোর্টাল"}</span>

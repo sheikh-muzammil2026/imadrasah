@@ -552,8 +552,12 @@ function CourseApplyModalContent({
           className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-[#90CAF9]/70 overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-200 font-bornomala"
         >
           {/* Modal Header */}
-          <div className="bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#1565C0] bg-lattice px-6 py-5 text-white flex items-start justify-between gap-4">
-            <div className="min-w-0">
+          <div className="relative overflow-hidden bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#1565C0] px-6 py-5 text-white flex items-start justify-between gap-4">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-75"
+            />
+            <div className="relative z-10 min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold text-[#E3F2FD]">
                   <UserPlus className="w-3.5 h-3.5" />
@@ -594,7 +598,7 @@ function CourseApplyModalContent({
               type="button"
               onClick={() => onClose?.()}
               aria-label="মোডাল বন্ধ করুন"
-              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0 cursor-pointer"
+              className="relative z-10 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -708,7 +712,12 @@ function CourseApplyModalContent({
               /* STEP 01: MANUAL BANK & MOBILE PAYMENT ACCOUNTS + PAYMENT PROOF FORM */
               <form onSubmit={handlePaymentNext} className="space-y-5">
                 {/* Official Bank Account Card */}
-                <div className="rounded-2xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] bg-lattice text-white p-4 sm:p-5 space-y-3 border border-[#2196F3]/40 shadow-md">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white p-4 sm:p-5 border border-[#2196F3]/40 shadow-md">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-75"
+                  />
+                  <div className="relative z-10 space-y-3">
                   <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
@@ -772,6 +781,7 @@ function CourseApplyModalContent({
                         </>
                       )}
                     </button>
+                  </div>
                   </div>
                 </div>
 

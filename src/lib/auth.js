@@ -55,10 +55,15 @@ export const auth = betterAuth({
   },
   socialProviders,
   user: {
+    modelName: "users",
     additionalFields: {
       role: {
         type: "string",
         defaultValue: "student",
+      },
+      status: {
+        type: "string",
+        defaultValue: "active",
       },
     },
   },
@@ -66,32 +71,13 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          try {
-            const normalizedEmail = String(user?.email || "").trim().toLowerCase();
-            if (!normalizedEmail) return { data: user };
-
-            // Preserve existing institutional roles (admin, super_admin, teacher, student) from 'users'
-            const existingLegacyUser = await db
-              .collection("users")
-              .findOne({ email: normalizedEmail });
-
-            if (existingLegacyUser) {
-              return {
-                data: {
-                  ...user,
-                  name: user.name || existingLegacyUser.name || "শিক্ষার্থী",
-                  role: existingLegacyUser.role || "student",
-                  image: user.image || existingLegacyUser.image || null,
-                },
-              };
-            }
-          } catch (err) {
-            console.error("Better Auth user.create.before hook error:", err);
-          }
+          const normalizedEmail = String(user?.email || "").trim().toLowerCase();
           return {
             data: {
               ...user,
+              email: normalizedEmail || user.email,
               role: user.role || "student",
+              status: user.status || "active",
             },
           };
         },

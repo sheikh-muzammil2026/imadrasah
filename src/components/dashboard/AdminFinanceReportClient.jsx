@@ -115,8 +115,12 @@ export default function AdminFinanceReportClient({ initialReport }) {
   return (
     <div className="space-y-6 font-bornomala pb-10">
       {/* Top Action Header */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] bg-lattice text-white p-6 sm:p-7 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.22)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
-        <div className="space-y-1.5">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] text-white p-6 sm:p-7 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.22)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-75"
+        />
+        <div className="relative z-10 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-bold text-[#90CAF9]">
             <Link href="/dashboard/admin/finance" className="hover:underline inline-flex items-center gap-1">
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -222,8 +226,12 @@ export default function AdminFinanceReportClient({ initialReport }) {
             </div>
           </div>
 
-          <div className="md:col-span-4 rounded-3xl bg-gradient-to-br from-[#072B66] to-[#0D47A1] bg-lattice text-white p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.22)] flex items-center justify-between">
-            <div>
+          <div className="relative overflow-hidden md:col-span-4 rounded-3xl bg-gradient-to-br from-[#072B66] to-[#0D47A1] text-white p-6 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.22)] flex items-center justify-between">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-75"
+            />
+            <div className="relative z-10">
               <span className="text-xs font-bold text-[#90CAF9] flex items-center gap-1.5">
                 <Wallet className="w-4 h-4 text-[#90CAF9]" />
                 <span>মাসিক নিট ব্যালেন্স</span>
