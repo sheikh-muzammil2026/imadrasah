@@ -1,5 +1,7 @@
-import StudentsManagementView from "@/components/dashboard/StudentsManagementView";
+import AdminStudentsSectionLoader from "@/components/dashboard/AdminStudentsSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function StudentsDirectoryPage() {
-  return <StudentsManagementView section="directory" />;
+  return <AdminStudentsSectionLoader section="directory" />;
 }

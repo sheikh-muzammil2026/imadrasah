@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
+import { buildApiUrl } from "@/lib/api-client";
 
 const DEFAULT_SUGGESTIONS = [
   "কোর্স ও ফি সম্পর্কে জানুন",
@@ -113,7 +114,7 @@ export default function FloatingChatbot() {
         .slice(-6)
         .map((m) => ({ role: m.role, content: m.content }));
 
-      const res = await fetch("/api/chatbot", {
+      const res = await fetch(buildApiUrl("/api/chatbot"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

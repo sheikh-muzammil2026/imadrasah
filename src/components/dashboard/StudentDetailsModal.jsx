@@ -33,6 +33,7 @@ import {
   Layers,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
 const EMPTY_FALLBACK = "তথ্য দেওয়া হয়নি";
 
@@ -156,11 +157,57 @@ export default function StudentDetailsModal({
   const printRef = useRef(null);
   const [freshData, setFreshData] = useState(null);
   const [loadingFresh, setLoadingFresh] = useState(false);
+  const [financeHistory, setFinanceHistory] = useState(null);
 
   const isAdmissionMode = mode === "admission";
   const targetId = isAdmissionMode
     ? enrollment?._id || enrollment?.id || null
     : student?._id || student?.id || null;
+
+  const financeStudentEmail = (
+    isAdmissionMode ? enrollment?.userEmail : student?.email
+  )?.trim()?.toLowerCase() || "";
+  const financeStudentId = (
+    isAdmissionMode ? enrollment?.studentId : student?.studentId
+  )?.trim() || "";
+  const financeCacheKey = `${targetId || ""}|${financeStudentEmail}|${financeStudentId}`;
+
+  // Fetch student finance payment history for Admin view (silently skipped for non-admin roles)
+  useEffect(() => {
+    if (!isOpen || isAdmissionMode || (!targetId && !financeStudentEmail)) return;
+
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (financeStudentEmail) params.set("email", financeStudentEmail);
+    if (financeStudentId) params.set("studentId", financeStudentId);
+
+    fetch(
+      buildApiUrl(
+        `/api/finance/user-history/${encodeURIComponent(targetId || "lookup")}?${params.toString()}`
+      ),
+      { headers: buildClientAuthHeaders() }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.success) {
+          setFinanceHistory({
+            cacheKey: financeCacheKey,
+            summary: data.summary || { totalIncome: 0, totalExpense: 0, count: 0 },
+            transactions: Array.isArray(data.transactions) ? data.transactions : [],
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isAdmissionMode, targetId, financeStudentEmail, financeStudentId, financeCacheKey]);
+
+  const activeFinanceHistory =
+    !isAdmissionMode && financeHistory && financeHistory.cacheKey === financeCacheKey
+      ? financeHistory
+      : null;
 
   // Fetch complete fresh MongoDB record when modal opens
   useEffect(() => {
@@ -174,7 +221,9 @@ export default function StudentDetailsModal({
           ? `/api/course-enrollments/${encodeURIComponent(targetId)}`
           : `/api/users/users/${encodeURIComponent(targetId)}`;
 
-        const res = await fetch(endpoint);
+        const res = await fetch(buildApiUrl(endpoint), {
+          headers: buildClientAuthHeaders(),
+        });
         const data = await res.json().catch(() => ({}));
         if (!cancelled && res.ok && data.success) {
           setFreshData({
@@ -662,6 +711,33 @@ export default function StudentDetailsModal({
                       value={admissionDoc?.paymentMethod}
                     />
                     <InfoCell
+                      icon={CreditCard}
+                      label="প্রদত্ত অর্থ"
+                      value={
+                        hasVal(admissionDoc?.paidAmount)
+                          ? `${admissionDoc?.currency || "BDT"} ${admissionDoc.paidAmount}`
+                          : EMPTY_FALLBACK
+                      }
+                      mono
+                    />
+                    <InfoCell
+                      icon={Hash}
+                      label="ট্রানজেকশন আইডি (TxnID)"
+                      value={admissionDoc?.transactionId}
+                      mono
+                    />
+                    <InfoCell
+                      icon={Phone}
+                      label="প্রেরকের নম্বর / হিসাব"
+                      value={admissionDoc?.senderNumber}
+                      mono
+                    />
+                    <InfoCell
+                      icon={Calendar}
+                      label="পেমেন্টের তারিখ"
+                      value={formatDateBn(admissionDoc?.paymentDate)}
+                    />
+                    <InfoCell
                       icon={User}
                       label="লিংকড ইউজার আইডি"
                       value={admissionDoc?.userId}
@@ -765,10 +841,22 @@ export default function StudentDetailsModal({
                                   <p>
                                     <span className="text-slate-400 font-bold">ফি / পেমেন্ট: </span>
                                     <span className="font-semibold text-[#072B66]">
-                                      {hasVal(enr.fee) ? enr.fee : EMPTY_FALLBACK}
+                                      {hasVal(enr.paidAmount)
+                                        ? `${enr.currency || "BDT"} ${enr.paidAmount}`
+                                        : hasVal(enr.fee)
+                                          ? enr.fee
+                                          : EMPTY_FALLBACK}
                                       {hasVal(enr.paymentMethod) ? ` (${enr.paymentMethod})` : ""}
                                     </span>
                                   </p>
+                                  {hasVal(enr.transactionId) && (
+                                    <p>
+                                      <span className="text-slate-400 font-bold">ট্রানজেকশন আইডি: </span>
+                                      <span className="font-mono font-semibold text-[#0D47A1]">
+                                        {enr.transactionId}
+                                      </span>
+                                    </p>
+                                  )}
                                   {hasVal(enr.adminFeedback) && (
                                     <p className="sm:col-span-2 text-red-600">
                                       <span className="font-bold">অ্যাডমিন মন্তব্য: </span>
@@ -840,13 +928,80 @@ export default function StudentDetailsModal({
                       </p>
                     )}
                   </section>
+                  {/* Student Mode Section 5 (Admin): আর্থিক ও ফি পেমেন্ট ইতিহাস */}
+                  {activeFinanceHistory && (
+                    <section className="space-y-3">
+                      <SectionHeading
+                        numberBn="৫"
+                        icon={CreditCard}
+                        titleBn="আর্থিক ও ফি পেমেন্ট ইতিহাস"
+                        titleEn="Fee & Finance Report History"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-4 py-3 flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-600">মোট পরিশোধিত ফি</span>
+                          <span className="text-base font-black text-emerald-700">
+                            ৳{Number(activeFinanceHistory.summary?.totalIncome || 0).toLocaleString("bn-BD")}
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/60 px-4 py-3 flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-600">মোট রসিদ / লেনদেন</span>
+                          <span className="text-base font-black text-[#072B66]">
+                            {Number(activeFinanceHistory.summary?.count || 0).toLocaleString("bn-BD")}টি
+                          </span>
+                        </div>
+                      </div>
+
+                      {activeFinanceHistory.transactions.length > 0 ? (
+                        <div className="overflow-x-auto rounded-xl border border-[#90CAF9]/50">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-[#E3F2FD] text-[#072B66] font-bold">
+                              <tr>
+                                <th className="p-2.5">ভাউচার নং</th>
+                                <th className="p-2.5">তারিখ</th>
+                                <th className="p-2.5">খাত ও পেমেন্ট মাধ্যম</th>
+                                <th className="p-2.5 text-right">পরিমাণ</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 bg-white">
+                              {activeFinanceHistory.transactions.map((tx) => (
+                                <tr key={tx._id}>
+                                  <td className="p-2.5 font-mono font-bold text-[#0D47A1]">
+                                    {tx.voucherNo || "—"}
+                                  </td>
+                                  <td className="p-2.5 text-slate-600">{tx.date || "—"}</td>
+                                  <td className="p-2.5 text-slate-700">
+                                    <span className="font-bold block">{tx.categoryName}</span>
+                                    <span className="text-[10px] text-slate-400">
+                                      {tx.paymentMethod}
+                                      {tx.transactionId || tx.reference
+                                        ? ` • TxnID: ${tx.transactionId || tx.reference}`
+                                        : ""}
+                                    </span>
+                                  </td>
+                                  <td className="p-2.5 text-right font-extrabold text-emerald-700">
+                                    {tx.currency === "USD" ? "$" : "৳"}
+                                    {Number(tx.amount || 0).toLocaleString("bn-BD")}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-400 italic bg-[#F8FBFF] border border-[#90CAF9]/35 rounded-xl px-3.5 py-2.5">
+                          এই শিক্ষার্থীর নামে এখনও কোনো অনুমোদিত পেমেন্ট ভাউচার লিপিবদ্ধ হয়নি।
+                        </p>
+                      )}
+                    </section>
+                  )}
                 </>
               )}
 
               {/* LAST SECTION: সময়রেখা ও সিস্টেম মেটাডাটা */}
               <section className="space-y-3">
                 <SectionHeading
-                  numberBn={isAdmissionMode ? "৪" : "৫"}
+                  numberBn={isAdmissionMode ? "৪" : activeFinanceHistory ? "৬" : "৫"}
                   icon={Clock}
                   titleBn="সময়রেখা ও রেকর্ড তথ্য"
                   titleEn="Timestamps & Record Metadata"

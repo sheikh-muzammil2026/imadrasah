@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 import {
   User,
@@ -23,28 +23,34 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { getCurrentUser, setCurrentUser, initStore } from "@/lib/store";
+import { setCurrentUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
-export default function ProfileSettingsView({ section = "general" }) {
-  const [currentUserData, setCurrentUserData] = useState(null);
-  const [loadingProfile, setLoadingProfile] = useState(true);
+export default function ProfileSettingsView({
+  section = "general",
+  sessionUser = null,
+  initialProfile = null,
+}) {
+  const seedUser = initialProfile || sessionUser || null;
+  const [currentUserData, setCurrentUserData] = useState(seedUser);
+  const loadingProfile = false;
 
   const activeTab = section;
 
   // 1. General Profile State
   const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    bio: "",
-    designation: "",
-    address: "",
-    gender: "",
+    name: seedUser?.name || "",
+    phone: seedUser?.phone || "",
+    bio: seedUser?.bio || "",
+    designation: seedUser?.designation || "",
+    address: seedUser?.address || "",
+    gender: seedUser?.gender || "",
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
   // 2. Avatar Upload State
-  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(seedUser?.image || null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // 3. Password Change State
@@ -75,10 +81,13 @@ export default function ProfileSettingsView({ section = "general" }) {
   const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
   const [verifyingEmailOtp, setVerifyingEmailOtp] = useState(false);
 
-  // Load User Data from Store & API
+  // Refresh User Data from Express API on demand
   const fetchUserProfile = async (userEmail) => {
     try {
-      const res = await fetch(`/api/users/profile?email=${encodeURIComponent(userEmail)}`);
+      const res = await fetch(
+        buildApiUrl(`/api/users/profile?email=${encodeURIComponent(userEmail)}`),
+        { headers: buildClientAuthHeaders() }
+      );
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success && data.user) {
         setCurrentUserData(data.user);
@@ -91,35 +100,12 @@ export default function ProfileSettingsView({ section = "general" }) {
           gender: data.user.gender || "",
         });
         setAvatarPreview(data.user.image || null);
-        // Sync local store
         setCurrentUser({ ...data.user });
       }
     } catch (err) {
       console.error("Error loading user profile:", err);
-    } finally {
-      setLoadingProfile(false);
     }
   };
-
-  useEffect(() => {
-    initStore();
-    const stored = getCurrentUser();
-    if (stored) {
-      setCurrentUserData(stored);
-      setFormData({
-        name: stored.name || "",
-        phone: stored.phone || "",
-        bio: stored.bio || "",
-        designation: stored.designation || "",
-        address: stored.address || "",
-        gender: stored.gender || "",
-      });
-      setAvatarPreview(stored.image || null);
-      fetchUserProfile(stored.email);
-    } else {
-      setLoadingProfile(false);
-    }
-  }, []);
 
   // Handler: Avatar Upload to Cloudinary & Update DB
   const handleAvatarSelect = async (e) => {
@@ -141,12 +127,21 @@ export default function ProfileSettingsView({ section = "general" }) {
     setUploadingAvatar(true);
 
     try {
-      const uploadData = new FormData();
-      uploadData.append("file", file);
+      const fileData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => reject(new Error("ছবি পড়তে সমস্যা হয়েছে।"));
+        reader.readAsDataURL(file);
+      });
 
-      const res = await fetch("/api/users/upload-avatar", {
+      const res = await fetch(buildApiUrl("/api/users/upload-avatar"), {
         method: "POST",
-        body: uploadData,
+        headers: buildClientAuthHeaders(),
+        body: JSON.stringify({
+          fileData,
+          fileName: file.name,
+          fileSize: file.size,
+        }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -157,9 +152,9 @@ export default function ProfileSettingsView({ section = "general" }) {
       const imageUrl = data.url;
 
       // Update Profile DB with new image
-      const updateRes = await fetch("/api/users/profile", {
+      const updateRes = await fetch(buildApiUrl("/api/users/profile"), {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           email: currentUserData.email,
           image: imageUrl,
@@ -194,9 +189,9 @@ export default function ProfileSettingsView({ section = "general" }) {
 
     setSavingProfile(true);
     try {
-      const res = await fetch("/api/users/profile", {
+      const res = await fetch(buildApiUrl("/api/users/profile"), {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           email: currentUserData.email,
           name: formData.name.trim(),
@@ -243,9 +238,9 @@ export default function ProfileSettingsView({ section = "general" }) {
 
     setSavingPassword(true);
     try {
-      const res = await fetch("/api/users/change-password", {
+      const res = await fetch(buildApiUrl("/api/users/change-password"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           email: currentUserData.email,
           currentPassword: passwordForm.currentPassword,
@@ -279,9 +274,9 @@ export default function ProfileSettingsView({ section = "general" }) {
 
     setSendingEmailOtp(true);
     try {
-      const res = await fetch("/api/users/request-email-change", {
+      const res = await fetch(buildApiUrl("/api/users/request-email-change"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           currentEmail: currentUserData.email,
           newEmail: emailForm.newEmail.trim(),
@@ -315,9 +310,9 @@ export default function ProfileSettingsView({ section = "general" }) {
 
     setVerifyingEmailOtp(true);
     try {
-      const res = await fetch("/api/users/verify-email-change", {
+      const res = await fetch(buildApiUrl("/api/users/verify-email-change"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           currentEmail: currentUserData.email,
           newEmail: emailForm.newEmail.trim(),
@@ -349,9 +344,9 @@ export default function ProfileSettingsView({ section = "general" }) {
   const handleSendForgotOtp = async () => {
     setForgotLoading(true);
     try {
-      const res = await fetch("/api/users/forgot-password", {
+      const res = await fetch(buildApiUrl("/api/users/forgot-password"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ email: currentUserData.email }),
       });
       const data = await res.json().catch(() => ({}));
@@ -382,9 +377,9 @@ export default function ProfileSettingsView({ section = "general" }) {
 
     setForgotLoading(true);
     try {
-      const res = await fetch("/api/users/reset-password-otp", {
+      const res = await fetch(buildApiUrl("/api/users/reset-password-otp"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           email: currentUserData.email,
           otp: forgotOtp.trim(),

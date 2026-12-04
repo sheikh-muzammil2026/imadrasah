@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import {
   GraduationCap,
@@ -15,53 +15,31 @@ import {
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
 
-export default function FacultySection() {
-  const [facultyList, setFacultyList] = useState(siteConfig.faculty || []);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    async function loadTeachers() {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/users/users?role=teacher");
-        if (res.ok) {
-          const data = await res.json().catch(() => []);
-          if (Array.isArray(data) && data.length > 0) {
-            const formatted = data.map((t, idx) => {
-              const fallback =
-                siteConfig.faculty?.[idx % siteConfig.faculty.length] || {};
-              return {
-                id: t.id || t._id || `teacher-${idx}`,
-                name: t.name || fallback.name || "সম্মানিত উস্তাদ",
-                nameEn: t.nameEn || fallback.nameEn,
-                designation:
-                  t.designation || fallback.designation || "প্রশিক্ষক ও শিক্ষক",
-                department:
-                  t.department || fallback.department || "কুরআন শিক্ষা বিভাগ",
-                qualification:
-                  t.qualification ||
-                  fallback.qualification ||
-                  "সনদপ্রাপ্ত ক্বারী ও আন্তর্জাতিক প্রশিক্ষক",
-                experience:
-                  t.experience || fallback.experience || "অভিজ্ঞ শিক্ষক",
-                specialty:
-                  t.specialty || fallback.specialty || "১-টু-১ তাজবীদ ও মাশক",
-                gender: t.gender || fallback.gender || "male",
-                image: t.image || t.avatar || fallback.image,
-              };
-            });
-            setFacultyList(formatted);
-          }
-        }
-      } catch (err) {
-        console.error("Error loading teachers for faculty section:", err);
-      } finally {
-        setLoading(false);
-      }
+export default function FacultySection({ initialFaculty = [] }) {
+  const facultyList = useMemo(() => {
+    if (Array.isArray(initialFaculty) && initialFaculty.length > 0) {
+      return initialFaculty.map((t, idx) => {
+        const fallback = siteConfig.faculty?.[idx % (siteConfig.faculty?.length || 1)] || {};
+        return {
+          id: t.id || t._id || `teacher-${idx}`,
+          name: t.name || fallback.name || "সম্মানিত উস্তাদ",
+          nameEn: t.nameEn || fallback.nameEn,
+          designation: t.designation || fallback.designation || "প্রশিক্ষক ও শিক্ষক",
+          department: t.department || fallback.department || "কুরআন শিক্ষা বিভাগ",
+          qualification:
+            t.qualification ||
+            fallback.qualification ||
+            "সনদপ্রাপ্ত ক্বারী ও আন্তর্জাতিক প্রশিক্ষক",
+          experience: t.experience || fallback.experience || "অভিজ্ঞ শিক্ষক",
+          specialty: t.specialty || fallback.specialty || "১-টু-১ তাজবীদ ও মাশক",
+          gender: t.gender || fallback.gender || "male",
+          image: t.image || t.avatar || fallback.image,
+        };
+      });
     }
-
-    loadTeachers();
-  }, []);
+    return siteConfig.faculty || [];
+  }, [initialFaculty]);
+  const loading = false;
 
   // Ensure enough cards for a seamless infinite loop on ultra-wide screens
   const loopTrack = useMemo(() => {

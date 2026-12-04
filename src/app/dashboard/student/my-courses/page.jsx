@@ -1,5 +1,7 @@
-import StudentDashboardView from "@/components/dashboard/StudentDashboardView";
+import StudentSectionLoader from "@/components/dashboard/StudentSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function StudentMyCoursesPage() {
-  return <StudentDashboardView section="my-courses" />;
+  return <StudentSectionLoader section="my-courses" />;
 }

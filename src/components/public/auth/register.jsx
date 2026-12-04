@@ -27,6 +27,7 @@ import { registerUser, initStore } from "@/lib/store";
 import { authClient } from "@/lib/auth-client";
 import { siteConfig } from "@/config/siteConfig";
 import { validateEmailSyntax, toBengaliDigits } from "@/lib/email-validation";
+import { buildApiUrl } from "@/lib/api-client";
 
 export default function RegisterComponent() {
   const router = useRouter();
@@ -100,7 +101,7 @@ export default function RegisterComponent() {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/verify-email", {
+        const res = await fetch(buildApiUrl("/api/verify-email"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: syntax.normalized }),
@@ -192,12 +193,21 @@ export default function RegisterComponent() {
     setUploadingAvatar(true);
 
     try {
-      const uploadData = new FormData();
-      uploadData.append("file", file);
+      const fileData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => reject(new Error("ছবি পড়তে সমস্যা হয়েছে।"));
+        reader.readAsDataURL(file);
+      });
 
-      const res = await fetch("/api/users/upload-avatar", {
+      const res = await fetch(buildApiUrl("/api/users/upload-avatar"), {
         method: "POST",
-        body: uploadData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileData,
+          fileName: file.name,
+          fileSize: file.size,
+        }),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -257,7 +267,7 @@ export default function RegisterComponent() {
 
     setSendingOtp(true);
     try {
-      const res = await fetch("/api/auth/send-register-otp", {
+      const res = await fetch(buildApiUrl("/api/auth/send-register-otp"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

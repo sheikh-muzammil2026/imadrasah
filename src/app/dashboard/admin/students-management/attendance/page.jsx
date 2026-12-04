@@ -1,5 +1,7 @@
-import StudentsManagementView from "@/components/dashboard/StudentsManagementView";
+import AdminStudentsSectionLoader from "@/components/dashboard/AdminStudentsSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function StudentsAttendancePage() {
-  return <StudentsManagementView section="attendance" />;
+  return <AdminStudentsSectionLoader section="attendance" />;
 }

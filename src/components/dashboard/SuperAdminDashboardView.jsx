@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ShieldAlert,
@@ -29,79 +29,44 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
-import { getCurrentUser, getStoredData, initStore } from "@/lib/store";
+import { getCurrentUser } from "@/lib/store";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
-export default function SuperAdminDashboardView({ section = "overview" }) {
+export default function SuperAdminDashboardView({
+  section = "overview",
+  sessionUser = null,
+  initialStats = { totalAdmins: 0, totalTeachers: 0, totalStudents: 0, totalLogs: 0 },
+  initialAdmins = [],
+  initialAuditLogs = [],
+}) {
   const activeTab = section;
-  const [currentUser, setCurrentUser] = useState(null);
+  const currentUser = sessionUser;
 
   // Audit Logs State
-  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLogs, setAuditLogs] = useState(initialAuditLogs);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [logFilterAction, setLogFilterAction] = useState("all");
   const [logSearchEmail, setLogSearchEmail] = useState("");
   const [logLimit, setLogLimit] = useState(25);
 
   // Admin Users State
-  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminUsers, setAdminUsers] = useState(initialAdmins);
   const [loadingAdmins, setLoadingAdmins] = useState(false);
   const [targetAdminForRole, setTargetAdminForRole] = useState(null);
   const [newRoleConfirm, setNewRoleConfirm] = useState("");
 
   // System Stats
-  const [stats, setStats] = useState({
-    totalAdmins: 0,
-    totalTeachers: 0,
-    totalStudents: 0,
-    totalLogs: 0,
-  });
-
-  const loadData = async () => {
-    initStore();
-    const curr = getCurrentUser();
-    setCurrentUser(curr);
-
-    // Fetch live system stats
-    try {
-      const resStats = await fetch("/api/users/stats");
-      const dataStats = await resStats.json().catch(() => ({}));
-      if (dataStats.success && dataStats.stats) {
-        setStats({
-          totalAdmins: dataStats.stats.totalAdmins || 0,
-          totalTeachers: dataStats.stats.experiencedTeachers || 0,
-          totalStudents: dataStats.stats.registeredStudents || 0,
-          totalLogs: dataStats.stats.totalLogs || 0,
-        });
-      }
-    } catch {
-      // Ignore stats error
-    }
-
-    // 1. Fetch Audit Logs
-    fetchAuditLogs();
-
-    // 2. Fetch Admin Users
-    fetchAdminUsers();
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  const [stats, setStats] = useState(initialStats);
 
   const fetchAuditLogs = async () => {
     setLoadingLogs(true);
     try {
-      const curr = getCurrentUser();
       let url = `/api/users/audit-logs?limit=${logLimit}`;
       if (logFilterAction !== "all") url += `&action=${encodeURIComponent(logFilterAction)}`;
       if (logSearchEmail.trim()) url += `&actorEmail=${encodeURIComponent(logSearchEmail.trim())}`;
 
-      const res = await fetch(url, {
-        headers: {
-          "x-user-id": curr?.id || "",
-          "x-user-role": curr?.role || "super_admin",
-          "x-user-email": curr?.email || "",
-        },
+      const res = await fetch(buildApiUrl(url), {
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (data.success && Array.isArray(data.logs)) {
@@ -120,13 +85,8 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
   const fetchAdminUsers = async () => {
     setLoadingAdmins(true);
     try {
-      const curr = getCurrentUser();
-      const res = await fetch("/api/users/users", {
-        headers: {
-          "x-user-id": curr?.id || "",
-          "x-user-role": curr?.role || "super_admin",
-          "x-user-email": curr?.email || "",
-        },
+      const res = await fetch(buildApiUrl("/api/users/users"), {
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => []);
       if (Array.isArray(data)) {
@@ -146,17 +106,38 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
     }
   };
 
+  const loadData = async () => {
+    try {
+      const resStats = await fetch(buildApiUrl("/api/users/stats"), {
+        headers: buildClientAuthHeaders(),
+      });
+      const dataStats = await resStats.json().catch(() => ({}));
+      if (dataStats.success && dataStats.stats) {
+        setStats({
+          totalAdmins: dataStats.stats.totalAdmins || 0,
+          totalTeachers: dataStats.stats.experiencedTeachers || 0,
+          totalStudents: dataStats.stats.registeredStudents || 0,
+          totalLogs: dataStats.stats.totalLogs || 0,
+        });
+      }
+    } catch {
+      // Ignore stats error
+    }
+    await Promise.all([fetchAuditLogs(), fetchAdminUsers()]);
+  };
+
   const handleToggleAdminStatus = async (userId, currentStatus) => {
     const newStatus = currentStatus === "suspended" ? "active" : "suspended";
+    const actor = currentUser || getCurrentUser();
     try {
-      const res = await fetch(`/api/users/users/${userId}/status`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${userId}/status`), {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser?.id || "",
+        headers: buildClientAuthHeaders({
+          "x-user-id": actor?.id || "",
           "x-user-role": "super_admin",
-          "x-user-email": currentUser?.email || "",
-        },
+          "x-user-email": actor?.email || "",
+        }),
+        body: JSON.stringify({ status: newStatus }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -165,16 +146,10 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
           prev.map((u) => (u._id === userId || u.id === userId ? { ...u, status: data.status } : u))
         );
       } else {
-        setAdminUsers((prev) =>
-          prev.map((u) => (u._id === userId || u.id === userId ? { ...u, status: newStatus } : u))
-        );
-        toast.success(`অ্যাকাউন্টটি ${newStatus === "active" ? "সক্রিয়" : "স্থগিত"} করা হয়েছে!`);
+        toast.error(data.message || "অ্যাকাউন্ট স্থিতি পরিবর্তন করা যায়নি।");
       }
     } catch {
-      setAdminUsers((prev) =>
-        prev.map((u) => (u._id === userId || u.id === userId ? { ...u, status: newStatus } : u))
-      );
-      toast.success(`অ্যাকাউন্টটি ${newStatus === "active" ? "সক্রিয়" : "স্থগিত"} করা হয়েছে!`);
+      toast.error("সার্ভারের সাথে সংযোগে সমস্যা হয়েছে।");
     }
     fetchAuditLogs();
   };
@@ -182,16 +157,16 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
   const handleConfirmRoleChange = async () => {
     if (!targetAdminForRole || !newRoleConfirm) return;
     const userId = targetAdminForRole._id || targetAdminForRole.id;
+    const actor = currentUser || getCurrentUser();
 
     try {
-      const res = await fetch(`/api/users/users/${userId}/role`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${userId}/role`), {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser?.id || "",
+        headers: buildClientAuthHeaders({
+          "x-user-id": actor?.id || "",
           "x-user-role": "super_admin",
-          "x-user-email": currentUser?.email || "",
-        },
+          "x-user-email": actor?.email || "",
+        }),
         body: JSON.stringify({ role: newRoleConfirm }),
       });
       const data = await res.json().catch(() => ({}));
@@ -201,16 +176,10 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
           prev.map((u) => (u._id === userId || u.id === userId ? { ...u, role: newRoleConfirm } : u))
         );
       } else {
-        setAdminUsers((prev) =>
-          prev.map((u) => (u._id === userId || u.id === userId ? { ...u, role: newRoleConfirm } : u))
-        );
-        toast.success(`রোল সফলভাবে ${newRoleConfirm} এ আপডেট হয়েছে!`);
+        toast.error(data.message || "রোল পরিবর্তন করা যায়নি।");
       }
     } catch {
-      setAdminUsers((prev) =>
-        prev.map((u) => (u._id === userId || u.id === userId ? { ...u, role: newRoleConfirm } : u))
-      );
-      toast.success(`রোল সফলভাবে ${newRoleConfirm} এ আপডেট হয়েছে!`);
+      toast.error("সার্ভারের সাথে সংযোগে সমস্যা হয়েছে।");
     } finally {
       setTargetAdminForRole(null);
       setNewRoleConfirm("");
@@ -667,11 +636,11 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
                   প্রাতিষ্ঠানিক নাম ও ব্র্যান্ডিং
                 </span>
                 <div className="space-y-1 text-slate-700">
-                  <p><span className="font-semibold text-slate-500">পূর্ণ বাংলা নাম:</span> {siteConfig.identity.name.bn}</p>
-                  <p><span className="font-semibold text-slate-500">English Name:</span> {siteConfig.identity.name.en}</p>
-                  <p><span className="font-semibold text-slate-500">Arabic Name:</span> {siteConfig.identity.name.ar}</p>
-                  <p><span className="font-semibold text-slate-500">সংক্ষিপ্ত নাম (Short Bn):</span> {siteConfig.identity.name.shortBn}</p>
-                  <p><span className="font-semibold text-slate-500">Short En:</span> {siteConfig.identity.name.shortEn}</p>
+                  <p><span className="font-semibold text-slate-500">পূর্ণ বাংলা নাম:</span> {siteConfig.identity?.name?.bn || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">English Name:</span> {siteConfig.identity?.name?.en || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">সংক্ষিপ্ত নাম (Short Bn):</span> {siteConfig.identity?.name?.shortBn || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">Short En:</span> {siteConfig.identity?.name?.shortEn || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">প্রতিষ্ঠাকাল:</span> {siteConfig.identity?.establishedYear || "তথ্য দেওয়া হয়নি"}</p>
                 </div>
               </div>
 
@@ -682,9 +651,30 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
                   কেন্দ্রীয় পরিচালনা পরিষদ
                 </span>
                 <div className="space-y-1 text-slate-700">
-                  <p><span className="font-semibold text-slate-500">চেয়ারম্যান:</span> {siteConfig.identity.leadership.chairman.name} ({siteConfig.identity.leadership.chairman.title})</p>
-                  <p><span className="font-semibold text-slate-500">প্রতিষ্ঠাতা:</span> {siteConfig.identity.founder.name} ({siteConfig.identity.founder.title})</p>
-                  <p><span className="font-semibold text-slate-500">সাধারণ সম্পাদক:</span> {siteConfig.identity.leadership.generalSecretary.name}</p>
+                  <p>
+                    <span className="font-semibold text-slate-500">চেয়ারম্যান:</span>{" "}
+                    {siteConfig.identity?.leadership?.chairman?.name || "তথ্য দেওয়া হয়নি"}
+                    {(siteConfig.identity?.leadership?.chairman?.roleBn || siteConfig.identity?.leadership?.chairman?.title)
+                      ? ` (${siteConfig.identity?.leadership?.chairman?.roleBn || siteConfig.identity?.leadership?.chairman?.title})`
+                      : ""}
+                  </p>
+                  <p>
+                    <span className="font-semibold text-slate-500">প্রতিষ্ঠাতা:</span>{" "}
+                    {siteConfig.identity?.founder?.name || "তথ্য দেওয়া হয়নি"}
+                    {(siteConfig.identity?.founder?.roleBn || siteConfig.identity?.founder?.title)
+                      ? ` (${siteConfig.identity?.founder?.roleBn || siteConfig.identity?.founder?.title})`
+                      : ""}
+                  </p>
+                  {siteConfig.identity?.leadership?.generalSecretary?.name && (
+                    <p>
+                      <span className="font-semibold text-slate-500">সাধারণ সম্পাদক:</span>{" "}
+                      {siteConfig.identity.leadership.generalSecretary.name}
+                    </p>
+                  )}
+                  <p>
+                    <span className="font-semibold text-slate-500">শিক্ষক মণ্ডলী:</span>{" "}
+                    {siteConfig.identity?.leadership?.facultyOverview?.bn || "তথ্য দেওয়া হয়নি"}
+                  </p>
                 </div>
               </div>
 
@@ -695,25 +685,36 @@ export default function SuperAdminDashboardView({ section = "overview" }) {
                   যোগাযোগ ও হটলাইন
                 </span>
                 <div className="space-y-1 text-slate-700">
-                  <p><span className="font-semibold text-slate-500">প্রধান ফোন:</span> {siteConfig.contact.phone}</p>
-                  <p><span className="font-semibold text-slate-500">বিকল্প নম্বর:</span> {siteConfig.contact.secondaryPhone}</p>
-                  <p><span className="font-semibold text-slate-500">জরুরি যোগাযোগ:</span> {siteConfig.contact.emergency}</p>
-                  <p><span className="font-semibold text-slate-500">ইমেইল:</span> {siteConfig.contact.email}</p>
-                  <p><span className="font-semibold text-slate-500">WhatsApp লিংক:</span> {siteConfig.contact.whatsappUrl}</p>
+                  <p><span className="font-semibold text-slate-500">প্রধান ফোন:</span> {siteConfig.contact?.phone || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">হোয়াটসঅ্যাপ:</span> {siteConfig.contact?.whatsapp || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">সাপোর্ট সময়:</span> {siteConfig.contact?.supportHours?.bn || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">ইমেইল:</span> {siteConfig.contact?.email || "তথ্য দেওয়া হয়নি"}</p>
+                  <p><span className="font-semibold text-slate-500">WhatsApp লিংক:</span> {siteConfig.contact?.socialLinks?.whatsapp || siteConfig.contact?.whatsappUrl || "তথ্য দেওয়া হয়নি"}</p>
                 </div>
               </div>
 
-              {/* Campus Address */}
+              {/* Online Institutional Presence / Campus */}
               <div className="bg-[#E3F2FD]/40 p-4 rounded-xl border border-[#90CAF9]/60 space-y-2">
                 <span className="font-bold text-[#0D47A1] flex items-center gap-1.5 text-sm">
                   <MapPin className="w-4 h-4 text-[#2196F3]" />
-                  ক্যাম্পাস ও প্রধান কার্যালয়
+                  প্রাতিষ্ঠানিক কার্যক্রম ও উপস্থিতি
                 </span>
                 <div className="space-y-1 text-slate-700">
-                  <p><span className="font-semibold text-slate-500">ক্যাম্পাস:</span> {siteConfig.contact.address.campus}</p>
-                  <p><span className="font-semibold text-slate-500">জেলা/বিভাগ:</span> {siteConfig.contact.address.district}, {siteConfig.contact.address.division}</p>
-                  <p><span className="font-semibold text-slate-500">পোস্ট কোড:</span> {siteConfig.contact.address.postalCode}</p>
-                  <p><span className="font-semibold text-slate-500">দেশ:</span> {siteConfig.contact.address.country}</p>
+                  {siteConfig.contact?.address ? (
+                    <>
+                      <p><span className="font-semibold text-slate-500">ক্যাম্পাস:</span> {siteConfig.contact.address.campus || "তথ্য দেওয়া হয়নি"}</p>
+                      <p><span className="font-semibold text-slate-500">জেলা/বিভাগ:</span> {[siteConfig.contact.address.district, siteConfig.contact.address.division].filter(Boolean).join(", ") || "তথ্য দেওয়া হয়নি"}</p>
+                      <p><span className="font-semibold text-slate-500">পোস্ট কোড:</span> {siteConfig.contact.address.postalCode || "তথ্য দেওয়া হয়নি"}</p>
+                      <p><span className="font-semibold text-slate-500">দেশ:</span> {siteConfig.contact.address.country || "তথ্য দেওয়া হয়নি"}</p>
+                    </>
+                  ) : (
+                    <>
+                      <p><span className="font-semibold text-slate-500">পরিচালনা পদ্ধতি:</span> {siteConfig.presence?.modeOfOperation || "100% Online"}</p>
+                      <p><span className="font-semibold text-slate-500">সেবা এলাকা:</span> {siteConfig.presence?.serviceArea || "Worldwide"}</p>
+                      <p><span className="font-semibold text-slate-500">ক্লাস পরিবেশ:</span> {siteConfig.presence?.learningEnvironment || "তথ্য দেওয়া হয়নি"}</p>
+                      <p><span className="font-semibold text-slate-500">যোগাযোগ মাধ্যম:</span> {siteConfig.presence?.contactMethod || "তথ্য দেওয়া হয়নি"}</p>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

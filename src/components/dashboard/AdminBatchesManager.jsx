@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Users,
   UserPlus,
@@ -22,13 +22,29 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
-export default function AdminBatchesManager() {
-  const [teachers, setTeachers] = useState([]);
-  const [students, setStudents] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [assignments, setAssignments] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function AdminBatchesManager({
+  initialTeachers = [],
+  initialStudents = [],
+  initialAssignments = [],
+  initialCourses = [],
+}) {
+  const [teachers, setTeachers] = useState(() =>
+    (Array.isArray(initialTeachers) ? initialTeachers : []).filter(
+      (u) => (u.status || "active") === "active"
+    )
+  );
+  const [students, setStudents] = useState(() =>
+    (Array.isArray(initialStudents) ? initialStudents : []).filter(
+      (u) => (u.status || "active") === "active"
+    )
+  );
+  const [courses, setCourses] = useState(Array.isArray(initialCourses) ? initialCourses : []);
+  const [assignments, setAssignments] = useState(
+    Array.isArray(initialAssignments) ? initialAssignments : []
+  );
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null);
 
@@ -64,11 +80,12 @@ export default function AdminBatchesManager() {
   const loadAllData = async () => {
     setLoading(true);
     try {
+      const headers = buildClientAuthHeaders();
       const [tRes, sRes, aRes, cRes] = await Promise.all([
-        fetch("/api/users/users?role=teacher"),
-        fetch("/api/users/users?role=student"),
-        fetch("/api/teacher-student-assignments"),
-        fetch("/api/courses").catch(() => null),
+        fetch(buildApiUrl("/api/users/users?role=teacher"), { headers }),
+        fetch(buildApiUrl("/api/users/users?role=student"), { headers }),
+        fetch(buildApiUrl("/api/teacher-student-assignments"), { headers }),
+        fetch(buildApiUrl("/api/courses")).catch(() => null),
       ]);
 
       const tData = tRes.ok ? await tRes.json().catch(() => []) : [];
@@ -102,13 +119,6 @@ export default function AdminBatchesManager() {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadAllData();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
 
   const batches = useMemo(
     () => assignments.filter((a) => a.type === "batch"),
@@ -243,9 +253,9 @@ export default function AdminBatchesManager() {
         ? `/api/teacher-student-assignments/${encodeURIComponent(editingBatch._id || editingBatch.id)}`
         : "/api/teacher-student-assignments";
 
-      const res = await fetch(url, {
+      const res = await fetch(buildApiUrl(url), {
         method: isEdit ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           type: "batch",
           name: batchForm.name.trim(),
@@ -282,9 +292,9 @@ export default function AdminBatchesManager() {
 
     setBusyId(batchId);
     try {
-      const res = await fetch(`/api/teacher-student-assignments/${encodeURIComponent(batchId)}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-student-assignments/${encodeURIComponent(batchId)}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ addStudentId: studentId }),
       });
       const data = await res.json().catch(() => ({}));
@@ -315,9 +325,9 @@ export default function AdminBatchesManager() {
     const batchId = batch._id || batch.id;
     setBusyId(batchId);
     try {
-      const res = await fetch(`/api/teacher-student-assignments/${encodeURIComponent(batchId)}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-student-assignments/${encodeURIComponent(batchId)}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ removeStudentId: studentId }),
       });
       const data = await res.json().catch(() => ({}));
@@ -372,9 +382,9 @@ export default function AdminBatchesManager() {
         ? `/api/teacher-student-assignments/${encodeURIComponent(editingPair._id || editingPair.id)}`
         : "/api/teacher-student-assignments";
 
-      const res = await fetch(url, {
+      const res = await fetch(buildApiUrl(url), {
         method: isEdit ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           type: "one_to_one",
           teacherId: pairForm.teacherId,
@@ -417,8 +427,9 @@ export default function AdminBatchesManager() {
     const id = item._id || item.id;
     setBusyId(id);
     try {
-      const res = await fetch(`/api/teacher-student-assignments/${encodeURIComponent(id)}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-student-assignments/${encodeURIComponent(id)}`), {
         method: "DELETE",
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {

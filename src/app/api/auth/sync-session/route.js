@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { getUsersCollection } from "@/lib/db";
+import { expressFetch } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Lightweight Better Auth -> Express Session Bridge.
+ * Reads the verified Better Auth session on the Next.js origin and delegates
+ * user lookup/upsert strictly to Express (`POST /api/auth/sync-session`).
+ */
 async function handleSync(request) {
   try {
     const session = await auth.api.getSession({
@@ -26,111 +31,45 @@ async function handleSync(request) {
 
     if (request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      // Only allow student or teacher on self-registration; never elevate to admin/super_admin
-      if (body?.role === "teacher") {
-        preferredRole = "teacher";
-      }
-      if (body?.name && typeof body.name === "string") {
-        preferredName = body.name.trim();
-      }
-      if (body?.image && typeof body.image === "string") {
-        preferredImage = body.image.trim();
-      }
+      if (body?.role === "teacher") preferredRole = "teacher";
+      if (body?.name && typeof body.name === "string") preferredName = body.name.trim();
+      if (body?.image && typeof body.image === "string") preferredImage = body.image.trim();
     }
 
-    const normalizedEmail = session.user.email.toLowerCase().trim();
-    const usersCollection = getUsersCollection();
-    const existingUser = await usersCollection.findOne({ email: normalizedEmail });
+    const result = await expressFetch("/api/auth/sync-session", {
+      method: "POST",
+      auth: false,
+      body: JSON.stringify({
+        email: session.user.email,
+        name: preferredName || session.user.name || "",
+        image: session.user.image || preferredImage || null,
+        role: preferredRole,
+        provider: session.user.image ? "google" : "email-otp",
+      }),
+    });
 
-    if (existingUser) {
-      if (existingUser.status === "suspended") {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। অ্যাডমিনের সাথে যোগাযোগ করুন।",
-          },
-          { status: 403 }
-        );
-      }
-
-      const updateFields = {
-        emailVerified: true,
-        updatedAt: new Date(),
-      };
-      if (!existingUser.image && (session.user.image || preferredImage)) {
-        updateFields.image = session.user.image || preferredImage;
-      }
-
-      await usersCollection.updateOne(
-        { _id: existingUser._id },
-        { $set: updateFields }
+    if (!result.ok || !result.data?.success) {
+      return NextResponse.json(
+        result.data || {
+          success: false,
+          message: result.error || "সেশন সিঙ্ক করতে সমস্যা হয়েছে।",
+        },
+        { status: result.status || 500 }
       );
-
-      return NextResponse.json({
-        success: true,
-        message: `স্বাগতম, ${existingUser.name}! লগইন সফল হয়েছে।`,
-        user: {
-          id: existingUser._id.toString(),
-          name: existingUser.name,
-          email: existingUser.email,
-          role: (existingUser.role || "student").toLowerCase(),
-          image: updateFields.image || existingUser.image || null,
-          phone: existingUser.phone || "",
-          studentId: existingUser.studentId || null,
-          teacherId: existingUser.teacherId || null,
-          emailVerified: true,
-        },
-      });
     }
 
-    // New user via Google OAuth or Better Auth Email OTP -> default 'student' (or 'teacher' if selected on register)
-    const derivedName =
-      preferredName ||
-      session.user.name ||
-      normalizedEmail.split("@")[0] ||
-      "শিক্ষার্থী";
-
-    const newUserDoc = {
-      name: derivedName,
-      email: normalizedEmail,
-      role: preferredRole,
-      image: session.user.image || preferredImage || null,
-      phone: "",
-      emailVerified: true,
-      authProvider: session.user.image ? "google" : "email-otp",
-      betterAuthUserId: session.user.id || "",
-      status: "active",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    const insertResult = await usersCollection.insertOne(newUserDoc);
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: `স্বাগতম, ${newUserDoc.name}! আপনার অ্যাকাউন্ট সফলভাবে যুক্ত হয়েছে।`,
-        user: {
-          id: insertResult.insertedId.toString(),
-          name: newUserDoc.name,
-          email: newUserDoc.email,
-          role: newUserDoc.role,
-          image: newUserDoc.image,
-          phone: "",
-          studentId: null,
-          teacherId: null,
-          emailVerified: true,
-        },
+    return NextResponse.json({
+      success: true,
+      message: `স্বাগতম, ${result.data.user?.name || "ব্যবহারকারী"}! লগইন সফল হয়েছে।`,
+      user: {
+        ...result.data.user,
+        emailVerified: true,
       },
-      { status: 201 }
-    );
+    });
   } catch (error) {
-    console.error("Error in /api/auth/sync-session:", error);
+    console.error("sync-session bridge error:", error);
     return NextResponse.json(
-      {
-        success: false,
-        message: "সেশন সিঙ্ক করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
-      },
+      { success: false, message: "সেশন সিঙ্ক করতে অভ্যন্তরীণ ত্রুটি হয়েছে।" },
       { status: 500 }
     );
   }

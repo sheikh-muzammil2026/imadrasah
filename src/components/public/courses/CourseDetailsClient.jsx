@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,7 +19,6 @@ import {
   Layers,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
-import { getCurrentUser, initStore } from "@/lib/store";
 import CourseApplyModal from "@/components/public/courses/CourseApplyModal";
 
 const toBengaliNum = (num) => {
@@ -28,7 +27,11 @@ const toBengaliNum = (num) => {
   return padded.replace(/\d/g, (d) => bnDigits[Number(d)]);
 };
 
-export default function CourseDetailsClient({ course: initialCourse }) {
+export default function CourseDetailsClient({
+  course: initialCourse,
+  sessionUser = null,
+  initialEnrollment = null,
+}) {
   const router = useRouter();
   const baseCourse = initialCourse || {};
   const course = {
@@ -45,52 +48,10 @@ export default function CourseDetailsClient({ course: initialCourse }) {
     points: [],
   };
 
-  const [currentUser, setCurrentUser] = useState(null);
-  const [enrollmentStatus, setEnrollmentStatus] = useState(null); // null | "pending" | "approved" | "rejected"
-  const [enrollmentData, setEnrollmentData] = useState(null);
+  const currentUser = sessionUser;
+  const [enrollmentStatus, setEnrollmentStatus] = useState(initialEnrollment?.status || null);
+  const [enrollmentData, setEnrollmentData] = useState(initialEnrollment || null);
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadUserAndEnrollment = async () => {
-      initStore();
-      const user = getCurrentUser();
-      if (!cancelled) {
-        setCurrentUser(user);
-      }
-
-      if (!user?.email) return;
-
-      try {
-        const params = new URLSearchParams({
-          userEmail: user.email,
-          courseSlug: course.slug || course._id,
-        });
-        if (course._id) params.set("courseId", course._id);
-
-        const res = await fetch(`/api/course-enrollments?${params.toString()}`);
-        const data = await res.json();
-        if (
-          !cancelled &&
-          data.success &&
-          Array.isArray(data.enrollments) &&
-          data.enrollments.length > 0
-        ) {
-          const latest = data.enrollments[0];
-          setEnrollmentStatus(latest.status);
-          setEnrollmentData(latest);
-        }
-      } catch (err) {
-        console.error("Failed to check enrollment status:", err);
-      }
-    };
-
-    loadUserAndEnrollment();
-    return () => {
-      cancelled = true;
-    };
-  }, [course.slug, course._id]);
 
   const handleEnrollClick = () => {
     if (enrollmentStatus === "approved") {

@@ -21,6 +21,7 @@ import {
   Check,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import { createCourseAction, updateCourseAction } from "@/app/actions/courseActions";
 
 export const COURSE_MODE_OPTIONS = [
@@ -126,12 +127,21 @@ export default function CourseCreationForm({
 
     setUploadingImage(true);
     try {
-      const uploadForm = new FormData();
-      uploadForm.append("file", file);
+      const fileData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => reject(new Error("ছবি পড়তে সমস্যা হয়েছে।"));
+        reader.readAsDataURL(file);
+      });
 
-      const res = await fetch("/api/courses/upload-thumbnail", {
+      const res = await fetch(buildApiUrl("/api/courses/upload-thumbnail"), {
         method: "POST",
-        body: uploadForm,
+        headers: buildClientAuthHeaders(),
+        body: JSON.stringify({
+          fileData,
+          fileName: file.name,
+          fileSize: file.size,
+        }),
       });
 
       const data = await res.json().catch(() => ({}));

@@ -1,5 +1,7 @@
-import ProfileSettingsView from "@/components/dashboard/ProfileSettingsView";
+import ProfileSectionLoader from "@/components/dashboard/ProfileSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function ProfileSecurityPage() {
-  return <ProfileSettingsView section="security" />;
+  return <ProfileSectionLoader section="security" />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -16,6 +16,7 @@ import {
   UserCheck,
   UserX,
   Shield,
+  ShieldAlert,
   Clock,
   RefreshCw,
   CalendarCheck2,
@@ -28,17 +29,38 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
-import { getCurrentUser, getStoredData, initStore } from "@/lib/store";
+import { getCurrentUser } from "@/lib/store";
 import { deleteUserAction } from "@/app/actions/userActions";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
-export default function AdminDashboardView({ section = "overview" }) {
+export default function AdminDashboardView({
+  section = "overview",
+  sessionUser = null,
+  initialStats = {
+    registeredStudents: 0,
+    runningCourses: 0,
+    experiencedTeachers: 0,
+    certifiedStudents: 0,
+  },
+  initialUsers = [],
+  initialPendingEnrollmentsCount = 0,
+  initialPendingAppsCount = 0,
+  initialPendingLeavesCount = 0,
+  initialTeacherAttendance = [],
+  initialAttendanceStats = {
+    totalDaysPresent: 0,
+    totalClassesConducted: 0,
+    totalTeachingHours: 0,
+  },
+  initialTeacherLeaves = [],
+}) {
   const activeTab = section;
-  const [currentUser, setCurrentUser] = useState(null);
+  const currentUser = sessionUser;
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [deleteTargetUser, setDeleteTargetUser] = useState(null);
   const [deletingUser, setDeletingUser] = useState(false);
-  const [pendingEnrollmentsCount, setPendingEnrollmentsCount] = useState(0);
-  const [pendingAppsCount, setPendingAppsCount] = useState(0);
+  const [pendingEnrollmentsCount, setPendingEnrollmentsCount] = useState(initialPendingEnrollmentsCount);
+  const [pendingAppsCount, setPendingAppsCount] = useState(initialPendingAppsCount);
 
   // Courses state driven by 3 core courses from siteConfig
   const [courses, setCourses] = useState(
@@ -55,33 +77,27 @@ export default function AdminDashboardView({ section = "overview" }) {
   );
 
   // System stats state
-  const [stats, setStats] = useState({
-    registeredStudents: 0,
-    runningCourses: 0,
-    experiencedTeachers: 0,
-    certifiedStudents: 0,
-  });
+  const [stats, setStats] = useState(initialStats);
 
   // Users state with account status and roles
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState(initialUsers);
 
   // Teacher Attendance Monitoring State
-  const [teacherAttendanceRecords, setTeacherAttendanceRecords] = useState([]);
+  const [teacherAttendanceRecords, setTeacherAttendanceRecords] = useState(initialTeacherAttendance);
   const [attendanceDateFilter, setAttendanceDateFilter] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [attendanceStats, setAttendanceStats] = useState({
-    totalDaysPresent: 0,
-    totalClassesConducted: 0,
-    totalTeachingHours: 0,
-  });
+  const [attendanceStats, setAttendanceStats] = useState(initialAttendanceStats);
   const [loadingAttendance, setLoadingAttendance] = useState(false);
 
   const fetchTeacherAttendanceAdmin = async (filterDate) => {
     try {
       setLoadingAttendance(true);
       const targetDate = filterDate || attendanceDateFilter;
-      const res = await fetch(`/api/teacher-attendance?date=${encodeURIComponent(targetDate)}`);
+      const res = await fetch(
+        buildApiUrl(`/api/teacher-attendance?date=${encodeURIComponent(targetDate)}`),
+        { headers: buildClientAuthHeaders() }
+      );
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         setTeacherAttendanceRecords(data.records || []);
@@ -95,16 +111,16 @@ export default function AdminDashboardView({ section = "overview" }) {
   };
 
   // Teacher Leaves State for Admin
-  const [teacherLeaves, setTeacherLeaves] = useState([]);
+  const [teacherLeaves, setTeacherLeaves] = useState(initialTeacherLeaves);
   const [loadingLeaves, setLoadingLeaves] = useState(false);
   const [leaveStatusFilter, setLeaveStatusFilter] = useState("all");
-  const [pendingLeavesCount, setPendingLeavesCount] = useState(0);
+  const [pendingLeavesCount, setPendingLeavesCount] = useState(initialPendingLeavesCount);
   const [leaveStats, setLeaveStats] = useState({
-    total: 0,
-    pending: 0,
-    approved: 0,
-    rejected: 0,
-    emergency: 0,
+    total: initialTeacherLeaves.length,
+    pending: initialPendingLeavesCount,
+    approved: initialTeacherLeaves.filter((l) => l.status === "approved").length,
+    rejected: initialTeacherLeaves.filter((l) => l.status === "rejected").length,
+    emergency: initialTeacherLeaves.filter((l) => l.isEmergency).length,
   });
   const [reviewingLeaveId, setReviewingLeaveId] = useState(null);
   const [reviewRemarks, setReviewRemarks] = useState("");
@@ -120,7 +136,7 @@ export default function AdminDashboardView({ section = "overview" }) {
         targetStatus && targetStatus !== "all"
           ? `/api/teacher-leaves?status=${encodeURIComponent(targetStatus)}`
           : "/api/teacher-leaves";
-      const res = await fetch(url);
+      const res = await fetch(buildApiUrl(url), { headers: buildClientAuthHeaders() });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         setTeacherLeaves(data.leaves || []);
@@ -147,19 +163,17 @@ export default function AdminDashboardView({ section = "overview" }) {
     if (!selectedLeave) return;
     try {
       setReviewingLeaveId(selectedLeave._id || selectedLeave.id);
-      const res = await fetch(`/api/teacher-leaves/${selectedLeave._id || selectedLeave.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser?.id || "",
-          "x-user-role": currentUser?.role || "admin",
-          "x-user-email": currentUser?.email || "",
-        },
-        body: JSON.stringify({
-          status: reviewAction,
-          adminRemarks: reviewRemarks,
-        }),
-      });
+      const res = await fetch(
+        buildApiUrl(`/api/teacher-leaves/${selectedLeave._id || selectedLeave.id}`),
+        {
+          method: "PATCH",
+          headers: buildClientAuthHeaders(),
+          body: JSON.stringify({
+            status: reviewAction,
+            adminRemarks: reviewRemarks,
+          }),
+        }
+      );
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -179,13 +193,10 @@ export default function AdminDashboardView({ section = "overview" }) {
   };
 
   const loadUsersAndStats = async () => {
-    initStore();
-    const curr = getCurrentUser();
-    setCurrentUser(curr);
-
-    // Fetch live stats from API
     try {
-      const resStats = await fetch("/api/users/stats");
+      const resStats = await fetch(buildApiUrl("/api/users/stats"), {
+        headers: buildClientAuthHeaders(),
+      });
       const dataStats = await resStats.json().catch(() => ({}));
       if (dataStats.success && dataStats.stats) {
         setStats(dataStats.stats);
@@ -194,41 +205,26 @@ export default function AdminDashboardView({ section = "overview" }) {
       // Ignore stats fetch error
     }
 
-    // Fetch live users
     try {
       setLoadingUsers(true);
-      const res = await fetch("/api/users/users", {
-        headers: {
-          "x-user-id": curr?.id || "",
-          "x-user-role": curr?.role || "admin",
-          "x-user-email": curr?.email || "",
-        },
+      const res = await fetch(buildApiUrl("/api/users/users"), {
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => []);
       if (Array.isArray(data)) {
-        setUsers(
-          data.map((u) => ({
-            ...u,
-            status: u.status || "active",
-          }))
-        );
-      } else {
-        const storedUsers = getStoredData("qk_users", []);
-        setUsers(storedUsers.map((u) => ({ ...u, status: u.status || "active" })));
+        setUsers(data.map((u) => ({ ...u, status: u.status || "active" })));
       }
     } catch {
-      const storedUsers = getStoredData("qk_users", []);
-      setUsers(storedUsers.map((u) => ({ ...u, status: u.status || "active" })));
+      // keep existing users on network error
     } finally {
       setLoadingUsers(false);
     }
 
-    // Fetch pending counts for notice banners
     try {
       const [resEnr, resApp, resLeaves] = await Promise.all([
-        fetch("/api/course-enrollments?status=pending"),
-        fetch("/api/teacher-applications?status=pending"),
-        fetch("/api/teacher-leaves?status=pending"),
+        fetch(buildApiUrl("/api/course-enrollments?status=pending"), { headers: buildClientAuthHeaders() }),
+        fetch(buildApiUrl("/api/teacher-applications?status=pending"), { headers: buildClientAuthHeaders() }),
+        fetch(buildApiUrl("/api/teacher-leaves?status=pending"), { headers: buildClientAuthHeaders() }),
       ]);
       const dataEnr = await resEnr.json().catch(() => ({}));
       const dataApp = await resApp.json().catch(() => ({}));
@@ -241,23 +237,18 @@ export default function AdminDashboardView({ section = "overview" }) {
     }
   };
 
-  useEffect(() => {
-    loadUsersAndStats();
-    fetchTeacherAttendanceAdmin();
-    fetchTeacherLeavesAdmin();
-  }, []);
-
   const handleToggleStatus = async (userId, currentStatus) => {
     const newStatus = currentStatus === "suspended" ? "active" : "suspended";
+    const actor = currentUser || getCurrentUser();
     try {
-      const res = await fetch(`/api/users/users/${userId}/status`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${userId}/status`), {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser?.id || "",
-          "x-user-role": currentUser?.role || "admin",
-          "x-user-email": currentUser?.email || "",
-        },
+        headers: buildClientAuthHeaders({
+          "x-user-id": actor?.id || "",
+          "x-user-role": actor?.role || "admin",
+          "x-user-email": actor?.email || "",
+        }),
+        body: JSON.stringify({ status: newStatus }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -266,16 +257,10 @@ export default function AdminDashboardView({ section = "overview" }) {
           prev.map((u) => (u._id === userId || u.id === userId ? { ...u, status: data.status } : u))
         );
       } else {
-        setUsers((prev) =>
-          prev.map((u) => (u._id === userId || u.id === userId ? { ...u, status: newStatus } : u))
-        );
-        toast.success(`অ্যাকাউন্টটি ${newStatus === "active" ? "সক্রিয়" : "স্থগিত"} করা হয়েছে!`);
+        toast.error(data.message || "অ্যাকাউন্ট স্ট্যাটাস পরিবর্তন করা যায়নি।");
       }
     } catch {
-      setUsers((prev) =>
-        prev.map((u) => (u._id === userId || u.id === userId ? { ...u, status: newStatus } : u))
-      );
-      toast.success(`অ্যাকাউন্টটি ${newStatus === "active" ? "সক্রিয়" : "স্থগিত"} করা হয়েছে!`);
+      toast.error("সার্ভারের সাথে সংযোগে সমস্যা হয়েছে।");
     }
   };
 
@@ -303,14 +288,9 @@ export default function AdminDashboardView({ section = "overview" }) {
 
   const handleRoleChange = async (userId, newRole) => {
     try {
-      const res = await fetch(`/api/users/users/${userId}/role`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${userId}/role`), {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser?.id || "",
-          "x-user-role": currentUser?.role || "admin",
-          "x-user-email": currentUser?.email || "",
-        },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ role: newRole }),
       });
       const data = await res.json().catch(() => ({}));

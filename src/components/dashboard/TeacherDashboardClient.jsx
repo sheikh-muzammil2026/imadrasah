@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,6 +30,7 @@ import {
   MessageSquare,
   Layers,
   ArrowRightLeft,
+  Eye,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
@@ -45,7 +46,9 @@ import {
 } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
 import CourseCreationForm from "@/components/dashboard/CourseCreationForm";
+import StudentDetailsModal from "@/components/dashboard/StudentDetailsModal";
 import { deleteCourseAction } from "@/app/actions/courseActions";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
 const toBengaliNum = (num) => {
   const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
@@ -59,17 +62,32 @@ export default function TeacherDashboardClient({
   publishedCourses = [],
   sessionUser = null,
   section = "overview",
+  initialEnrollments = [],
+  initialAssignedGroups = [],
+  initialAttendanceLogs = [],
+  initialTeacherAttendance = [],
+  initialTeacherAttendanceStats = {
+    totalDaysPresent: 0,
+    totalClassesConducted: 0,
+    totalTeachingHours: 0,
+  },
+  initialTeacherLeaves = [],
 }) {
   const showSection = (name) => section === name;
   const router = useRouter();
   const [isMutatingCourse, startCourseTransition] = useTransition();
   const [currentUser, setCurrentUser] = useState(sessionUser);
-  const [assignments, setAssignments] = useState([]);
-  const [enrollments, setEnrollments] = useState([]);
-  const [submissions, setSubmissions] = useState([]);
-  const [attendanceLogs, setAttendanceLogs] = useState([]);
-  const [assignedGroups, setAssignedGroups] = useState([]);
+  const [assignments, setAssignments] = useState(() =>
+    typeof window !== "undefined" ? getAssignments() : []
+  );
+  const [enrollments, setEnrollments] = useState(initialEnrollments);
+  const [submissions, setSubmissions] = useState(() =>
+    typeof window !== "undefined" ? getSubmissions() : []
+  );
+  const [attendanceLogs, setAttendanceLogs] = useState(initialAttendanceLogs);
+  const [assignedGroups, setAssignedGroups] = useState(initialAssignedGroups);
   const [loadingAssignedGroups, setLoadingAssignedGroups] = useState(false);
+  const [viewingStudent, setViewingStudent] = useState(null);
 
   // Derived course lists strictly from SSR props (zero duplicated useState)
   const courses = teacherCourses;
@@ -100,16 +118,20 @@ export default function TeacherDashboardClient({
     new Date().toISOString().split("T")[0]
   );
   const [lessonTopic, setLessonTopic] = useState("মাখরাজ ও গুন্নাহর মাশক");
-  const [rosterAttendance, setRosterAttendance] = useState({});
+  const [rosterAttendance, setRosterAttendance] = useState(() => {
+    const initial = {};
+    (initialEnrollments || []).forEach((enr) => {
+      initial[enr.id || enr.studentEmail] = "present";
+    });
+    return initial;
+  });
   const [savingAttendance, setSavingAttendance] = useState(false);
 
   // Teacher Daily Attendance & Class Log State
-  const [teacherAttendanceLogs, setTeacherAttendanceLogs] = useState([]);
-  const [teacherAttendanceStats, setTeacherAttendanceStats] = useState({
-    totalDaysPresent: 0,
-    totalClassesConducted: 0,
-    totalTeachingHours: 0,
-  });
+  const [teacherAttendanceLogs, setTeacherAttendanceLogs] = useState(initialTeacherAttendance);
+  const [teacherAttendanceStats, setTeacherAttendanceStats] = useState(
+    initialTeacherAttendanceStats
+  );
   const [loadingTeacherAttendance, setLoadingTeacherAttendance] = useState(false);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [checkInSubmitting, setCheckInSubmitting] = useState(false);
@@ -132,7 +154,9 @@ export default function TeacherDashboardClient({
   const fetchTeacherAttendance = async () => {
     try {
       setLoadingTeacherAttendance(true);
-      const res = await fetch("/api/teacher-attendance");
+      const res = await fetch(buildApiUrl("/api/teacher-attendance"), {
+        headers: buildClientAuthHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         setTeacherAttendanceLogs(data.records || []);
@@ -174,9 +198,9 @@ export default function TeacherDashboardClient({
         notes: checkInForm.notes || "",
       };
 
-      const res = await fetch("/api/teacher-attendance", {
+      const res = await fetch(buildApiUrl("/api/teacher-attendance"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify(payload),
       });
 
@@ -196,7 +220,7 @@ export default function TeacherDashboardClient({
   };
 
   // Teacher Leave Management State
-  const [teacherLeaves, setTeacherLeaves] = useState([]);
+  const [teacherLeaves, setTeacherLeaves] = useState(initialTeacherLeaves);
   const [loadingTeacherLeaves, setLoadingTeacherLeaves] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leaveModalTab, setLeaveModalTab] = useState("form"); // "form" | "policy" | "history"
@@ -214,7 +238,9 @@ export default function TeacherDashboardClient({
   const fetchTeacherLeaves = async () => {
     try {
       setLoadingTeacherLeaves(true);
-      const res = await fetch("/api/teacher-leaves");
+      const res = await fetch(buildApiUrl("/api/teacher-leaves"), {
+        headers: buildClientAuthHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         setTeacherLeaves(data.leaves || []);
@@ -266,9 +292,9 @@ export default function TeacherDashboardClient({
         teacherEmail: currentUser?.email || "",
       };
 
-      const res = await fetch("/api/teacher-leaves", {
+      const res = await fetch(buildApiUrl("/api/teacher-leaves"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify(payload),
       });
 
@@ -299,8 +325,9 @@ export default function TeacherDashboardClient({
   const handleCancelLeave = async (leaveId) => {
     if (!confirm("আপনি কি নিশ্চিতভাবে এই ছুটির আবেদনটি বাতিল করতে চান?")) return;
     try {
-      const res = await fetch(`/api/teacher-leaves/${leaveId}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-leaves/${leaveId}`), {
         method: "DELETE",
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -385,9 +412,9 @@ export default function TeacherDashboardClient({
         teacherName: currentUser?.name || siteConfig.identity.founder.name,
       };
 
-      const res = await fetch("/api/monthly-reports", {
+      const res = await fetch(buildApiUrl("/api/monthly-reports"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify(payload),
       });
 
@@ -420,11 +447,15 @@ export default function TeacherDashboardClient({
 
     // Fetch live course enrollments (approved & active students only)
     try {
-      const resEnr = await fetch("/api/course-enrollments?status=approved&activeStudentsOnly=true");
+      const resEnr = await fetch(
+        buildApiUrl("/api/course-enrollments?status=approved&activeStudentsOnly=true"),
+        { headers: buildClientAuthHeaders() }
+      );
       const dataEnr = await resEnr.json().catch(() => ({}));
       if (dataEnr.success && Array.isArray(dataEnr.enrollments)) {
         const liveEnrollments = dataEnr.enrollments.map((enr) => ({
           id: enr._id || enr.id,
+          userId: enr.userId ? String(enr.userId) : "",
           studentId: enr.studentId || "—",
           studentName: enr.userName,
           studentEmail: enr.userEmail,
@@ -458,10 +489,12 @@ export default function TeacherDashboardClient({
       setEnrollments(storedEnrollments);
     }
 
-    // Fetch teacher's assigned batches & 1-to-1 students from MongoDB
+    // Fetch teacher's assigned batches & 1-to-1 students from Express
     try {
       setLoadingAssignedGroups(true);
-      const resAssign = await fetch("/api/teacher-student-assignments");
+      const resAssign = await fetch(buildApiUrl("/api/teacher-student-assignments"), {
+        headers: buildClientAuthHeaders(),
+      });
       const dataAssign = await resAssign.json().catch(() => ({}));
       if (resAssign.ok && dataAssign.success && Array.isArray(dataAssign.assignments)) {
         setAssignedGroups(dataAssign.assignments);
@@ -474,12 +507,8 @@ export default function TeacherDashboardClient({
 
     // Fetch attendance logs (API or fallback)
     try {
-      const res = await fetch("/api/attendance", {
-        headers: {
-          "x-user-id": user?.id || "",
-          "x-user-role": user?.role || "teacher",
-          "x-user-email": user?.email || "",
-        },
+      const res = await fetch(buildApiUrl("/api/attendance"), {
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json();
       if (data.success && Array.isArray(data.records)) {
@@ -491,14 +520,6 @@ export default function TeacherDashboardClient({
       setAttendanceLogs(getAttendanceRecords());
     }
   };
-
-  useEffect(() => {
-    refreshData();
-    fetchTeacherAttendance();
-    fetchTeacherLeaves();
-    window.addEventListener("storage", refreshData);
-    return () => window.removeEventListener("storage", refreshData);
-  }, []);
 
   // Compute metrics
   const totalStudents = enrollments.length;
@@ -616,14 +637,9 @@ export default function TeacherDashboardClient({
     };
 
     try {
-      const res = await fetch("/api/attendance", {
+      const res = await fetch(buildApiUrl("/api/attendance"), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser?.id || "",
-          "x-user-role": currentUser?.role || "teacher",
-          "x-user-email": currentUser?.email || "",
-        },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify(payload),
       });
 
@@ -1002,7 +1018,7 @@ export default function TeacherDashboardClient({
             className="btn-accent flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            <span>সবাইকে 'উপস্থিত' মার্ক করুন</span>
+            <span>সবাইকে &lsquo;উপস্থিত&rsquo; মার্ক করুন</span>
           </button>
         </div>
 
@@ -1475,7 +1491,21 @@ export default function TeacherDashboardClient({
                                 <p className="text-[10px] text-slate-500 truncate">{st.email}</p>
                               </div>
 
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setViewingStudent({
+                                      mode: "student",
+                                      student: st,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F4F9FF] hover:bg-[#0D47A1] text-[#0D47A1] hover:text-white border border-[#90CAF9]/80 text-[11px] font-bold transition cursor-pointer"
+                                  title="শিক্ষার্থীর সম্পূর্ণ প্রোফাইল ও একাডেমিক বিবরণ দেখুন"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>বিস্তারিত</span>
+                                </button>
                                 <Link
                                   href={`/dashboard/messages?contactId=${encodeURIComponent(sid)}`}
                                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0D47A1] hover:bg-[#072B66] text-white text-[11px] font-bold transition"
@@ -1568,15 +1598,49 @@ export default function TeacherDashboardClient({
                       </div>
                     </td>
                     <td className="table-td text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenReportModal(enr)}
-                        className="btn-accent text-[11px] py-1 px-2.5 inline-flex items-center gap-1 cursor-pointer"
-                        title="এই শিক্ষার্থীর অভিভাবক মাসিক রিপোর্ট প্রদান করুন"
-                      >
-                        <Award className="w-3.5 h-3.5" />
-                        <span>রিপোর্ট দিন</span>
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setViewingStudent(
+                              enr.userId
+                                ? {
+                                    mode: "student",
+                                    student: {
+                                      _id: enr.userId,
+                                      name: enr.studentName,
+                                      email: enr.studentEmail,
+                                      studentId: enr.studentId,
+                                    },
+                                  }
+                                : {
+                                    mode: "admission",
+                                    enrollment: {
+                                      _id: enr.id,
+                                      userName: enr.studentName,
+                                      userEmail: enr.studentEmail,
+                                      courseTitle: enr.courseTitle,
+                                      studentId: enr.studentId,
+                                    },
+                                  }
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#F4F9FF] hover:bg-[#0D47A1] text-[#0D47A1] hover:text-white border border-[#90CAF9]/80 text-[11px] font-bold py-1 px-2.5 transition cursor-pointer"
+                          title="শিক্ষার্থীর সম্পূর্ণ প্রোফাইল ও একাডেমিক বিবরণ দেখুন"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>বিস্তারিত</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReportModal(enr)}
+                          className="btn-accent text-[11px] py-1 px-2.5 inline-flex items-center gap-1 cursor-pointer"
+                          title="এই শিক্ষার্থীর অভিভাবক মাসিক রিপোর্ট প্রদান করুন"
+                        >
+                          <Award className="w-3.5 h-3.5" />
+                          <span>রিপোর্ট দিন</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -2070,7 +2134,7 @@ export default function TeacherDashboardClient({
                         <div>
                           <div className="font-bold">৭ দিনের কম সময়ের আবেদন ({noticeDays < 0 ? "অতীতের তারিখ" : `${noticeDays} দিন পূর্বে`})</div>
                           <p className="text-[11px] text-amber-800 mt-0.5">
-                            সাধারণ ছুটির জন্য কমপক্ষে ৭ দিন পূর্বে আবেদন করা আবশ্যক। জরুরি পরিস্থিতিতে আবেদন করতে নিচের <span className="font-bold underline">"জরুরি ছুটি (Emergency Leave)"</span> অপশনে টিক দিন এবং কারণ ব্যাখ্যা করুন।
+                            সাধারণ ছুটির জন্য কমপক্ষে ৭ দিন পূর্বে আবেদন করা আবশ্যক। জরুরি পরিস্থিতিতে আবেদন করতে নিচের <span className="font-bold underline">&ldquo;জরুরি ছুটি (Emergency Leave)&rdquo;</span> অপশনে টিক দিন এবং কারণ ব্যাখ্যা করুন।
                           </p>
                         </div>
                       </div>
@@ -2275,7 +2339,7 @@ export default function TeacherDashboardClient({
                       ৪. প্রশাসনিক অনুমোদন ও ট্র্যাকিং
                     </div>
                     <p className="text-slate-600 text-[11px] leading-relaxed">
-                      ছুটির আবেদন সাবমিট করার পর প্রশাসন তা পর্যালোচনা করে সিদ্ধান্ত জানাবে। অনুমোদিত হলে ড্যাশবোর্ডে স্ট্যাটাস 'অনুমোদিত' প্রদর্শিত হবে।
+                      ছুটির আবেদন সাবমিট করার পর প্রশাসন তা পর্যালোচনা করে সিদ্ধান্ত জানাবে। অনুমোদিত হলে ড্যাশবোর্ডে স্ট্যাটাস &lsquo;অনুমোদিত&rsquo; প্রদর্শিত হবে।
                     </p>
                   </div>
                 </div>
@@ -2606,6 +2670,14 @@ export default function TeacherDashboardClient({
           </div>
         </div>
       )}
+      {/* Read-Only Full Student Details Modal (Shared with Admin) */}
+      <StudentDetailsModal
+        mode={viewingStudent?.mode || "student"}
+        student={viewingStudent?.student || null}
+        enrollment={viewingStudent?.enrollment || null}
+        isOpen={Boolean(viewingStudent)}
+        onClose={() => setViewingStudent(null)}
+      />
     </div>
   );
 }

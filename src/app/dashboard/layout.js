@@ -6,6 +6,7 @@ import Sidebar from "@/components/dashboard/sidebar";
 import { Menu, LogOut, User, GraduationCap, Shield, MessageSquare } from "lucide-react";
 import { getCurrentUser, logoutUser, initStore } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import Link from "next/link";
 
 export default function DashboardLayout({ children }) {
@@ -18,7 +19,9 @@ export default function DashboardLayout({ children }) {
 
   const fetchUnreadCount = async () => {
     try {
-      const res = await fetch("/api/messages/conversations");
+      const res = await fetch(buildApiUrl("/api/messages/conversations"), {
+        headers: buildClientAuthHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success && typeof data.totalUnread === "number") {
         setUnreadCount(data.totalUnread);

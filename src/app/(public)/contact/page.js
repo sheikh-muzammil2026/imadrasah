@@ -1,6 +1,8 @@
-// app/contact/page.js
-"use client";
 import ContactComponent from "@/components/public/contact/ContactComponent";
+
+export const metadata = {
+  title: "যোগাযোগ | কুরআন কানন",
+};
 
 export default function ContactPage() {
   return (

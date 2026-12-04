@@ -1,5 +1,7 @@
-import ProfileSettingsView from "@/components/dashboard/ProfileSettingsView";
+import ProfileSectionLoader from "@/components/dashboard/ProfileSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function ProfileEmailPage() {
-  return <ProfileSettingsView section="email" />;
+  return <ProfileSectionLoader section="email" />;
 }

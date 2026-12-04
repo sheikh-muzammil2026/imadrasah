@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -36,20 +36,38 @@ import {
   initStore,
 } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import QRCode from "react-qr-code";
 
-export default function StudentDashboardView({ section = "overview" }) {
+export default function StudentDashboardView({
+  section = "overview",
+  sessionUser = null,
+  initialEnrollments = [],
+  initialTeacherAssignments = [],
+  initialMonthlyReports = [],
+  initialPublishedCourses = [],
+}) {
   const showSection = (name) => section === name;
-  const [currentUser, setCurrentUser] = useState(null);
-  const [allCourses, setAllCourses] = useState([]);
-  const [assignments, setAssignments] = useState([]);
-  const [submissions, setSubmissions] = useState([]);
-  const [monthlyReports, setMonthlyReports] = useState([]);
+  const [currentUser, setCurrentUser] = useState(sessionUser);
+  const [allCourses, setAllCourses] = useState(() =>
+    Array.isArray(initialPublishedCourses) && initialPublishedCourses.length > 0
+      ? initialPublishedCourses
+      : typeof window !== "undefined"
+        ? getCourses()
+        : []
+  );
+  const [assignments, setAssignments] = useState(() =>
+    typeof window !== "undefined" ? getAssignments() : []
+  );
+  const [submissions, setSubmissions] = useState(() =>
+    typeof window !== "undefined" ? getSubmissions() : []
+  );
+  const [monthlyReports, setMonthlyReports] = useState(initialMonthlyReports);
 
-  // Remote enrollments from MongoDB / Next API
-  const [dbEnrollments, setDbEnrollments] = useState([]);
-  const [loadingEnrollments, setLoadingEnrollments] = useState(true);
-  const [teacherAssignments, setTeacherAssignments] = useState([]);
+  // Remote enrollments & assignments pre-fetched via SSR
+  const [dbEnrollments, setDbEnrollments] = useState(initialEnrollments);
+  const [loadingEnrollments, setLoadingEnrollments] = useState(false);
+  const [teacherAssignments, setTeacherAssignments] = useState(initialTeacherAssignments);
 
   // Assignment submission modal
   const [selectedAssign, setSelectedAssign] = useState(null);
@@ -62,18 +80,18 @@ export default function StudentDashboardView({ section = "overview" }) {
     }
     try {
       setLoadingEnrollments(true);
-      // Fetch enrollments
+      const headers = buildClientAuthHeaders();
       const res = await fetch(
-        `/api/course-enrollments?userEmail=${encodeURIComponent(email)}`
+        buildApiUrl(`/api/course-enrollments?userEmail=${encodeURIComponent(email)}`),
+        { headers }
       );
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.success && Array.isArray(data.enrollments)) {
         setDbEnrollments(data.enrollments);
       }
 
-      // Fetch assigned teachers & batches
       try {
-        const assignRes = await fetch("/api/teacher-student-assignments");
+        const assignRes = await fetch(buildApiUrl("/api/teacher-student-assignments"), { headers });
         const assignData = await assignRes.json().catch(() => ({}));
         if (assignRes.ok && assignData.success && Array.isArray(assignData.assignments)) {
           setTeacherAssignments(assignData.assignments);
@@ -82,11 +100,13 @@ export default function StudentDashboardView({ section = "overview" }) {
         console.warn("Failed to fetch assigned teachers:", assignErr);
       }
 
-      // Fetch monthly verified reports
       const repRes = await fetch(
-        `/api/monthly-reports?studentEmail=${encodeURIComponent(email)}&studentId=${encodeURIComponent(sId || "")}`
+        buildApiUrl(
+          `/api/monthly-reports?studentEmail=${encodeURIComponent(email)}&studentId=${encodeURIComponent(sId || "")}`
+        ),
+        { headers }
       );
-      const repData = await repRes.json();
+      const repData = await repRes.json().catch(() => ({}));
       if (repData.success && Array.isArray(repData.reports) && repData.reports.length > 0) {
         setMonthlyReports(repData.reports);
       } else {
@@ -102,21 +122,15 @@ export default function StudentDashboardView({ section = "overview" }) {
 
   const refreshData = () => {
     initStore();
-    const user = getCurrentUser();
+    const user = getCurrentUser() || sessionUser;
     setCurrentUser(user);
-    setAllCourses(getCourses());
+    if (allCourses.length === 0) setAllCourses(getCourses());
     setAssignments(getAssignments());
     setSubmissions(getSubmissions());
     if (user?.email) {
       fetchRemoteData(user.email, user.studentId);
     }
   };
-
-  useEffect(() => {
-    refreshData();
-    window.addEventListener("storage", refreshData);
-    return () => window.removeEventListener("storage", refreshData);
-  }, []);
 
   // Approved, pending, and rejected enrollments
   const approvedEnrollments = dbEnrollments.filter((e) => e.status === "approved");

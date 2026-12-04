@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   GraduationCap,
@@ -34,6 +34,7 @@ import {
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 import { getCurrentUser } from "@/lib/store";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import StudentDetailsModal from "./StudentDetailsModal";
 import AdminBatchesManager from "./AdminBatchesManager";
 
@@ -65,19 +66,28 @@ const STUDENT_SECTION_META = {
   },
 };
 
-export default function StudentsManagementView({ section = "directory" }) {
+export default function StudentsManagementView({
+  section = "directory",
+  initialStudents = [],
+  initialEnrollments = [],
+  initialAttendance = [],
+  initialReports = [],
+  initialTeachers = [],
+  initialAssignments = [],
+  initialCourses = [],
+}) {
   const sectionMeta = STUDENT_SECTION_META[section] || STUDENT_SECTION_META.directory;
   const activeTab = sectionMeta.tab;
 
   // Tab 1: Students Directory State
-  const [students, setStudents] = useState([]);
+  const [students, setStudents] = useState(initialStudents);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [togglingStatusId, setTogglingStatusId] = useState(null);
   const [selectedStudent, setSelectedStudent] = useState(null);
 
   // Tab 2: Admissions / Enrollments State
-  const [enrollments, setEnrollments] = useState([]);
+  const [enrollments, setEnrollments] = useState(initialEnrollments);
   const [loadingEnrollments, setLoadingEnrollments] = useState(false);
   const [enrollmentSearch, setEnrollmentSearch] = useState("");
   const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState("all");
@@ -87,18 +97,20 @@ export default function StudentsManagementView({ section = "directory" }) {
   const [processingEnrollId, setProcessingEnrollId] = useState(null);
 
   // Tab 4: Attendance State
-  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [attendanceRecords, setAttendanceRecords] = useState(initialAttendance);
   const [loadingAttendance, setLoadingAttendance] = useState(false);
 
   // Tab 5: Monthly Reports State
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState(initialReports);
   const [loadingReports, setLoadingReports] = useState(false);
 
-  // 1. Fetch Students
+  // 1. Fetch Students (manual refresh / post-mutation)
   const fetchStudents = async () => {
     setLoadingStudents(true);
     try {
-      const res = await fetch("/api/users/users?role=student");
+      const res = await fetch(buildApiUrl("/api/users/users?role=student"), {
+        headers: buildClientAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json().catch(() => []);
         setStudents(Array.isArray(data) ? data : []);
@@ -115,13 +127,8 @@ export default function StudentsManagementView({ section = "directory" }) {
   const fetchEnrollments = async () => {
     setLoadingEnrollments(true);
     try {
-      const user = getCurrentUser();
-      const res = await fetch("/api/course-enrollments", {
-        headers: {
-          "x-user-id": user?.id || "",
-          "x-user-role": user?.role || "admin",
-          "x-user-email": user?.email || "",
-        },
+      const res = await fetch(buildApiUrl("/api/course-enrollments"), {
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (data.success && Array.isArray(data.enrollments)) {
@@ -139,7 +146,9 @@ export default function StudentsManagementView({ section = "directory" }) {
   const fetchAttendance = async () => {
     setLoadingAttendance(true);
     try {
-      const res = await fetch("/api/attendance");
+      const res = await fetch(buildApiUrl("/api/attendance"), {
+        headers: buildClientAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json().catch(() => []);
         setAttendanceRecords(Array.isArray(data) ? data : data.records || []);
@@ -155,7 +164,9 @@ export default function StudentsManagementView({ section = "directory" }) {
   const fetchReports = async () => {
     setLoadingReports(true);
     try {
-      const res = await fetch("/api/monthly-reports");
+      const res = await fetch(buildApiUrl("/api/monthly-reports"), {
+        headers: buildClientAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json().catch(() => []);
         setReports(Array.isArray(data) ? data : data.reports || []);
@@ -167,32 +178,14 @@ export default function StudentsManagementView({ section = "directory" }) {
     }
   };
 
-  useEffect(() => {
-    let active = true;
-    const loadInitial = async () => {
-      if (!active) return;
-      await Promise.all([
-        fetchStudents(),
-        fetchEnrollments(),
-        fetchAttendance(),
-        fetchReports(),
-      ]);
-    };
-    const timer = setTimeout(loadInitial, 0);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, []);
-
   // Student Status Toggle Handler
   const handleToggleStudentStatus = async (studentId, currentStatus) => {
     const nextStatus = currentStatus === "active" ? "inactive" : "active";
     setTogglingStatusId(studentId);
     try {
-      const res = await fetch(`/api/users/users/${studentId}/status`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${studentId}/status`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ status: nextStatus }),
       });
       const data = await res.json().catch(() => ({}));
@@ -221,9 +214,9 @@ export default function StudentsManagementView({ section = "directory" }) {
   const handleApproveEnrollment = async (enrollId) => {
     setProcessingEnrollId(enrollId);
     try {
-      const res = await fetch(`/api/course-enrollments/${enrollId}`, {
+      const res = await fetch(buildApiUrl(`/api/course-enrollments/${enrollId}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ action: "approve" }),
       });
       const data = await res.json().catch(() => ({}));
@@ -267,9 +260,9 @@ export default function StudentsManagementView({ section = "directory" }) {
     const enrollId = rejectingItem._id || rejectingItem.id;
     setProcessingEnrollId(enrollId);
     try {
-      const res = await fetch(`/api/course-enrollments/${enrollId}`, {
+      const res = await fetch(buildApiUrl(`/api/course-enrollments/${enrollId}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           action: "reject",
           adminFeedback: rejectFeedback.trim(),
@@ -309,8 +302,9 @@ export default function StudentsManagementView({ section = "directory" }) {
     if (!confirm("আপনি কি নিশ্চিতভাবে এই ভর্তি আবেদনটি মুছে ফেলতে চান?")) return;
     setProcessingEnrollId(enrollId);
     try {
-      const res = await fetch(`/api/course-enrollments/${enrollId}`, {
+      const res = await fetch(buildApiUrl(`/api/course-enrollments/${enrollId}`), {
         method: "DELETE",
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -971,7 +965,14 @@ export default function StudentsManagementView({ section = "directory" }) {
       )}
 
       {/* ================= TAB 3: ব্যাচ ও শ্রেণি বণ্টন (Batches & 1-to-1 Pairings) ================= */}
-      {activeTab === "batches" && <AdminBatchesManager />}
+      {activeTab === "batches" && (
+        <AdminBatchesManager
+          initialTeachers={initialTeachers}
+          initialStudents={initialStudents}
+          initialAssignments={initialAssignments}
+          initialCourses={initialCourses}
+        />
+      )}
 
       {/* ================= TAB 4: শিক্ষার্থীদের হাজিরা পর্যবেক্ষণ (Attendance) ================= */}
       {activeTab === "attendance" && (

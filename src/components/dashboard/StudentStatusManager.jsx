@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   UserCheck,
   UserX,
@@ -16,11 +16,12 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { getCurrentUser } from "@/lib/store";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import StudentDetailsModal from "./StudentDetailsModal";
 
-export default function StudentStatusManager() {
-  const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function StudentStatusManager({ initialStudents = [] }) {
+  const [students, setStudents] = useState(initialStudents);
+  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "active" | "inactive"
   const [togglingId, setTogglingId] = useState(null);
@@ -29,7 +30,9 @@ export default function StudentStatusManager() {
   const fetchAllStudents = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/users/users?role=student&includeInactive=true");
+      const res = await fetch(buildApiUrl("/api/users/users?role=student&includeInactive=true"), {
+        headers: buildClientAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json().catch(() => []);
         setStudents(Array.isArray(data) ? data : []);
@@ -44,26 +47,18 @@ export default function StudentStatusManager() {
     }
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchAllStudents();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
   const handleSetStatus = async (student, nextStatus) => {
     const stId = student._id || student.id;
     setTogglingId(stId);
     try {
       const actor = getCurrentUser();
-      const res = await fetch(`/api/users/users/${encodeURIComponent(stId)}/status`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${encodeURIComponent(stId)}/status`), {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
+        headers: buildClientAuthHeaders({
           "x-user-id": actor?.id || "",
           "x-user-role": actor?.role || "admin",
           "x-user-email": actor?.email || "",
-        },
+        }),
         body: JSON.stringify({ status: nextStatus }),
       });
 

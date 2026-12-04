@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Briefcase,
@@ -35,7 +35,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "react-toastify";
-import { getCurrentUser } from "@/lib/store";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import TeacherCvModal from "@/components/dashboard/TeacherCvModal";
 
 const TEACHER_SECTION_META = {
@@ -61,19 +61,27 @@ const TEACHER_SECTION_META = {
   },
 };
 
-export default function TeachersManagementView({ section = "directory" }) {
+export default function TeachersManagementView({
+  section = "directory",
+  initialTeachers = [],
+  initialApplications = [],
+  initialAttendance = [],
+  initialAttendanceStats = {},
+  initialLeaves = [],
+  initialLeaveStats = {},
+}) {
   const sectionMeta = TEACHER_SECTION_META[section] || TEACHER_SECTION_META.directory;
   const activeTab = sectionMeta.tab;
 
   // Tab 1: Teachers Directory
-  const [teachers, setTeachers] = useState([]);
+  const [teachers, setTeachers] = useState(initialTeachers);
   const [loadingTeachers, setLoadingTeachers] = useState(false);
   const [teacherSearch, setTeacherSearch] = useState("");
   const [teacherStatusFilter, setTeacherStatusFilter] = useState("all");
   const [togglingStatusId, setTogglingStatusId] = useState(null);
 
   // Tab 2: Applications & CVs
-  const [applications, setApplications] = useState([]);
+  const [applications, setApplications] = useState(initialApplications);
   const [loadingApplications, setLoadingApplications] = useState(false);
   const [appSearch, setAppSearch] = useState("");
   const [appStatusFilter, setAppStatusFilter] = useState("all");
@@ -84,16 +92,16 @@ export default function TeachersManagementView({ section = "directory" }) {
   const [processingAppId, setProcessingAppId] = useState(null);
 
   // Tab 3: Attendance State
-  const [attendanceRecords, setAttendanceRecords] = useState([]);
-  const [attendanceStats, setAttendanceStats] = useState({});
+  const [attendanceRecords, setAttendanceRecords] = useState(initialAttendance);
+  const [attendanceStats, setAttendanceStats] = useState(initialAttendanceStats);
   const [attendanceDateFilter, setAttendanceDateFilter] = useState(
     new Date().toISOString().split("T")[0]
   );
   const [loadingAttendance, setLoadingAttendance] = useState(false);
 
   // Tab 4: Leaves State
-  const [leaves, setLeaves] = useState([]);
-  const [leaveStats, setLeaveStats] = useState({});
+  const [leaves, setLeaves] = useState(initialLeaves);
+  const [leaveStats, setLeaveStats] = useState(initialLeaveStats);
   const [leaveStatusFilter, setLeaveStatusFilter] = useState("all");
   const [loadingLeaves, setLoadingLeaves] = useState(false);
   const [reviewingLeave, setReviewingLeave] = useState(null);
@@ -104,7 +112,9 @@ export default function TeachersManagementView({ section = "directory" }) {
   const fetchTeachers = async () => {
     setLoadingTeachers(true);
     try {
-      const res = await fetch("/api/users/users?role=teacher");
+      const res = await fetch(buildApiUrl("/api/users/users?role=teacher"), {
+        headers: buildClientAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json().catch(() => []);
         setTeachers(Array.isArray(data) ? data : []);
@@ -121,13 +131,8 @@ export default function TeachersManagementView({ section = "directory" }) {
   const fetchApplications = async () => {
     setLoadingApplications(true);
     try {
-      const user = getCurrentUser();
-      const res = await fetch("/api/teacher-applications", {
-        headers: {
-          "x-user-id": user?.id || "",
-          "x-user-role": user?.role || "admin",
-          "x-user-email": user?.email || "",
-        },
+      const res = await fetch(buildApiUrl("/api/teacher-applications"), {
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (data.success && Array.isArray(data.applications)) {
@@ -146,7 +151,9 @@ export default function TeachersManagementView({ section = "directory" }) {
     setLoadingAttendance(true);
     try {
       const targetDate = date || attendanceDateFilter;
-      const res = await fetch(`/api/teacher-attendance?date=${targetDate}`);
+      const res = await fetch(buildApiUrl(`/api/teacher-attendance?date=${targetDate}`), {
+        headers: buildClientAuthHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (data.success) {
         setAttendanceRecords(Array.isArray(data.records) ? data.records : []);
@@ -164,7 +171,9 @@ export default function TeachersManagementView({ section = "directory" }) {
     setLoadingLeaves(true);
     try {
       const url = status && status !== "all" ? `/api/teacher-leaves?status=${status}` : "/api/teacher-leaves";
-      const res = await fetch(url);
+      const res = await fetch(buildApiUrl(url), {
+        headers: buildClientAuthHeaders(),
+      });
       const data = await res.json().catch(() => ({}));
       if (data.success) {
         setLeaves(Array.isArray(data.leaves) ? data.leaves : []);
@@ -177,21 +186,14 @@ export default function TeachersManagementView({ section = "directory" }) {
     }
   };
 
-  useEffect(() => {
-    fetchTeachers();
-    fetchApplications();
-    fetchAttendance();
-    fetchLeaves();
-  }, []);
-
   // Toggle Teacher Account Status
   const handleToggleTeacherStatus = async (teacherId, currentStatus) => {
     const nextStatus = currentStatus === "active" ? "inactive" : "active";
     setTogglingStatusId(teacherId);
     try {
-      const res = await fetch(`/api/users/users/${teacherId}/status`, {
+      const res = await fetch(buildApiUrl(`/api/users/users/${teacherId}/status`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ status: nextStatus }),
       });
       const data = await res.json().catch(() => ({}));
@@ -215,9 +217,9 @@ export default function TeachersManagementView({ section = "directory" }) {
   const handleApproveApp = async (appId) => {
     setProcessingAppId(appId);
     try {
-      const res = await fetch(`/api/teacher-applications/${appId}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-applications/${appId}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ action: "approve", status: "approved" }),
       });
       const data = await res.json().catch(() => ({}));
@@ -261,9 +263,9 @@ export default function TeachersManagementView({ section = "directory" }) {
     const trimmedReason = rejectReason.trim();
     setProcessingAppId(appId);
     try {
-      const res = await fetch(`/api/teacher-applications/${appId}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-applications/${appId}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           action: "reject",
           status: "rejected",
@@ -328,8 +330,9 @@ export default function TeachersManagementView({ section = "directory" }) {
     if (!confirm("আপনি কি নিশ্চিতভাবে এই চাকরির আবেদনটি মুছে ফেলতে চান?")) return;
     setProcessingAppId(appId);
     try {
-      const res = await fetch(`/api/teacher-applications/${appId}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-applications/${appId}`), {
         method: "DELETE",
+        headers: buildClientAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -353,9 +356,9 @@ export default function TeachersManagementView({ section = "directory" }) {
   const handleUpdateLeaveStatus = async (leaveId, status, remarks = "") => {
     setProcessingLeaveId(leaveId);
     try {
-      const res = await fetch(`/api/teacher-leaves/${leaveId}`, {
+      const res = await fetch(buildApiUrl(`/api/teacher-leaves/${leaveId}`), {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({ status, adminRemarks: remarks }),
       });
       const data = await res.json().catch(() => ({}));

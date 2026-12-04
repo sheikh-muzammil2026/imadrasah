@@ -26,6 +26,7 @@ import { loginUser, initStore } from "@/lib/store";
 import { authClient } from "@/lib/auth-client";
 import { siteConfig } from "@/config/siteConfig";
 import { validateEmailSyntax, toBengaliDigits } from "@/lib/email-validation";
+import { buildApiUrl } from "@/lib/api-client";
 
 export default function LoginComponent() {
   const router = useRouter();
@@ -131,7 +132,7 @@ export default function LoginComponent() {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/verify-email", {
+        const res = await fetch(buildApiUrl("/api/verify-email"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: targetEmail }),
@@ -311,7 +312,7 @@ export default function LoginComponent() {
 
     try {
       const targetEmail = emailStatus.normalized || forgotEmail.trim().toLowerCase();
-      const res = await fetch("/api/users/forgot-password", {
+      const res = await fetch(buildApiUrl("/api/users/forgot-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: targetEmail }),
@@ -376,7 +377,7 @@ export default function LoginComponent() {
 
     try {
       const targetEmail = emailStatus.normalized || forgotEmail.trim().toLowerCase();
-      const res = await fetch("/api/users/reset-password-otp", {
+      const res = await fetch(buildApiUrl("/api/users/reset-password-otp"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

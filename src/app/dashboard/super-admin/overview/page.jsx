@@ -1,5 +1,7 @@
-import SuperAdminDashboardView from "@/components/dashboard/SuperAdminDashboardView";
+import SuperAdminSectionLoader from "@/components/dashboard/SuperAdminSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function SuperAdminOverviewPage() {
-  return <SuperAdminDashboardView section="overview" />;
+  return <SuperAdminSectionLoader section="overview" />;
 }

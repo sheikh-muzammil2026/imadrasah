@@ -1,5 +1,7 @@
-import TeachersManagementView from "@/components/dashboard/TeachersManagementView";
+import AdminTeachersSectionLoader from "@/components/dashboard/AdminTeachersSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function TeachersAttendancePage() {
-  return <TeachersManagementView section="attendance" />;
+  return <AdminTeachersSectionLoader section="attendance" />;
 }

@@ -1,4 +1,3 @@
-import { ObjectId } from "mongodb";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -13,13 +12,13 @@ import {
   AlertCircle,
   Sparkles,
 } from "lucide-react";
-import { getMonthlyReportsCollection } from "@/lib/db";
+import { fetchMonthlyReportByIdServer } from "@/lib/express-server";
 import { siteConfig } from "@/config/siteConfig";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
-  const { id } = await params;
+  await params;
   return {
     title: `রিপোর্ট যাচাইকরণ - ${siteConfig.identity.name.bn}`,
     description: "কুরআন কানন ইন্টারন্যাশনাল ইসলামিক ইনস্টিটিউট অফিসিয়াল অভিভাবক মাসিক অগ্রগতি রিপোর্ট যাচাইকরণ পোর্টাল।",
@@ -28,21 +27,7 @@ export async function generateMetadata({ params }) {
 
 export default async function VerifyReportPage({ params }) {
   const { id } = await params;
-
-  let report = null;
-  try {
-    let filter = {};
-    try {
-      filter = { _id: new ObjectId(id) };
-    } catch {
-      filter = { _id: id };
-    }
-
-    const collection = getMonthlyReportsCollection();
-    report = await collection.findOne(filter);
-  } catch (err) {
-    console.error("Error fetching report for verification:", err);
-  }
+  const report = await fetchMonthlyReportByIdServer(id);
 
   if (!report) {
     return (

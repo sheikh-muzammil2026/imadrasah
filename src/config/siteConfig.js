@@ -141,6 +141,48 @@ export const siteConfig = {
     },
   },
 
+  // Official Bank & Mobile Banking Accounts (Shared by /donation and Course Enrollment Payment)
+  paymentAccounts: {
+    bank: {
+      bankName: "The City Bank Limited",
+      bankNameBn: "দ্য সিটি ব্যাংক লিমিটেড",
+      accountName: "Tarek Jamil",
+      accountNumber: "2104064602001",
+      branchName: "Bandar Bazar / Sylhet",
+      district: "Sylhet",
+      accountTypeBn: "সঞ্চয়ী হিসাব",
+    },
+    mobileBanking: [
+      {
+        id: "bkash",
+        name: "বিকাশ (bKash)",
+        type: "Personal / Send Money",
+        number: "01767911188",
+        formattedNumber: "01767-911188",
+        color: "from-pink-500 to-rose-600",
+        bgBadge: "bg-pink-50 text-pink-700 border-pink-200",
+      },
+      {
+        id: "nagad",
+        name: "নগদ (Nagad)",
+        type: "Personal / Send Money",
+        number: "01767911188",
+        formattedNumber: "01767-911188",
+        color: "from-orange-500 to-amber-600",
+        bgBadge: "bg-orange-50 text-orange-700 border-orange-200",
+      },
+      {
+        id: "rocket",
+        name: "রকেট (Rocket)",
+        type: "Personal / Send Money",
+        number: "017679111888",
+        formattedNumber: "01767-911188-8",
+        color: "from-purple-600 to-indigo-700",
+        bgBadge: "bg-purple-50 text-purple-700 border-purple-200",
+      },
+    ],
+  },
+
   // 4-Tone Blue Color System
   theme: {
     colors: {
@@ -723,6 +765,7 @@ export const siteConfig = {
     "/dashboard/admin/course-management": ["admin", "super_admin"],
     "/dashboard/admin/course-management/create": ["admin", "super_admin"],
     "/dashboard/admin/finance": ["admin", "super_admin", "accountant"],
+    "/dashboard/admin/finance/reports": ["admin", "super_admin", "accountant"],
     "/dashboard/admin/finance/category-management": ["admin", "super_admin", "accountant"],
     "/dashboard/admin/gallery": ["admin", "super_admin"],
     "/dashboard/admin/certificates": ["admin", "super_admin"],
@@ -735,6 +778,7 @@ export const siteConfig = {
     "/dashboard/teacher/courses": ["teacher", "admin", "super_admin"],
     "/dashboard/teacher/students": ["teacher", "admin", "super_admin"],
     "/dashboard/teacher/submissions": ["teacher", "admin", "super_admin"],
+    "/dashboard/teacher/finance": ["teacher", "admin", "super_admin"],
     "/dashboard/student": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/overview": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/my-courses": ["student", "teacher", "admin", "super_admin"],
@@ -742,6 +786,7 @@ export const siteConfig = {
     "/dashboard/student/assignments": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/monthly-report": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/conduct": ["student", "teacher", "admin", "super_admin"],
+    "/dashboard/student/finance": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/profile": ["student", "teacher", "accountant", "admin", "super_admin"],
     "/dashboard/profile/general": ["student", "teacher", "accountant", "admin", "super_admin"],
     "/dashboard/profile/security": ["student", "teacher", "accountant", "admin", "super_admin"],
@@ -817,6 +862,7 @@ export const siteConfig = {
         basePath: "/dashboard/admin/finance",
         children: [
           { title: "আয়-ব্যয় ও লেনদেন", href: "/dashboard/admin/finance", icon: "DollarSign" },
+          { title: "মাসিক আয়-ব্যয় রিপোর্ট", href: "/dashboard/admin/finance/reports", icon: "FileSpreadsheet" },
           { title: "ক্যাটাগরি ব্যবস্থাপনা", href: "/dashboard/admin/finance/category-management", icon: "Layers" },
         ],
       },
@@ -889,6 +935,7 @@ export const siteConfig = {
         basePath: "/dashboard/admin/finance",
         children: [
           { title: "আয়-ব্যয় ও লেনদেন", href: "/dashboard/admin/finance", icon: "DollarSign" },
+          { title: "মাসিক আয়-ব্যয় রিপোর্ট", href: "/dashboard/admin/finance/reports", icon: "FileSpreadsheet" },
           { title: "ক্যাটাগরি ব্যবস্থাপনা", href: "/dashboard/admin/finance/category-management", icon: "Layers" },
         ],
       },
@@ -930,6 +977,7 @@ export const siteConfig = {
           { title: "জমা পড়া অ্যাসাইনমেন্ট", href: "/dashboard/teacher/submissions", icon: "FileSpreadsheet" },
         ],
       },
+      { title: "বেতন ও হাদিয়া বিবরণী", href: "/dashboard/teacher/finance", icon: "DollarSign" },
       { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       {
         id: "profile-settings",
@@ -966,6 +1014,7 @@ export const siteConfig = {
           { title: "শিক্ষার্থীদের আচরণবিধি", href: "/dashboard/student/conduct", icon: "ShieldCheck" },
         ],
       },
+      { title: "ফি ও পেমেন্ট হিস্ট্রি", href: "/dashboard/student/finance", icon: "DollarSign" },
       { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       {
         id: "profile-settings",

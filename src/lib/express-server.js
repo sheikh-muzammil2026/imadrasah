@@ -449,3 +449,259 @@ export async function fetchCourseBySlugOrIdServer(idOrSlug) {
 
   return null;
 }
+
+function buildQueryString(params = {}) {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) {
+    if (value !== undefined && value !== null && String(value).trim() !== "") {
+      qs.set(key, String(value));
+    }
+  }
+  const str = qs.toString();
+  return str ? `?${str}` : "";
+}
+
+/**
+ * Public SSR loaders (Express API, no auth required)
+ */
+export async function fetchGalleryServer(params = {}) {
+  const res = await expressFetch(`/api/gallery${buildQueryString(params)}`, { auth: false });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.data?.items)) return res.data.items;
+  if (Array.isArray(res.data?.gallery)) return res.data.gallery;
+  return [];
+}
+
+export async function fetchPublicFacultyServer() {
+  const res = await expressFetch("/api/users/faculty", { auth: false });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.faculty)) return res.data.faculty;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchEbooksServer() {
+  const res = await expressFetch("/api/ebooks", { auth: false });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.data?.ebooks)) return res.data.ebooks;
+  return [];
+}
+
+export async function fetchMonthlyReportByIdServer(id) {
+  if (!id) return null;
+  const res = await expressFetch(`/api/monthly-reports/${encodeURIComponent(id)}`, {
+    auth: false,
+  });
+  if (!res.ok || !res.data?.success) return null;
+  return res.data.report || null;
+}
+
+/**
+ * Authenticated Dashboard SSR loaders (Express API, auth: true)
+ */
+export async function fetchDashboardStatsServer() {
+  const res = await expressFetch("/api/users/stats", { auth: true });
+  return res.ok && res.data?.stats ? res.data.stats : null;
+}
+
+export async function fetchUsersServer(params = {}) {
+  const res = await expressFetch(`/api/users/users${buildQueryString(params)}`, { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.data?.users)) return res.data.users;
+  return [];
+}
+
+export async function fetchAuditLogsServer(params = {}) {
+  const res = await expressFetch(`/api/users/audit-logs${buildQueryString(params)}`, { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.logs)) return res.data.logs;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchCourseEnrollmentsServer(params = {}) {
+  const res = await expressFetch(`/api/course-enrollments${buildQueryString(params)}`, {
+    auth: true,
+  });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.enrollments)) return res.data.enrollments;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchTeacherApplicationsServer(params = {}) {
+  const res = await expressFetch(`/api/teacher-applications${buildQueryString(params)}`, {
+    auth: true,
+  });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.applications)) return res.data.applications;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchTeacherLeavesServer(params = {}) {
+  const res = await expressFetch(`/api/teacher-leaves${buildQueryString(params)}`, { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.leaves)) return res.data.leaves;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchTeacherDailyAttendanceServer(params = {}) {
+  const res = await expressFetch(`/api/teacher-attendance${buildQueryString(params)}`, {
+    auth: true,
+  });
+  if (!res.ok) return { records: [], stats: null };
+  return {
+    records: Array.isArray(res.data?.records) ? res.data.records : [],
+    stats: res.data?.stats || null,
+  };
+}
+
+export async function fetchStudentAttendanceServer(params = {}) {
+  const res = await expressFetch(`/api/attendance${buildQueryString(params)}`, { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.data?.records)) return res.data.records;
+  return [];
+}
+
+export async function fetchMonthlyReportsServer(params = {}) {
+  const res = await expressFetch(`/api/monthly-reports${buildQueryString(params)}`, { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.reports)) return res.data.reports;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchTeacherStudentAssignmentsServer(params = {}) {
+  const res = await expressFetch(
+    `/api/teacher-student-assignments${buildQueryString(params)}`,
+    { auth: true }
+  );
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.assignments)) return res.data.assignments;
+  return [];
+}
+
+export async function fetchFinanceCategoriesServer() {
+  const res = await expressFetch("/api/finance/categories", { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.categories)) return res.data.categories;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export async function fetchFinanceTransactionsServer(params = {}) {
+  const res = await expressFetch(`/api/finance/transactions${buildQueryString(params)}`, {
+    auth: true,
+  });
+  if (!res.ok) {
+    return {
+      transactions: [],
+      metrics: { totalIncome: 0, totalExpense: 0, netBalance: 0 },
+    };
+  }
+  return {
+    transactions: Array.isArray(res.data?.transactions) ? res.data.transactions : [],
+    metrics: res.data?.metrics || res.data?.summary || {
+      totalIncome: 0,
+      totalExpense: 0,
+      netBalance: 0,
+    },
+  };
+}
+
+export async function fetchFinanceMonthlyReportServer(month = "") {
+  const query = month ? `?month=${encodeURIComponent(month)}` : "";
+  const res = await expressFetch(`/api/finance/monthly-report${query}`, { auth: true });
+  const fallbackMonth =
+    month || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+  if (!res.ok || !res.data?.success) {
+    return {
+      month: fallbackMonth,
+      summary: {
+        totalIncome: 0,
+        totalExpense: 0,
+        netBalance: 0,
+        incomeCount: 0,
+        expenseCount: 0,
+        totalCount: 0,
+      },
+      incomeByCategory: [],
+      expenseByCategory: [],
+      transactions: [],
+    };
+  }
+  return {
+    month: res.data.month || fallbackMonth,
+    summary: res.data.summary || {
+      totalIncome: 0,
+      totalExpense: 0,
+      netBalance: 0,
+      incomeCount: 0,
+      expenseCount: 0,
+      totalCount: 0,
+    },
+    incomeByCategory: Array.isArray(res.data.incomeByCategory) ? res.data.incomeByCategory : [],
+    expenseByCategory: Array.isArray(res.data.expenseByCategory) ? res.data.expenseByCategory : [],
+    transactions: Array.isArray(res.data.transactions) ? res.data.transactions : [],
+  };
+}
+
+export async function fetchMyFinanceHistoryServer() {
+  const res = await expressFetch("/api/finance/my-history", { auth: true });
+  if (!res.ok || !res.data?.success) {
+    return {
+      role: "student",
+      user: null,
+      summary: { totalIncome: 0, totalExpense: 0, totalAmount: 0, count: 0 },
+      transactions: [],
+    };
+  }
+  return {
+    role: res.data.role || "student",
+    user: res.data.user || null,
+    summary: res.data.summary || { totalIncome: 0, totalExpense: 0, totalAmount: 0, count: 0 },
+    transactions: Array.isArray(res.data.transactions) ? res.data.transactions : [],
+  };
+}
+
+export async function fetchProfileServer(email) {
+  const sessionUser = await getServerSessionUser();
+  const targetEmail = email || sessionUser?.email;
+  if (!targetEmail) return null;
+  const res = await expressFetch(
+    `/api/auth/profile?email=${encodeURIComponent(targetEmail)}`,
+    { auth: true }
+  );
+  return res.ok && res.data?.user ? res.data.user : null;
+}
+
+export async function fetchMessagesInitialServer() {
+  const sessionUser = await getServerSessionUser();
+  if (!sessionUser) {
+    return { sessionUser: null, conversations: [], contacts: [], permissions: [], allUsers: [] };
+  }
+
+  const calls = [
+    expressFetch("/api/messages/conversations", { auth: true }),
+    expressFetch("/api/messages/contacts", { auth: true }),
+  ];
+
+  if (sessionUser.role === "super_admin") {
+    calls.push(expressFetch("/api/messages/admin/permissions", { auth: true }));
+  }
+
+  const [convRes, contactRes, permRes] = await Promise.all(calls);
+  return {
+    sessionUser,
+    conversations: Array.isArray(convRes?.data?.conversations) ? convRes.data.conversations : [],
+    contacts: Array.isArray(contactRes?.data?.contacts) ? contactRes.data.contacts : [],
+    permissions: Array.isArray(permRes?.data?.permissions) ? permRes.data.permissions : [],
+    allUsers: Array.isArray(permRes?.data?.users) ? permRes.data.users : [],
+  };
+}

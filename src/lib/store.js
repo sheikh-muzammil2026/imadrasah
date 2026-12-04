@@ -150,10 +150,11 @@ export function setCurrentUser(user) {
 
 export async function registerUser({ name, email, password, role, image, otpCode }) {
   try {
-    const res = await fetch("/api/auth/register", {
+    const baseUrl = (process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000").replace(/\/+$/, "");
+    const res = await fetch(`${baseUrl}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role, image, otpCode }),
+      body: JSON.stringify({ name, email, password, role, image, otpCode, otp: otpCode }),
     });
 
     const data = await res.json().catch(() => ({}));
@@ -186,7 +187,8 @@ export async function registerUser({ name, email, password, role, image, otpCode
 
 export async function loginUser(email, password) {
   try {
-    const res = await fetch("/api/auth/login", {
+    const baseUrl = (process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000").replace(/\/+$/, "");
+    const res = await fetch(`${baseUrl}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),

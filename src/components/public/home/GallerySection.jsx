@@ -18,33 +18,12 @@ import {
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
 
-export default function GallerySection() {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function GallerySection({ initialGallery = [] }) {
+  const items = Array.isArray(initialGallery) ? initialGallery : [];
+  const loading = false;
   const [activeTab, setActiveTab] = useState("all"); // "all" | "image" | "video"
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [lightboxIndex, setLightboxIndex] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    async function loadGallery() {
-      try {
-        const res = await fetch("/api/gallery", { cache: "no-store" });
-        const data = await res.json().catch(() => ({}));
-        if (active && res.ok && data.success && Array.isArray(data.items)) {
-          setItems(data.items);
-        }
-      } catch {
-        // Graceful empty state
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    loadGallery();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const categories = useMemo(() => {
     const set = new Set();

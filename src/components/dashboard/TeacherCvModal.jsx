@@ -35,6 +35,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
 const EMPTY_FALLBACK = "তথ্য দেওয়া হয়নি";
 
@@ -96,9 +97,8 @@ function InfoCell({ icon: Icon, label, value }) {
         <span>{label}</span>
       </p>
       <p
-        className={`text-xs sm:text-[13px] font-bold leading-snug break-words ${
-          isEmpty ? "text-slate-400 italic font-medium" : "text-[#072B66]"
-        }`}
+        className={`text-xs sm:text-[13px] font-bold leading-snug break-words ${isEmpty ? "text-slate-400 italic font-medium" : "text-[#072B66]"
+          }`}
       >
         {display}
       </p>
@@ -141,8 +141,50 @@ export default function TeacherCvModal({
   const cvPrintRef = useRef(null);
   const [fetchedRecord, setFetchedRecord] = useState(null);
   const [loadingFresh, setLoadingFresh] = useState(false);
+  const [financeHistory, setFinanceHistory] = useState(null);
 
   const appId = application?._id || application?.id || null;
+  const financeLookupId = teacherUser?._id || teacherUser?.id || "lookup";
+  const financeLookupEmail = (teacherUser?.email || application?.email || "").trim().toLowerCase();
+  const financeLookupTid = (teacherUser?.teacherId || application?.teacherId || "").trim();
+  const financeCacheKey = `${financeLookupId}|${financeLookupEmail}|${financeLookupTid}`;
+
+  // Fetch teacher salary/honorarium finance history when Admin opens modal
+  useEffect(() => {
+    if (!isOpen || (!financeLookupEmail && !financeLookupTid && financeLookupId === "lookup")) {
+      return;
+    }
+
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (financeLookupEmail) params.set("email", financeLookupEmail);
+    if (financeLookupTid) params.set("teacherId", financeLookupTid);
+
+    fetch(
+      buildApiUrl(
+        `/api/finance/user-history/${encodeURIComponent(financeLookupId)}?${params.toString()}`
+      ),
+      { headers: buildClientAuthHeaders() }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.success) {
+          setFinanceHistory({
+            cacheKey: financeCacheKey,
+            summary: data.summary || { totalIncome: 0, totalExpense: 0, count: 0 },
+            transactions: Array.isArray(data.transactions) ? data.transactions : [],
+          });
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, financeLookupId, financeLookupEmail, financeLookupTid, financeCacheKey]);
+
+  const activeFinance =
+    financeHistory && financeHistory.cacheKey === financeCacheKey ? financeHistory : null;
 
   // Fetch complete MongoDB document by _id whenever modal opens for an application
   useEffect(() => {
@@ -152,7 +194,10 @@ export default function TeacherCvModal({
     const loadFullApplication = async () => {
       setLoadingFresh(true);
       try {
-        const res = await fetch(`/api/teacher-applications/${encodeURIComponent(appId)}`);
+        const res = await fetch(
+          buildApiUrl(`/api/teacher-applications/${encodeURIComponent(appId)}`),
+          { headers: buildClientAuthHeaders() }
+        );
         const data = await res.json().catch(() => ({}));
         if (!cancelled && res.ok && data.success && data.application) {
           setFetchedRecord(data.application);
@@ -291,7 +336,7 @@ export default function TeacherCvModal({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#90CAF9] bg-white hover:bg-[#E3F2FD] px-3.5 py-2 text-xs font-extrabold text-[#0D47A1] transition cursor-pointer shadow-2xs"
             >
               <Printer className="w-3.5 h-3.5 text-[#2196F3]" />
-              <span>সিভি প্রিন্ট করুন</span>
+              <span>প্রোফাইল প্রিন্ট করুন</span>
             </button>
             <button
               type="button"
@@ -507,11 +552,10 @@ export default function TeacherCvModal({
                     সংক্ষিপ্ত পরিচিতি / শিক্ষকতার উদ্দেশ্য (Bio / Statement)
                   </p>
                   <p
-                    className={`text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${
-                      bioStatement
-                        ? "text-slate-700 font-medium"
-                        : "text-slate-400 italic"
-                    }`}
+                    className={`text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${bioStatement
+                      ? "text-slate-700 font-medium"
+                      : "text-slate-400 italic"
+                      }`}
                   >
                     {bioStatement || "প্রযোজ্য নয় / তথ্য দেওয়া হয়নি"}
                   </p>
@@ -780,6 +824,75 @@ export default function TeacherCvModal({
                   />
                 </div>
               </section>
+
+              {/* SECTION 06: Live Teacher Finance & Salary Report History (Admin View) */}
+              {activeFinance && (
+                <section className="space-y-3.5">
+                  <SectionHeading
+                    numberBn="০৬"
+                    icon={CreditCard}
+                    titleBn="বেতন ও আর্থিক লেনদেনের ইতিহাস"
+                    titleEn="Salary & Finance History"
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-4 py-3 flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-600">মোট প্রদত্ত বেতন / হাদিয়া</span>
+                      <span className="text-base font-black text-[#0D47A1]">
+                        ৳{Number(activeFinance.summary?.totalExpense || 0).toLocaleString("bn-BD")}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-[#F8FBFF] border border-[#90CAF9]/60 px-4 py-3 flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-600">মোট ভাউচার সংখ্যা</span>
+                      <span className="text-base font-black text-[#072B66]">
+                        {Number(activeFinance.summary?.count || 0).toLocaleString("bn-BD")}টি
+                      </span>
+                    </div>
+                  </div>
+
+                  {activeFinance.transactions.length > 0 ? (
+                    <div className="overflow-x-auto rounded-xl border border-[#90CAF9]/50">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#E3F2FD] text-[#072B66] font-bold">
+                          <tr>
+                            <th className="p-2.5">ভাউচার নং</th>
+                            <th className="p-2.5">তারিখ / মাস</th>
+                            <th className="p-2.5">খাত ও মাধ্যম</th>
+                            <th className="p-2.5 text-right">পরিমাণ</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 bg-white">
+                          {activeFinance.transactions.map((tx) => (
+                            <tr key={tx._id}>
+                              <td className="p-2.5 font-mono font-bold text-[#0D47A1]">
+                                {tx.voucherNo || "—"}
+                              </td>
+                              <td className="p-2.5 text-slate-600">
+                                {tx.date || "—"}
+                                {tx.salaryMonth ? ` (${tx.salaryMonth})` : ""}
+                              </td>
+                              <td className="p-2.5 text-slate-700">
+                                <span className="font-bold block">{tx.categoryName}</span>
+                                <span className="text-[10px] text-slate-400">
+                                  {tx.paymentMethod}
+                                  {tx.reference ? ` • Ref: ${tx.reference}` : ""}
+                                </span>
+                              </td>
+                              <td className="p-2.5 text-right font-extrabold text-rose-700">
+                                ৳{Number(tx.amount || 0).toLocaleString("bn-BD")}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400 italic bg-[#F8FBFF] border border-[#90CAF9]/40 rounded-xl px-4 py-3">
+                      এই শিক্ষকের নামে এখনও কোনো বেতন বা খরচ ভাউচার লিপিবদ্ধ হয়নি।
+                    </p>
+                  )}
+                </section>
+              )}
             </div>
           </div>
         </div>
@@ -802,7 +915,7 @@ export default function TeacherCvModal({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#90CAF9] bg-[#F4F9FF] hover:bg-[#E3F2FD] px-4 py-2 text-xs font-extrabold text-[#0D47A1] transition cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-[#2196F3]" />
-              <span>Print CV</span>
+              <span>Print profile</span>
             </button>
 
             {isApplicationRecord && isPending && typeof onReject === "function" && (

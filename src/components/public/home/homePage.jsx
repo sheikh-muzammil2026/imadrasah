@@ -9,19 +9,25 @@ import GallerySection from "@/components/public/home/GallerySection";
 import SadaqahBanner from "@/components/public/home/sadaqahBanner";
 import FaqSection from "@/components/public/home/faqSection";
 
-export default function HomePage({ courses = [], fetchError = null, coursesSection = null }) {
+export default function HomePage({
+  courses = [],
+  fetchError = null,
+  coursesSection = null,
+  initialFaculty = [],
+  initialGallery = [],
+}) {
   return (
     <div className="min-h-screen bg-[#E3F2FD]">
       <HeroSection />
       {/* <StatsSection /> */}
       {coursesSection || <CoursesSection courses={courses} fetchError={fetchError} />}
       {/* Esteemed Faculty / Teachers Section */}
-      <FacultySection />
+      <FacultySection initialFaculty={initialFaculty} />
       <EbooksSection />
       {/* Institutional Strengths Teaser & Cross-Links */}
       <InstitutionalTeaser />
       {/* Dynamic Admin-Managed Photo & Video Gallery */}
-      <GallerySection />
+      <GallerySection initialGallery={initialGallery} />
       {/* <ReviewSection /> */}
       <SadaqahBanner />
       {/* FAQ Relocated to the bottom of Home page, above Footer */}

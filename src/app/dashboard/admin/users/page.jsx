@@ -1,5 +1,7 @@
-import AdminDashboardView from "@/components/dashboard/AdminDashboardView";
+import AdminSectionLoader from "@/components/dashboard/AdminSectionLoader";
+
+export const dynamic = "force-dynamic";
 
 export default function AdminUsersPage() {
-  return <AdminDashboardView section="users" />;
+  return <AdminSectionLoader section="users" />;
 }

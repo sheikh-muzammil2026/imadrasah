@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   UserPlus,
   X,
-  FileText,
   Quote,
   BookOpen,
   ShieldCheck,
@@ -21,15 +20,45 @@ import {
   KeyRound,
   RefreshCw,
   ArrowLeft,
+  CreditCard,
+  Building,
+  Copy,
+  Check,
+  Lock,
+  Eye,
+  EyeOff,
+  Hash,
+  Calendar,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { initStore, getCurrentUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
 import { validateEmailSyntax, toBengaliDigits } from "@/lib/email-validation";
+import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
+
+const PAYMENT_METHOD_OPTIONS = [
+  { id: "The City Bank Limited", label: "ব্যাংক ট্রান্সফার (The City Bank)" },
+  { id: "bKash", label: "বিকাশ (bKash)" },
+  { id: "Nagad", label: "নগদ (Nagad)" },
+  { id: "Rocket", label: "রকেট (Rocket)" },
+];
+
+const getTodayIso = () => new Date().toISOString().split("T")[0];
+
+const DEFAULT_PAYMENT_STATE = {
+  paymentMethod: "The City Bank Limited",
+  senderNumber: "",
+  transactionId: "",
+  paidAmount: "",
+  currency: "BDT",
+  paymentDate: getTodayIso(),
+};
 
 const DEFAULT_FORM_STATE = {
   studentName: "",
   studentEmail: "",
+  password: "",
+  confirmPassword: "",
   fatherName: "",
   country: "বাংলাদেশ",
   whatsapp: "",
@@ -41,7 +70,20 @@ const DEFAULT_FORM_STATE = {
   policyAgreed: true,
 };
 
-export default function CourseApplyModal({
+function parseSuggestedAmount(course) {
+  const raw = String(course?.monthlyFee || course?.fee || course?.hourlyRate || "");
+  const match = raw.replace(/,/g, "").match(/(\d+(?:\.\d+)?)/);
+  return match ? match[1] : "";
+}
+
+export default function CourseApplyModal(props) {
+  const { course, isOpen } = props;
+  if (!isOpen || !course) return null;
+  const modalKey = String(course?._id || course?.id || course?.slug || "course");
+  return <CourseApplyModalContent key={modalKey} {...props} />;
+}
+
+function CourseApplyModalContent({
   course,
   isOpen,
   onClose,
@@ -50,28 +92,49 @@ export default function CourseApplyModal({
   skipExistingCheck = false,
 }) {
   const router = useRouter();
-  const [activeUser, setActiveUser] = useState(propUser);
-  const [studentForm, setStudentForm] = useState(DEFAULT_FORM_STATE);
-  const [submitting, setSubmitting] = useState(false);
+  const [activeUser] = useState(() => {
+    if (propUser) return propUser;
+    if (typeof window !== "undefined") {
+      initStore();
+      return getCurrentUser() || null;
+    }
+    return null;
+  });
 
-  // 2-step guest/unverified OTP flow: 1 = Form, 2 = 6-Digit OTP Verification
-  const [step, setStep] = useState(1);
+  const [paymentForm, setPaymentForm] = useState(() => ({
+    ...DEFAULT_PAYMENT_STATE,
+    paidAmount: parseSuggestedAmount(course),
+    currency: String(course?.currency || "").toUpperCase() === "USD" ? "USD" : "BDT",
+    paymentDate: getTodayIso(),
+  }));
+
+  const [studentForm, setStudentForm] = useState(() => ({
+    ...DEFAULT_FORM_STATE,
+    studentName: activeUser?.name || "",
+    studentEmail: activeUser?.email || "",
+    whatsapp: activeUser?.phone || "",
+  }));
+
+  const [submitting, setSubmitting] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Flow steps: "payment" (Step 1) -> "form" (Step 2) -> "otp" (Guest 6-digit email verification)
+  const [step, setStep] = useState("payment");
   const [otpCode, setOtpCode] = useState("");
   const [sendingOtp, setSendingOtp] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
   const [otpError, setOtpError] = useState("");
 
   // Existing enrollment check
-  const [checkingExisting, setCheckingExisting] = useState(false);
+  const courseIdentifier = String(course?._id || course?.id || course?.slug || "");
+  const courseSlug = String(course?.slug || course?._id || course?.id || "");
+  const shouldCheckExisting = Boolean(activeUser?.email && !skipExistingCheck && courseSlug);
+  const [checkingExisting, setCheckingExisting] = useState(shouldCheckExisting);
   const [existingEnrollment, setExistingEnrollment] = useState(null);
 
-  // Live Gmail / Email authenticity state (syntax + Gmail 6-30 char rule + debounced server MX check)
-  const [emailStatus, setEmailStatus] = useState({
-    state: "idle", // "idle" | "checking" | "valid" | "invalid"
-    message: "",
-    suggestion: null,
-    normalized: "",
-  });
+  // Async server domain verification result (syntax is computed synchronously during render)
+  const [mxResult, setMxResult] = useState(null);
 
   // Nested Policy & Conduct Preview Modals
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -79,10 +142,11 @@ export default function CourseApplyModal({
 
   const verifyAbortRef = useRef(null);
 
-  const courseIdentifier = String(course?._id || course?.id || course?.slug || "");
-  const courseSlug = String(course?.slug || course?._id || course?.id || "");
+  const bankAccount = siteConfig.paymentAccounts?.bank || {};
+  const mobileBanking = siteConfig.paymentAccounts?.mobileBanking || [];
 
-  // Whether the logged-in user already has a verified email matching the entered email
+  // Logged-in user already has an account (password optional) and possibly verified email
+  const isLoggedInUser = Boolean(activeUser?.id || activeUser?._id);
   const isPreVerifiedUser = Boolean(
     activeUser?.email &&
       activeUser?.emailVerified === true &&
@@ -99,146 +163,121 @@ export default function CourseApplyModal({
     return () => clearInterval(interval);
   }, [resendSeconds]);
 
-  // Sync user & reset form whenever modal opens for a course
+  // Check if logged-in user already has a pending/approved enrollment for this course
   useEffect(() => {
-    if (!isOpen || !course) return;
+    if (!shouldCheckExisting || !activeUser?.email) return;
 
-    initStore();
-    const resolvedUser = propUser || getCurrentUser();
-    setActiveUser(resolvedUser || null);
-    setExistingEnrollment(null);
-    setShowPolicyModal(false);
-    setShowConductModal(false);
-    setStep(1);
-    setOtpCode("");
-    setOtpError("");
-    setResendSeconds(0);
-
-    setStudentForm({
-      ...DEFAULT_FORM_STATE,
-      studentName: resolvedUser?.name || "",
-      studentEmail: resolvedUser?.email || "",
-      whatsapp: resolvedUser?.phone || "",
+    let cancelled = false;
+    const params = new URLSearchParams({
+      userEmail: activeUser.email,
+      courseSlug,
     });
+    if (courseIdentifier) params.set("courseId", courseIdentifier);
 
-    if (resolvedUser?.email && !skipExistingCheck && courseSlug) {
-      let cancelled = false;
-      setCheckingExisting(true);
-      const params = new URLSearchParams({
-        userEmail: resolvedUser.email,
-        courseSlug,
+    fetch(buildApiUrl(`/api/course-enrollments?${params.toString()}`), {
+      headers: buildClientAuthHeaders(),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.success && Array.isArray(data.enrollments) && data.enrollments.length > 0) {
+          const approved = data.enrollments.find((e) => e.status === "approved");
+          const pending = data.enrollments.find((e) => e.status === "pending");
+          setExistingEnrollment(approved || pending || null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCheckingExisting(false);
       });
-      if (courseIdentifier) params.set("courseId", courseIdentifier);
 
-      fetch(`/api/course-enrollments?${params.toString()}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (cancelled) return;
-          if (data?.success && Array.isArray(data.enrollments) && data.enrollments.length > 0) {
-            const approved = data.enrollments.find((e) => e.status === "approved");
-            const pending = data.enrollments.find((e) => e.status === "pending");
-            setExistingEnrollment(approved || pending || null);
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!cancelled) setCheckingExisting(false);
-        });
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldCheckExisting, activeUser?.email, courseIdentifier, courseSlug]);
 
-      return () => {
-        cancelled = true;
-      };
-    }
-  }, [isOpen, courseIdentifier, courseSlug, propUser, skipExistingCheck, course]);
+  // Synchronous RFC email syntax check + debounced async Express domain check
+  const emailSyntax = validateEmailSyntax(studentForm.studentEmail);
+  const targetNormalizedEmail = emailSyntax.isValid ? emailSyntax.normalized : "";
+  const fallbackValidMessage = emailSyntax.message;
 
-  // Real-time email syntax + Gmail 6-30 rule + debounced server MX verification
   useEffect(() => {
-    if (!isOpen) return;
-
-    const raw = studentForm.studentEmail || "";
-    const trimmed = raw.trim();
-
     if (verifyAbortRef.current) {
       verifyAbortRef.current.abort();
       verifyAbortRef.current = null;
     }
 
-    if (!trimmed) {
-      setEmailStatus({
-        state: "idle",
-        message: "",
-        suggestion: null,
-        normalized: "",
-      });
-      return;
-    }
-
-    const syntax = validateEmailSyntax(trimmed);
-    if (!syntax.isValid) {
-      setEmailStatus({
-        state: "invalid",
-        message: syntax.message,
-        suggestion: syntax.suggestion || null,
-        normalized: syntax.normalized,
-      });
-      return;
-    }
-
-    setEmailStatus({
-      state: "checking",
-      message: "ইমেইল ডোমেইনের বৈধতা যাচাই করা হচ্ছে...",
-      suggestion: null,
-      normalized: syntax.normalized,
-    });
+    if (!targetNormalizedEmail) return;
 
     const controller = new AbortController();
     verifyAbortRef.current = controller;
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/verify-email", {
+        const res = await fetch(buildApiUrl("/api/verify-email"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: syntax.normalized }),
+          body: JSON.stringify({ email: targetNormalizedEmail }),
           signal: controller.signal,
         });
         const data = await res.json().catch(() => ({}));
 
         if (controller.signal.aborted) return;
 
-        if (res.ok && data.isValid) {
-          setEmailStatus({
+        if (res.ok && (data.isValid || data.valid || data.success)) {
+          setMxResult({
+            email: targetNormalizedEmail,
             state: "valid",
-            message: data.message || syntax.message,
+            message: data.message || fallbackValidMessage,
             suggestion: null,
-            normalized: data.normalized || syntax.normalized,
+            normalized: data.normalized || targetNormalizedEmail,
           });
         } else {
-          setEmailStatus({
+          setMxResult({
+            email: targetNormalizedEmail,
             state: "invalid",
             message:
               data.message ||
-              "অনুগ্রহ করে একটি সঠিক ও বৈধ জিমেইল/ইমেইল ঠিকানা দিন।",
+              "অনুগ্রহ করে একটি সঠিক ও বৈধ ইমেইল ঠিকানা দিন।",
             suggestion: data.suggestion || null,
-            normalized: syntax.normalized,
+            normalized: targetNormalizedEmail,
           });
         }
       } catch (err) {
         if (err?.name === "AbortError") return;
-        setEmailStatus({
-          state: "invalid",
-          message: "ইমেইল যাচাই করতে সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+        setMxResult({
+          email: targetNormalizedEmail,
+          state: "valid",
+          message: fallbackValidMessage,
           suggestion: null,
-          normalized: syntax.normalized,
+          normalized: targetNormalizedEmail,
         });
       }
-    }, 380);
+    }, 350);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [studentForm.studentEmail, isOpen]);
+  }, [targetNormalizedEmail, fallbackValidMessage]);
+
+  const emailStatus = emailSyntax.isEmpty
+    ? { state: "idle", message: "", suggestion: null, normalized: "" }
+    : !emailSyntax.isValid
+      ? {
+          state: "invalid",
+          message: emailSyntax.message,
+          suggestion: emailSyntax.suggestion || null,
+          normalized: emailSyntax.normalized,
+        }
+      : mxResult && mxResult.email === targetNormalizedEmail
+        ? mxResult
+        : {
+            state: "checking",
+            message: "ইমেইল ডোমেইনের বৈধতা যাচাই করা হচ্ছে...",
+            suggestion: null,
+            normalized: targetNormalizedEmail,
+          };
 
   // Escape key close handler & body scroll lock
   useEffect(() => {
@@ -264,9 +303,35 @@ export default function CourseApplyModal({
 
   if (!isOpen || !course) return null;
 
+  const handleCopy = (text, keyName) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedKey(keyName);
+      toast.success(`${text} কপি করা হয়েছে!`);
+      setTimeout(() => setCopiedKey(null), 2200);
+    }
+  };
+
+  const isPaymentIncomplete =
+    !paymentForm.paymentMethod ||
+    !paymentForm.senderNumber.trim() ||
+    !paymentForm.transactionId.trim() ||
+    !Number(paymentForm.paidAmount) ||
+    Number(paymentForm.paidAmount) <= 0;
+
+  const passwordMismatch =
+    !isLoggedInUser &&
+    studentForm.confirmPassword &&
+    studentForm.password !== studentForm.confirmPassword;
+
+  const isPasswordInvalid =
+    !isLoggedInUser &&
+    (studentForm.password.length < 6 || studentForm.password !== studentForm.confirmPassword);
+
   const isFormIncomplete =
     emailStatus.state !== "valid" ||
     !studentForm.studentName.trim() ||
+    isPasswordInvalid ||
     !studentForm.fatherName.trim() ||
     !studentForm.country.trim() ||
     !studentForm.whatsapp.trim() ||
@@ -277,14 +342,26 @@ export default function CourseApplyModal({
     !studentForm.preferredDays.trim() ||
     !studentForm.policyAgreed;
 
-  const isStep1Disabled = submitting || sendingOtp || checkingExisting || isFormIncomplete;
+  const isFormSubmitDisabled = submitting || sendingOtp || checkingExisting || isFormIncomplete;
 
-  // Send 6-digit OTP to applicant's Gmail/Email
+  // Step 1 -> Step 2 handler
+  const handlePaymentNext = (e) => {
+    e.preventDefault();
+    if (isPaymentIncomplete) {
+      toast.error(
+        "অনুগ্রহ করে পেমেন্ট মাধ্যম, প্রেরকের নম্বর/হিসাব, ট্রানজেকশন আইডি এবং প্রদত্ত টাকার পরিমাণ সঠিকভাবে পূরণ করুন।"
+      );
+      return;
+    }
+    setStep("form");
+  };
+
+  // Send 6-digit OTP to applicant's Email
   const requestEnrollmentOtp = async () => {
     if (emailStatus.state !== "valid") {
       toast.error(
         emailStatus.message ||
-          "অনুগ্রহ করে একটি সঠিক ও বৈধ জিমেইল/ইমেইল ঠিকানা নিশ্চিত করুন।"
+          "অনুগ্রহ করে একটি সঠিক ও বৈধ ইমেইল ঠিকানা নিশ্চিত করুন।"
       );
       return false;
     }
@@ -292,12 +369,14 @@ export default function CourseApplyModal({
     setSendingOtp(true);
     setOtpError("");
     try {
-      const res = await fetch("/api/course-enrollments/send-otp", {
+      const normalizedEmail = emailStatus.normalized || studentForm.studentEmail.trim().toLowerCase();
+      const res = await fetch(buildApiUrl("/api/course-enrollments/send-otp"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          email: normalizedEmail,
+          userEmail: normalizedEmail,
           userName: studentForm.studentName.trim(),
-          userEmail: emailStatus.normalized || studentForm.studentEmail.trim().toLowerCase(),
           courseId: courseIdentifier,
           courseSlug,
           courseTitle: course.titleBn || course.titleEn || "কোর্স",
@@ -316,7 +395,7 @@ export default function CourseApplyModal({
         return false;
       }
 
-      setStep(2);
+      setStep("otp");
       setOtpCode("");
       setResendSeconds(60);
       toast.success(
@@ -332,18 +411,20 @@ export default function CourseApplyModal({
     }
   };
 
-  // Final submission to POST /api/course-enrollments (with otpCode for guests/unverified)
+  // Final submission to Express POST /api/course-enrollments
   const submitEnrollmentToServer = async (verifiedOtpCode = "") => {
     setSubmitting(true);
     setOtpError("");
     try {
-      const res = await fetch("/api/course-enrollments", {
+      const normalizedEmail = emailStatus.normalized || studentForm.studentEmail.trim().toLowerCase();
+      const res = await fetch(buildApiUrl("/api/course-enrollments"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildClientAuthHeaders(),
         body: JSON.stringify({
           userId: activeUser?.id || activeUser?._id || "",
           userName: studentForm.studentName.trim(),
-          userEmail: emailStatus.normalized || studentForm.studentEmail.trim().toLowerCase(),
+          userEmail: normalizedEmail,
+          password: !isLoggedInUser ? studentForm.password : undefined,
           phone: studentForm.whatsapp.trim(),
           courseId: courseIdentifier,
           courseSlug,
@@ -357,6 +438,13 @@ export default function CourseApplyModal({
           preferredSchedule: studentForm.preferredSchedule.trim(),
           preferredDays: studentForm.preferredDays.trim(),
           policyAgreed: studentForm.policyAgreed,
+          paymentMethod: paymentForm.paymentMethod,
+          senderNumber: paymentForm.senderNumber.trim(),
+          transactionId: paymentForm.transactionId.trim(),
+          paidAmount: Number(paymentForm.paidAmount),
+          currency: paymentForm.currency || "BDT",
+          paymentDate: paymentForm.paymentDate || getTodayIso(),
+          fee: course.fee || course.hourlyRate || `${paymentForm.currency} ${paymentForm.paidAmount}`,
           otpCode: verifiedOtpCode || undefined,
         }),
       });
@@ -366,7 +454,7 @@ export default function CourseApplyModal({
       if (res.ok && data.success) {
         toast.success(
           data.message ||
-            "কোর্সে ভর্তির আবেদন সফলভাবে জমা হয়েছে! অ্যাডমিন প্যানেল পর্যালোচনা করে আপনাকে অবহিত করবে।"
+            "পেমেন্ট ও ভর্তি আবেদন সফলভাবে জমা হয়েছে! অ্যাডমিন অনুমোদনের পর আপনি লগইন করতে পারবেন।"
         );
         if (typeof onSuccess === "function") {
           onSuccess(data.enrollment || null);
@@ -375,8 +463,7 @@ export default function CourseApplyModal({
         return;
       }
 
-      // If server requires OTP (e.g., logged-in legacy user without emailVerified flag yet)
-      if (data.requiresOtp && step === 1) {
+      if (data.requiresOtp && step === "form") {
         setSubmitting(false);
         await requestEnrollmentOtp();
         return;
@@ -386,20 +473,31 @@ export default function CourseApplyModal({
         setExistingEnrollment(data.enrollment || { status: data.status });
       }
       const errMsg = data.message || "আবেদন জমা দিতে ব্যর্থ হয়েছে।";
-      if (step === 2) setOtpError(errMsg);
+      if (step === "otp") setOtpError(errMsg);
       toast.error(errMsg);
     } catch {
       const msg = "সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।";
-      if (step === 2) setOtpError(msg);
+      if (step === "otp") setOtpError(msg);
       toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleStep1Submit = async (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (isStep1Disabled) return;
+    if (isFormSubmitDisabled) return;
+
+    if (!isLoggedInUser) {
+      if (studentForm.password.length < 6) {
+        toast.error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+        return;
+      }
+      if (studentForm.password !== studentForm.confirmPassword) {
+        toast.error("পাসওয়ার্ড এবং নিশ্চিত পাসওয়ার্ড মিলছে না।");
+        return;
+      }
+    }
 
     if (!studentForm.policyAgreed) {
       toast.error("ভর্তির নিয়মাবলি ও শিক্ষার্থীর আচরণবিধির সাথে একমত হওয়া আবশ্যক।");
@@ -413,7 +511,7 @@ export default function CourseApplyModal({
     }
   };
 
-  const handleStep2Submit = async (e) => {
+  const handleOtpSubmit = async (e) => {
     e.preventDefault();
     const cleanOtp = otpCode.replace(/\D/g, "").slice(0, 6);
     if (cleanOtp.length !== 6) {
@@ -431,9 +529,16 @@ export default function CourseApplyModal({
       ? course.courseModes[0]
       : null;
 
+  const stepBadgeLabel =
+    step === "payment"
+      ? "ধাপ ০১ / ০২: ফি পরিশোধ ও প্রমাণ"
+      : step === "form"
+        ? "ধাপ ০২ / ০২: ভর্তি ফর্ম ও অ্যাকাউন্ট"
+        : "চূড়ান্ত ধাপ: ইমেইল ওটিপি যাচাই";
+
   return (
     <>
-      {/* Main Admission Form Modal */}
+      {/* Main 2-Step Payment & Admission Modal */}
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072B66]/70 backdrop-blur-sm overflow-y-auto"
         onClick={(e) => {
@@ -447,21 +552,21 @@ export default function CourseApplyModal({
           className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-[#90CAF9]/70 overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-200 font-bornomala"
         >
           {/* Modal Header */}
-          <div className="bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#1565C0] px-6 py-5 text-white flex items-start justify-between gap-4">
+          <div className="bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#1565C0] bg-lattice px-6 py-5 text-white flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold text-[#E3F2FD]">
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>কোর্স ভর্তি আবেদন ফর্ম</span>
+                  <span>কোর্স ভর্তি পোর্টাল</span>
                 </span>
-                {!isPreVerifiedUser && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2196F3]/40 border border-[#90CAF9]/40 text-[10px] font-bold text-white">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#2196F3]/40 border border-[#90CAF9]/50 text-[10px] font-bold text-white">
+                  {step === "payment" ? (
+                    <CreditCard className="w-3 h-3 text-[#E3F2FD]" />
+                  ) : (
                     <KeyRound className="w-3 h-3 text-[#E3F2FD]" />
-                    <span>
-                      {step === 1 ? "ধাপ ০১ / ০২: তথ্য পূরণ" : "ধাপ ০২ / ০২: ওটিপি যাচাই"}
-                    </span>
-                  </span>
-                )}
+                  )}
+                  <span>{stepBadgeLabel}</span>
+                </span>
               </div>
               <h3
                 id="course-apply-modal-title"
@@ -473,7 +578,7 @@ export default function CourseApplyModal({
                 {displayRate && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/12 border border-white/15 font-bold">
                     <Clock className="w-3 h-3 text-[#90CAF9]" />
-                    ঘণ্টাপ্রতি ফি: {displayRate}
+                    কোর্স ফি: {displayRate}
                   </span>
                 )}
                 {primaryMode && (
@@ -495,8 +600,53 @@ export default function CourseApplyModal({
             </button>
           </div>
 
+          {/* Step Indicator Bar */}
+          {!checkingExisting && !existingEnrollment && (
+            <div className="bg-[#F4F9FF] border-b border-[#90CAF9]/50 px-6 py-2.5 flex items-center justify-between gap-2 text-[11px] font-bold">
+              <div
+                className={`flex items-center gap-1.5 ${
+                  step === "payment" ? "text-[#0D47A1]" : "text-emerald-700"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                    step === "payment"
+                      ? "bg-[#0D47A1] text-white"
+                      : "bg-emerald-600 text-white"
+                  }`}
+                >
+                  {step === "payment" ? "০১" : <Check className="w-3 h-3" />}
+                </span>
+                <span>পেমেন্ট ও ট্রানজেকশন</span>
+              </div>
+              <div className="flex-1 h-0.5 bg-[#90CAF9]/50 mx-2 rounded-full" />
+              <div
+                className={`flex items-center gap-1.5 ${
+                  step === "form"
+                    ? "text-[#0D47A1]"
+                    : step === "otp"
+                      ? "text-emerald-700"
+                      : "text-slate-400"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                    step === "form"
+                      ? "bg-[#0D47A1] text-white"
+                      : step === "otp"
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-200 text-slate-500"
+                  }`}
+                >
+                  {step === "otp" ? <Check className="w-3 h-3" /> : "০২"}
+                </span>
+                <span>ভর্তি ফর্ম ও পাসওয়ার্ড</span>
+              </div>
+            </div>
+          )}
+
           {/* Modal Body */}
-          <div className="p-6 max-h-[78vh] overflow-y-auto">
+          <div className="p-6 max-h-[75vh] overflow-y-auto">
             {checkingExisting ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3 text-[#0D47A1]">
                 <Loader2 className="w-7 h-7 animate-spin text-[#2196F3]" />
@@ -527,7 +677,7 @@ export default function CourseApplyModal({
                   <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
                     {existingEnrollment.status === "approved"
                       ? "এই কোর্সের ক্লাস লিংক, অ্যাসাইনমেন্ট ও সময়সূচি দেখতে আপনার শিক্ষার্থী ড্যাশবোর্ডে প্রবেশ করুন।"
-                      : "আপনার আবেদনটি অ্যাডমিন প্যানেলে পর্যালোচনাধীন রয়েছে। অনুমোদন সম্পন্ন হলে আপনাকে জানিয়ে দেওয়া হবে।"}
+                      : "আপনার পেমেন্ট ও ভর্তি আবেদনটি অ্যাডমিন প্যানেলে পর্যালোচনাধীন রয়েছে। অনুমোদন সম্পন্ন হলে আপনি আপনার ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।"}
                   </p>
                 </div>
 
@@ -554,9 +704,259 @@ export default function CourseApplyModal({
                   </button>
                 </div>
               </div>
-            ) : step === 2 ? (
-              /* STEP 02: 6-DIGIT OTP VERIFICATION BEFORE FINAL SUBMIT */
-              <form onSubmit={handleStep2Submit} className="space-y-5 py-2">
+            ) : step === "payment" ? (
+              /* STEP 01: MANUAL BANK & MOBILE PAYMENT ACCOUNTS + PAYMENT PROOF FORM */
+              <form onSubmit={handlePaymentNext} className="space-y-5">
+                {/* Official Bank Account Card */}
+                <div className="rounded-2xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] bg-lattice text-white p-4 sm:p-5 space-y-3 border border-[#2196F3]/40 shadow-md">
+                  <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+                        <Building className="w-4 h-4 text-[#90CAF9]" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-extrabold text-white">অফিশিয়াল ব্যাংক হিসাব</p>
+                        <p className="text-[10px] text-[#90CAF9] font-ubuntu-sans">
+                          {bankAccount.bankName || "The City Bank Limited"}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[#E3F2FD]">
+                      {bankAccount.branchName || "Bandar Bazar / Sylhet"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-xl bg-white/10 px-3 py-2">
+                      <span className="text-[10px] text-[#90CAF9] block">হিসাবের নাম (Account Name)</span>
+                      <span className="font-bold font-ubuntu-sans text-white">
+                        {bankAccount.accountName || "Tarek Jamil"}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-white/10 px-3 py-2">
+                      <span className="text-[10px] text-[#90CAF9] block">জেলা (District)</span>
+                      <span className="font-bold font-ubuntu-sans text-white">
+                        {bankAccount.district || "Sylhet"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-white/15 border border-white/20 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-[#90CAF9] block">
+                        হিসাব নম্বর (Account Number)
+                      </span>
+                      <span className="font-mono font-extrabold text-sm sm:text-base tracking-wider text-white">
+                        {bankAccount.accountNumber || "2104064602001"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(
+                          String(bankAccount.accountNumber || "2104064602001").replace(/\s+/g, ""),
+                          "modal-bank"
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-[#2196F3] text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                    >
+                      {copiedKey === "modal-bank" ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-300" />
+                          <span>কপি হয়েছে</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#90CAF9]" />
+                          <span>কপি</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Mobile Banking Quick Strip */}
+                {mobileBanking.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {mobileBanking.map((ch) => (
+                      <div
+                        key={ch.name}
+                        className="rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-extrabold text-[#0D47A1] truncate">
+                            {ch.name}
+                          </p>
+                          <p className="font-mono text-xs font-bold text-[#072B66]">
+                            {ch.formattedNumber || ch.number}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(ch.number, `modal-${ch.name}`)}
+                          className="p-1.5 rounded-lg bg-white border border-[#90CAF9]/60 text-[#0D47A1] hover:bg-[#0D47A1] hover:text-white transition cursor-pointer shrink-0"
+                          title="নম্বর কপি করুন"
+                        >
+                          {copiedKey === `modal-${ch.name}` ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Manual Payment Proof Fields */}
+                <div className="rounded-2xl bg-[#F8FBFF] border border-[#90CAF9]/70 p-4 space-y-4">
+                  <div className="flex items-center gap-2 border-b border-[#90CAF9]/40 pb-2">
+                    <CreditCard className="w-4 h-4 text-[#2196F3]" />
+                    <h4 className="text-xs sm:text-sm font-extrabold text-[#072B66]">
+                      পেমেন্ট সম্পন্ন করে নিচের তথ্যগুলো দিন
+                    </h4>
+                  </div>
+
+                  {/* Payment Method Selection */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#0D47A1] mb-1.5">
+                      পেমেন্ট মাধ্যম নির্বাচন করুন <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {PAYMENT_METHOD_OPTIONS.map((opt) => {
+                        const selected = paymentForm.paymentMethod === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setPaymentForm((prev) => ({ ...prev, paymentMethod: opt.id }))
+                            }
+                            className={`px-3 py-2 rounded-xl text-xs font-bold border text-left transition cursor-pointer ${
+                              selected
+                                ? "bg-[#0D47A1] text-white border-[#0D47A1] shadow-xs"
+                                : "bg-white text-[#072B66] border-[#90CAF9]/80 hover:bg-[#E3F2FD]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                        প্রেরকের নম্বর / ব্যাংক হিসাব <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={paymentForm.senderNumber}
+                        onChange={(e) =>
+                          setPaymentForm((prev) => ({ ...prev, senderNumber: e.target.value }))
+                        }
+                        placeholder="যেমন: 017XXXXXXXX বা A/C নম্বর"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-sm text-[#072B66] focus:outline-none focus:ring-2 focus:ring-[#2196F3]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                        ট্রানজেকশন আইডি (Transaction ID) <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Hash className="w-4 h-4 text-[#2196F3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          required
+                          value={paymentForm.transactionId}
+                          onChange={(e) =>
+                            setPaymentForm((prev) => ({
+                              ...prev,
+                              transactionId: e.target.value,
+                            }))
+                          }
+                          placeholder="যেমন: TRX8A9B2C10"
+                          className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-sm font-mono font-bold text-[#072B66] focus:outline-none focus:ring-2 focus:ring-[#2196F3]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                        প্রদত্ত টাকার পরিমাণ <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="flex rounded-xl overflow-hidden border border-[#90CAF9] bg-white focus-within:ring-2 focus-within:ring-[#2196F3]">
+                        <select
+                          value={paymentForm.currency}
+                          onChange={(e) =>
+                            setPaymentForm((prev) => ({ ...prev, currency: e.target.value }))
+                          }
+                          className="bg-[#E3F2FD] px-2.5 py-2.5 text-xs font-extrabold text-[#0D47A1] border-r border-[#90CAF9]/70 focus:outline-none cursor-pointer"
+                        >
+                          <option value="BDT">BDT (৳)</option>
+                          <option value="USD">USD ($)</option>
+                        </select>
+                        <input
+                          type="number"
+                          min="1"
+                          step="any"
+                          required
+                          value={paymentForm.paidAmount}
+                          onChange={(e) =>
+                            setPaymentForm((prev) => ({ ...prev, paidAmount: e.target.value }))
+                          }
+                          placeholder="পরিমাণ লিখুন"
+                          className="flex-1 min-w-0 px-3 py-2.5 text-sm font-bold text-[#072B66] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                        পেমেন্টের তারিখ <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Calendar className="w-4 h-4 text-[#2196F3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="date"
+                          required
+                          value={paymentForm.paymentDate}
+                          onChange={(e) =>
+                            setPaymentForm((prev) => ({ ...prev, paymentDate: e.target.value }))
+                          }
+                          className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-sm text-[#072B66] focus:outline-none focus:ring-2 focus:ring-[#2196F3]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Step 1 Actions */}
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E3F2FD]">
+                  <button
+                    type="button"
+                    onClick={() => onClose?.()}
+                    className="px-5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-[#0D47A1] hover:bg-[#E3F2FD] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    বাতিল করুন
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={isPaymentIncomplete}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#2196F3] text-white text-xs sm:text-sm font-extrabold shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span>পেমেন্ট নিশ্চিত করে পরবর্তী ধাপে যান</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
+            ) : step === "otp" ? (
+              /* GUEST EMAIL OTP VERIFICATION STEP */
+              <form onSubmit={handleOtpSubmit} className="space-y-5 py-2">
                 <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/80 p-5 text-center space-y-3">
                   <div className="w-12 h-12 mx-auto rounded-2xl bg-[#E3F2FD] border border-[#90CAF9] flex items-center justify-center text-[#0D47A1]">
                     <KeyRound className="w-6 h-6 text-[#2196F3]" />
@@ -606,7 +1006,7 @@ export default function CourseApplyModal({
                     <button
                       type="button"
                       onClick={() => {
-                        setStep(1);
+                        setStep("form");
                         setOtpError("");
                       }}
                       className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-[#0D47A1] cursor-pointer"
@@ -644,7 +1044,7 @@ export default function CourseApplyModal({
                   <button
                     type="button"
                     onClick={() => {
-                      setStep(1);
+                      setStep("form");
                       setOtpError("");
                     }}
                     className="px-5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-[#0D47A1] hover:bg-[#E3F2FD] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
@@ -672,8 +1072,31 @@ export default function CourseApplyModal({
                 </div>
               </form>
             ) : (
-              /* STEP 01: ADMISSION APPLICATION FORM */
-              <form onSubmit={handleStep1Submit} className="space-y-4">
+              /* STEP 02: ADMISSION APPLICATION FORM + ACCOUNT PASSWORD */
+              <form onSubmit={handleFormSubmit} className="space-y-4">
+                {/* Payment Summary Banner from Step 1 */}
+                <div className="rounded-2xl bg-[#E3F2FD]/65 border border-[#90CAF9] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-[#072B66]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="font-extrabold">{paymentForm.paymentMethod}</span>
+                    <span className="text-slate-400">|</span>
+                    <span className="font-bold text-[#0D47A1]">
+                      {paymentForm.currency} {paymentForm.paidAmount}
+                    </span>
+                    <span className="text-slate-400">|</span>
+                    <span className="font-mono font-bold text-slate-700">
+                      TxnID: {paymentForm.transactionId}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStep("payment")}
+                    className="text-[11px] font-bold text-[#0D47A1] underline hover:text-[#2196F3] cursor-pointer"
+                  >
+                    পেমেন্ট সম্পাদনা
+                  </button>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Student Full Name */}
                   <div>
@@ -698,12 +1121,11 @@ export default function CourseApplyModal({
                     </div>
                   </div>
 
-                  {/* Valid Gmail / Email Address with Live Verification */}
+                  {/* Valid Email Address with Live Verification */}
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-bold text-[#0D47A1]">
-                        বৈধ জিমেইল / ইমেইল ঠিকানা{" "}
-                        <span className="text-rose-500">*</span>
+                        বৈধ ইমেইল ঠিকানা <span className="text-rose-500">*</span>
                       </label>
                       {isPreVerifiedUser && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
@@ -747,7 +1169,6 @@ export default function CourseApplyModal({
                       </div>
                     </div>
 
-                    {/* Live Email Authenticity Feedback */}
                     {emailStatus.state === "valid" && (
                       <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-600">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -784,6 +1205,87 @@ export default function CourseApplyModal({
                       </div>
                     )}
                   </div>
+
+                  {/* Account Password Fields (Auto-account creation for guests) */}
+                  {!isLoggedInUser && (
+                    <div className="sm:col-span-2 rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/80 p-3.5 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-[#2196F3]" />
+                        <span className="text-xs font-extrabold text-[#072B66]">
+                          শিক্ষার্থী অ্যাকাউন্টের পাসওয়ার্ড সেট করুন
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                            পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showPassword ? "text" : "password"}
+                              required
+                              minLength={6}
+                              autoComplete="new-password"
+                              value={studentForm.password}
+                              onChange={(e) =>
+                                setStudentForm((prev) => ({
+                                  ...prev,
+                                  password: e.target.value,
+                                }))
+                              }
+                              placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                              className="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-sm text-[#072B66] focus:outline-none focus:ring-2 focus:ring-[#2196F3]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0D47A1] cursor-pointer"
+                              aria-label="পাসওয়ার্ড দেখুন"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="w-4 h-4" />
+                              ) : (
+                                <Eye className="w-4 h-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                            পাসওয়ার্ড নিশ্চিত করুন <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            required
+                            minLength={6}
+                            autoComplete="new-password"
+                            value={studentForm.confirmPassword}
+                            onChange={(e) =>
+                              setStudentForm((prev) => ({
+                                ...prev,
+                                confirmPassword: e.target.value,
+                              }))
+                            }
+                            placeholder="পাসওয়ার্ড পুনরায় লিখুন"
+                            className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm text-[#072B66] focus:outline-none focus:ring-2 ${
+                              passwordMismatch
+                                ? "border-rose-400 focus:ring-rose-400/40"
+                                : "border-[#90CAF9] focus:ring-[#2196F3]"
+                            }`}
+                          />
+                          {passwordMismatch && (
+                            <p className="mt-1 text-[11px] font-bold text-rose-600">
+                              পাসওয়ার্ড দুটি মিলছে না।
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        অ্যাডমিন আপনার পেমেন্ট ও ভর্তি আবেদন অনুমোদন করার সাথে সাথে আপনার শিক্ষার্থী অ্যাকাউন্ট সক্রিয় হবে এবং আপনি এই ইমেইল ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে লগইন করতে পারবেন।
+                      </p>
+                    </div>
+                  )}
 
                   {/* Father Name */}
                   <div>
@@ -985,15 +1487,16 @@ export default function CourseApplyModal({
                 <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E3F2FD]">
                   <button
                     type="button"
-                    onClick={() => onClose?.()}
-                    className="px-5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-[#0D47A1] hover:bg-[#E3F2FD] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                    onClick={() => setStep("payment")}
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-[#0D47A1] hover:bg-[#E3F2FD] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                   >
-                    বাতিল করুন
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>পেমেন্ট ধাপে ফিরুন</span>
                   </button>
 
                   <button
                     type="submit"
-                    disabled={isStep1Disabled}
+                    disabled={isFormSubmitDisabled}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#072B66] via-[#0D47A1] to-[#2196F3] text-white text-xs sm:text-sm font-extrabold shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
                   >
                     {sendingOtp ? (
@@ -1014,7 +1517,7 @@ export default function CourseApplyModal({
                     ) : (
                       <>
                         <KeyRound className="w-4 h-4" />
-                        <span>ভর্তি আবেদন নিশ্চিত করুন (যাচাইকরণ কোড পাঠান)</span>
+                        <span>ভর্তি আবেদন নিশ্চিত করুন (ওটিপি পাঠান)</span>
                       </>
                     )}
                   </button>

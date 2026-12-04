@@ -64,7 +64,7 @@ export default function CertificateTemplate({
     studentId: data.studentId || "",
     course: data.courseName || "",
     grade: data.grade || "",
-    issueDate: data.issueDate || "",
+    completionDate: data.completionDate || "",
   });
 
   const parentLine = [
@@ -227,15 +227,6 @@ export default function CertificateTemplate({
                 </span>
                 <span className="font-extrabold text-[#0D47A1] text-sm">
                   {formatDateDisplay(data.completionDate)}
-                </span>
-              </div>
-
-              <div className="bg-white border border-[#90CAF9] rounded-lg px-4 py-1.5 shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                  Date of Issue
-                </span>
-                <span className="font-extrabold text-[#0D47A1] text-sm">
-                  {formatDateDisplay(data.issueDate)}
                 </span>
               </div>
             </div>
