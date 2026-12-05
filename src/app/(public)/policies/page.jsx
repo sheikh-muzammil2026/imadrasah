@@ -15,7 +15,7 @@ import { siteConfig } from "@/config/siteConfig";
 
 export const metadata = {
   title: `প্রাতিষ্ঠানিক নীতিমালা ও আচরণবিধি - ${siteConfig.identity.name.bn}`,
-  description: "Quran Kanan International Islamic Institute-এর ভর্তি নীতিমালা, শিক্ষার্থীদের আচরণবিধি এবং শিক্ষক নিয়োগ নীতিমালা।",
+  description: siteConfig.pageMetadata.policies.description,
 };
 
 export default function PoliciesPage() {

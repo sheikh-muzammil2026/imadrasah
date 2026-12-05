@@ -1,10 +1,11 @@
 import RoleFinanceHistoryClient from "@/components/dashboard/RoleFinanceHistoryClient";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchMyFinanceHistoryServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "ফি ও পেমেন্ট হিস্ট্রি | কুরআন কানন শিক্ষার্থী প্যানেল",
+  title: siteConfig.pageMetadata.studentFinance.title,
 };
 
 export default async function StudentFinancePage() {

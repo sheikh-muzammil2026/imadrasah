@@ -1,4 +1,5 @@
 import AdminFinanceClient from "@/components/dashboard/AdminFinanceClient";
+import { siteConfig } from "@/config/siteConfig";
 import {
   fetchFinanceCategoriesServer,
   fetchFinanceTransactionsServer,
@@ -7,7 +8,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "হিসাব ও অর্থ ব্যবস্থাপনা | কুরআন কানন",
+  title: siteConfig.pageMetadata.adminFinance.title,
 };
 
 export default async function FinancePage() {

@@ -1,10 +1,11 @@
 import EbooksClient from "@/components/public/ebooks/EbooksClient";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchEbooksServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "ডিজিটাল ই-বুক লাইব্রেরি | কুরআন কানন",
+  title: siteConfig.pageMetadata.ebooks.title,
 };
 
 export default async function EbooksPage() {

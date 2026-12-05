@@ -1,33 +1,42 @@
 /**
- * Centralized Site Configuration for Quran Kanan International Islamic Institute
- * Central source of truth for branding, identity, presence, courses, contact, and data models.
- * Editing this file makes the entire platform 100% white-label and cloneable for any client madrasah.
+ * Centralized Site Configuration for Quraneon (কুরআনিয়ন)
+ * Central source of truth for branding, identity, presence, courses, contact, metadata, documents, and data models.
+ * Editing the brand constants below makes the entire platform 100% white-label and cloneable for any client madrasah.
  */
 
+const BRAND_BN = "কুরআনিয়ন";
+const BRAND_EN = "Quraneon";
+const BRAND_EMAIL = "quraneonedu@gmail.com";
+const BRAND_DOMAIN = "quraneon.com";
+const BRAND_URL = `https://${BRAND_DOMAIN}`;
+const CERT_PREFIX = "QN";
+
 export const siteConfig = {
-  // Institutional Identity & Philosophy (Strictly parsed from Quran Kanan.docx)
+  // Institutional Identity & Philosophy
   identity: {
     name: {
-      bn: "কুরআন কানন ইন্টারন্যাশনাল ইসলামিক ইনস্টিটিউট",
-      en: "Quran Kanan International Islamic Institute",
-      shortBn: "কুরআন কানন",
-      shortEn: "Quran Kanan",
+      bn: BRAND_BN,
+      en: BRAND_EN,
+      shortBn: BRAND_BN,
+      shortEn: BRAND_EN,
     },
+    domain: BRAND_DOMAIN,
+    siteUrl: BRAND_URL,
     tagline: {
       bn: "জ্ঞান, ঈমান ও উত্তম চরিত্র গঠনের এক আন্তর্জাতিক শিক্ষাঙ্গন",
       en: "Knowledge. Faith. Character.",
     },
     secondaryTagline: {
-      bn: "ইসলামিক জ্ঞানের এক সুবিশাল কানন",
-      en: "A Garden of Islamic Knowledge",
+      bn: "ইসলামিক জ্ঞানের এক আলোকিত প্রাঙ্গণ",
+      en: "A Beacon of Islamic Knowledge",
     },
     pledge: {
       bn: "আমাদের অঙ্গীকার: জ্ঞান, ঈমান ও উত্তম চরিত্রের সমন্বয়ে একটি আলোকিত মুসলিম সমাজ গঠনে অবদান রাখা।",
       en: "Our Commitment: Contributing to an enlightened Muslim society through the synthesis of knowledge, faith, and noble character.",
     },
     description: {
-      bn: "Quran Kanan International Islamic Institute একটি আন্তর্জাতিক অনলাইনভিত্তিক ইসলামিক শিক্ষাপ্রতিষ্ঠান। পবিত্র কুরআন ও সুন্নাহর আলোকে বিশুদ্ধ ইসলামিক জ্ঞান প্রচার, নৈতিক ও চারিত্রিক উৎকর্ষ সাধন এবং বিশ্বব্যাপী মুসলিম জনগোষ্ঠীর জন্য মানসম্মত দ্বীনি শিক্ষার সুযোগ সৃষ্টি করাই এ প্রতিষ্ঠানের মূল উদ্দেশ্য। শিশু-কিশোর, তরুণ-তরুণী, প্রাপ্তবয়স্ক এবং উচ্চশিক্ষায় অধ্যয়নরত শিক্ষার্থীদের জন্য বয়স, যোগ্যতা ও প্রয়োজন অনুযায়ী বিভিন্ন স্তরের শিক্ষাকার্যক্রম পরিচালনা করা হয়। ইংরেজি, আরবি ও বাংলা—এই তিনটি ভাষায় শিক্ষার সুযোগ প্রদানের মাধ্যমে বিশ্বের বিভিন্ন দেশের শিক্ষার্থীদের কাছে ইসলামিক জ্ঞান সহজলভ্য করে তোলার উদ্যোগ গ্রহণ করা হয়েছে।",
-      en: "Quran Kanan International Islamic Institute is an international online Islamic institution dedicated to providing authentic Islamic education based on the Noble Quran and Sunnah to learners worldwide in English, Arabic, and Bengali.",
+      bn: `${BRAND_BN} (${BRAND_EN}) একটি আন্তর্জাতিক অনলাইনভিত্তিক ইসলামিক শিক্ষাপ্রতিষ্ঠান। পবিত্র কুরআন ও সুন্নাহর আলোকে বিশুদ্ধ ইসলামিক জ্ঞান প্রচার, নৈতিক ও চারিত্রিক উৎকর্ষ সাধন এবং বিশ্বব্যাপী মুসলিম জনগোষ্ঠীর জন্য মানসম্মত দ্বীনি শিক্ষার সুযোগ সৃষ্টি করাই এ প্রতিষ্ঠানের মূল উদ্দেশ্য। শিশু-কিশোর, তরুণ-তরুণী, প্রাপ্তবয়স্ক এবং উচ্চশিক্ষায় অধ্যয়নরত শিক্ষার্থীদের জন্য বয়স, যোগ্যতা ও প্রয়োজন অনুযায়ী বিভিন্ন স্তরের শিক্ষাকার্যক্রম পরিচালনা করা হয়। ইংরেজি, আরবি ও বাংলা—এই তিনটি ভাষায় শিক্ষার সুযোগ প্রদানের মাধ্যমে বিশ্বের বিভিন্ন দেশের শিক্ষার্থীদের কাছে ইসলামিক জ্ঞান সহজলভ্য করে তোলার উদ্যোগ গ্রহণ করা হয়েছে।`,
+      en: `${BRAND_EN} is an international online Islamic institution dedicated to providing authentic Islamic education based on the Noble Quran and Sunnah to learners worldwide in English, Arabic, and Bengali.`,
     },
     logo: "/images/logo.png",
     favicon: "/favicon.ico",
@@ -66,9 +75,9 @@ export const siteConfig = {
     titleBn: "প্রাতিষ্ঠানিক উপস্থিতি (Institutional Presence)",
     titleEn: "Institutional Presence",
     summaryBn:
-      "Quran Kanan International Islamic Institute একটি সম্পূর্ণ অনলাইনভিত্তিক ও আন্তর্জাতিক প্রতিষ্ঠান। কোনো কাল্পনিক শারীরিক ঠিকানার পরিবর্তে বিশ্বের সকল দেশের শিক্ষার্থীদের জন্য আমাদের ডিজিটাল ক্লাসরুম উন্মুক্ত।",
+      `${BRAND_BN} (${BRAND_EN}) একটি সম্পূর্ণ অনলাইনভিত্তিক ও আন্তর্জাতিক প্রতিষ্ঠান। কোনো কাল্পনিক শারীরিক ঠিকানার পরিবর্তে বিশ্বের সকল দেশের শিক্ষার্থীদের জন্য আমাদের ডিজিটাল ক্লাসরুম উন্মুক্ত।`,
     summaryEn:
-      "Quran Kanan is an online international Islamic institute, dedicated to making authentic Islamic education accessible to learners around the world.",
+      `${BRAND_EN} is an online international Islamic institute, dedicated to making authentic Islamic education accessible to learners around the world.`,
   },
 
   // Faculty / Teachers Registry
@@ -125,7 +134,7 @@ export const siteConfig = {
 
   // Contact Information
   contact: {
-    email: "kurankanan@gmail.com",
+    email: BRAND_EMAIL,
     whatsapp: "+8801767911188",
     whatsappNumberOnly: "8801767911188",
     phone: "+880 1767 911 188",
@@ -193,7 +202,99 @@ export const siteConfig = {
     },
   },
 
-  // Strictly 3 Core Courses (Quran Kanan.docx specifications with USD pricing)
+  // Centralized Certificates, Printable Documents, Ebooks, Donation & Page Metadata
+  urls: {
+    baseUrl: BRAND_URL,
+    domain: BRAND_DOMAIN,
+    verifyReportPath: "/verify-report",
+  },
+
+  certificates: {
+    idPrefix: CERT_PREFIX,
+    defaultCertificateId: `${CERT_PREFIX}-${new Date().getFullYear()}-0401`,
+    fallbackCertificateId: `${CERT_PREFIX}-CERT`,
+    sampleCertificateId: `${CERT_PREFIX}-2026-0001`,
+    placeholderCertificateId: `${CERT_PREFIX}-2026-0401`,
+    documentTitleFallback: BRAND_EN,
+  },
+
+  documents: {
+    voucherHeaderEn: BRAND_EN,
+    voucherHeaderBn: BRAND_BN,
+    voucherSubtitleBn: "১০০% অনলাইনভিত্তিক আন্তর্জাতিক ইসলামিক শিক্ষা প্ল্যাটফর্ম",
+    reportSealInstituteBn: BRAND_BN,
+    teacherLeavePolicyHeadingBn: `${BRAND_BN} — শিক্ষক ছুটির প্রাতিষ্ঠানিক নীতিমালা`,
+    enrollmentPolicyPrefixBn: `আমি ${BRAND_BN}-এর`,
+  },
+
+  donation: {
+    whatsappPrefillMessageBn: `আসসালামু আলাইকুম। আমি ${BRAND_BN}-এ সাদাকাহ পাঠিয়েছি। আমার ট্রানজেকশন আইডি নিচে দেওয়া হলো:`,
+    emailReceiptSubjectBn: "সাদাকাহ অনুদানের তথ্য ও রসিদ আবেদন",
+  },
+
+  ebookAuthors: {
+    educationPanel: `${BRAND_BN} শিক্ষা প্যানেল`,
+    researchDepartment: `${BRAND_BN} গবেষণা বিভাগ`,
+    teacherCouncil: `${BRAND_BN} শিক্ষক পরিষদ`,
+    defaultAuthor: `${BRAND_BN} শিক্ষা প্যানেল`,
+  },
+
+  demoAccounts: {
+    emailDomain: BRAND_DOMAIN,
+  },
+
+  pageMetadata: {
+    career: {
+      title: `শিক্ষক নিয়োগ ও ক্যারিয়ার | ${BRAND_BN}`,
+    },
+    contact: {
+      title: `যোগাযোগ | ${BRAND_BN}`,
+    },
+    donation: {
+      title: `সদকা ও অনুদান | ${BRAND_BN}`,
+    },
+    ebooks: {
+      title: `ডিজিটাল ই-বুক লাইব্রেরি | ${BRAND_BN}`,
+    },
+    faq: {
+      title: `সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ) | ${BRAND_BN}`,
+    },
+    policies: {
+      description: `${BRAND_BN} (${BRAND_EN})-এর ভর্তি নীতিমালা, শিক্ষার্থীদের আচরণবিধি এবং শিক্ষক নিয়োগ নীতিমালা।`,
+    },
+    adminCertificates: {
+      title: `সনদ ও সার্টিফিকেট জেনারেটর | ${BRAND_BN}`,
+    },
+    adminFinance: {
+      title: `হিসাব ও অর্থ ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    adminFinanceCategory: {
+      title: `আয়-ব্যয় ক্যাটাগরি ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    adminFinanceReports: {
+      title: `মাসিক আয়-ব্যয় রিপোর্ট | ${BRAND_BN} অ্যাডমিন`,
+    },
+    adminGallery: {
+      title: `ফটো ও ভিডিও গ্যালারি ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    adminStudentStatus: {
+      title: `শিক্ষার্থী সক্রিয়/নিষ্ক্রিয় ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    messages: {
+      title: `বার্তা ও যোগাযোগ | ${BRAND_BN}`,
+    },
+    studentFinance: {
+      title: `ফি ও পেমেন্ট হিস্ট্রি | ${BRAND_BN} শিক্ষার্থী প্যানেল`,
+    },
+    teacherFinance: {
+      title: `বেতন ও হাদিয়া বিবরণী | ${BRAND_BN} শিক্ষক প্যানেল`,
+    },
+    verifyReport: {
+      description: `${BRAND_BN} (${BRAND_EN}) অফিসিয়াল অভিভাবক মাসিক অগ্রগতি রিপোর্ট যাচাইকরণ পোর্টাল।`,
+    },
+  },
+
+  // Strictly 3 Core Courses (with USD pricing)
   courses: [
     {
       id: "quran-foundations",
@@ -280,7 +381,7 @@ export const siteConfig = {
         "নারী শিক্ষার্থীদের জন্য সম্পূর্ণ পর্দা বজায় রেখে নারী শিক্ষিকা দ্বারা পাঠদান",
         "আন্তর্জাতিক মানের ক্বারীগণের প্রত্যক্ষ তত্ত্বাবধান",
         "ক্লাসের পর ব্যক্তিগত উচ্চারণ সংশোধনের অডিও ফিডব্যাক",
-        "কুরআন কানন ইন্টারন্যাশনাল ইসলামিক ইনস্টিটিউট ভেরিফাইড সনদপত্র",
+        `${BRAND_BN} ভেরিফাইড সনদপত্র`,
       ],
       requirements: "নূরানী কায়দা সমাপ্ত বা সাধারণ হরফ চেনার প্রাথমিক জ্ঞান আবশ্যক।",
       image:
@@ -334,7 +435,7 @@ export const siteConfig = {
   ],
 
   // 6 Academic Departments from doc Section 07 (Pure Bengali)
-  departmentsIntro: "Quran Kanan-এ ইসলামিক জ্ঞানের বিভিন্ন শাখায় সুশৃঙ্খল শিক্ষাব্যবস্থা গড়ে তোলার লক্ষ্যে নিম্নলিখিত বিভাগসমূহ পরিচালনার পরিকল্পনা রয়েছে।",
+  departmentsIntro: `${BRAND_BN}-এ ইসলামিক জ্ঞানের বিভিন্ন শাখায় সুশৃঙ্খল শিক্ষাব্যবস্থা গড়ে তোলার লক্ষ্যে নিম্নলিখিত বিভাগসমূহ পরিচালনার পরিকল্পনা রয়েছে।`,
   departments: [
     {
       id: "dept-quran",
@@ -513,7 +614,7 @@ export const siteConfig = {
     titleEn: "Teacher Recruitment Policy",
     titleBn: "শিক্ষক নিয়োগনীতি",
     badge: "নিয়োগ নীতিমালা",
-    leadStatement: "Quran Kanan বিশ্বাস করে, একটি মানসম্মত শিক্ষাপ্রতিষ্ঠানের অন্যতম প্রধান ভিত্তি হলো যোগ্য, দক্ষ, আমানতদার ও দায়িত্বশীল শিক্ষক।",
+    leadStatement: `${BRAND_BN} বিশ্বাস করে, একটি মানসম্মত শিক্ষাপ্রতিষ্ঠানের অন্যতম প্রধান ভিত্তি হলো যোগ্য, দক্ষ, আমানতদার ও দায়িত্বশীল শিক্ষক।`,
     leadIn: "শিক্ষক নিয়োগের ক্ষেত্রে নিম্নলিখিত বিষয়গুলো গুরুত্ব পাবে—",
     points: [
       {
@@ -574,7 +675,7 @@ export const siteConfig = {
     headingEn: "Admission Policy",
     headingBn: "ভর্তি নীতিমালা",
     badge: "ভর্তি নির্দেশিকা",
-    intro: "Quran Kanan-এ শিক্ষার্থীদের জন্য একটি সহজ, স্বচ্ছ ও সুশৃঙ্খল ভর্তি ব্যবস্থা গড়ে তোলা হবে।",
+    intro: `${BRAND_BN}-এ শিক্ষার্থীদের জন্য একটি সহজ, স্বচ্ছ ও সুশৃঙ্খল ভর্তি ব্যবস্থা গড়ে তোলা হবে।`,
     points: [
       {
         id: 1,
@@ -626,7 +727,7 @@ export const siteConfig = {
     sectionNumber: "12",
     tag: "শিক্ষার্থীদের আচরণবিধি",
     badge: "আচরণবিধি",
-    intro: "Quran Kanan-এর প্রতিটি শিক্ষার্থীর জন্য জ্ঞান অর্জনের পাশাপাশি উত্তম আখলাক, শৃঙ্খলা ও দায়িত্বশীলতা বজায় রাখা প্রত্যাশিত।",
+    intro: `${BRAND_BN}-এর প্রতিটি শিক্ষার্থীর জন্য জ্ঞান অর্জনের পাশাপাশি উত্তম আখলাক, শৃঙ্খলা ও দায়িত্বশীলতা বজায় রাখা প্রত্যাশিত।`,
     rules: [
       {
         id: 1,
@@ -694,7 +795,7 @@ export const siteConfig = {
   // Frequently Asked Questions (Aligned with online model)
   faqs: [
     {
-      q: "Quran Kanan-এর অনলাইন ক্লাসে কীভাবে অংশ নিতে হয়?",
+      q: `${BRAND_BN}-এর অনলাইন ক্লাসে কীভাবে অংশ নিতে হয়?`,
       a: "আমাদের সকল অনলাইন ক্লাস গুগল মিট (Google Meet) ও জুম (Zoom) প্ল্যাটফর্মের মাধ্যমে সরাসরি লাইভ পরিচালিত হয়। কোর্সে ভর্তি অনুমোদনের পর শিক্ষার্থী ড্যাশবোর্ডে স্বয়ংক্রিয়ভাবে ক্লাসের লিংক ও সময়সূচি প্রদর্শিত হবে।",
       category: "ক্লাস পদ্ধতি",
     },
@@ -715,7 +816,7 @@ export const siteConfig = {
     },
     {
       q: "কোর্স সম্পন্ন করার পর কি সনদপত্র প্রদান করা হয়?",
-      a: "হ্যাঁ, কোর্সের নির্ধারিত উপস্থিতি ও সমাপনী মাশক পরীক্ষার ভিত্তিতে Quran Kanan International Islamic Institute কর্তৃক আন্তর্জাতিক মানের ভেরিফাইড ডিজিটাল সার্টিফিকেট ও গ্রেডশিট প্রদান করা হয়।",
+      a: `হ্যাঁ, কোর্সের নির্ধারিত উপস্থিতি ও সমাপনী মাশক পরীক্ষার ভিত্তিতে ${BRAND_BN} (${BRAND_EN}) কর্তৃক আন্তর্জাতিক মানের ভেরিফাইড ডিজিটাল সার্টিফিকেট ও গ্রেডশিট প্রদান করা হয়।`,
       category: "সার্টিফিকেট",
     },
     {
@@ -1036,14 +1137,14 @@ export const siteConfig = {
       badge: "English • العربية • বাংলা",
       titleBn: "প্রতিষ্ঠানের পরিচিতি",
       titleEn: "Institutional Profile",
-      academyName: "Quran Kanan International Islamic Institute",
+      academyName: BRAND_EN,
       subheading: "পবিত্র কুরআন ও সুন্নাহর আলোকে বিশুদ্ধ জ্ঞান, নৈতিক উৎকর্ষ ও বিশ্বব্যাপী মুসলিম জনগোষ্ঠীর জন্য মানসম্মত দ্বীনি শিক্ষাঙ্গন",
-      quote: "Quran Kanan—জ্ঞান, বিশ্বাস ও উত্তম চরিত্র গঠনের এক আন্তর্জাতিক শিক্ষাঙ্গন।",
+      quote: `${BRAND_BN}—জ্ঞান, বিশ্বাস ও উত্তম চরিত্র গঠনের এক আন্তর্জাতিক শিক্ষাঙ্গন।`,
       paragraphs: [
-        "Quran Kanan International Islamic Institute একটি আন্তর্জাতিক অনলাইনভিত্তিক ইসলামিক শিক্ষাপ্রতিষ্ঠান। পবিত্র কুরআন ও সুন্নাহর আলোকে বিশুদ্ধ ইসলামিক জ্ঞান প্রচার, নৈতিক ও চারিত্রিক উৎকর্ষ সাধন এবং বিশ্বব্যাপী মুসলিম জনগোষ্ঠীর জন্য মানসম্মত দ্বীনি শিক্ষার সুযোগ সৃষ্টি করাই এ প্রতিষ্ঠানের মূল উদ্দেশ্য।",
+        `${BRAND_BN} (${BRAND_EN}) একটি আন্তর্জাতিক অনলাইনভিত্তিক ইসলামিক শিক্ষাপ্রতিষ্ঠান। পবিত্র কুরআন ও সুন্নাহর আলোকে বিশুদ্ধ ইসলামিক জ্ঞান প্রচার, নৈতিক ও চারিত্রিক উৎকর্ষ সাধন এবং বিশ্বব্যাপী মুসলিম জনগোষ্ঠীর জন্য মানসম্মত দ্বীনি শিক্ষার সুযোগ সৃষ্টি করাই এ প্রতিষ্ঠানের মূল উদ্দেশ্য।`,
         "শিশু-কিশোর, তরুণ-তরুণী, প্রাপ্তবয়স্ক এবং উচ্চশিক্ষায় অধ্যয়নরত শিক্ষার্থীদের জন্য বয়স, যোগ্যতা ও প্রয়োজন অনুযায়ী বিভিন্ন স্তরের শিক্ষাকার্যক্রম পরিচালনা করা হবে।",
         "ইংরেজি, আরবি ও বাংলা—এই তিনটি ভাষায় শিক্ষার সুযোগ প্রদানের মাধ্যমে বিশ্বের বিভিন্ন দেশের শিক্ষার্থীদের কাছে ইসলামিক জ্ঞান সহজলভ্য করে তোলার উদ্যোগ গ্রহণ করা হবে।",
-        "কুরআন, হাদিস, তাফসির, ফিকহ, আকিদা, আরবি ভাষা, ইসলামের ইতিহাস, সিরাত এবং অন্যান্য প্রয়োজনীয় ইসলামিক শাস্ত্রে সুশৃঙ্খল ও মানসম্মত শিক্ষার পরিবেশ গড়ে তোলাই Quran Kanan-এর অন্যতম অঙ্গীকার।",
+        `কুরআন, হাদিস, তাফসির, ফিকহ, আকিদা, আরবি ভাষা, ইসলামের ইতিহাস, সিরাত এবং অন্যান্য প্রয়োজনীয় ইসলামিক শাস্ত্রে সুশৃঙ্খল ও মানসম্মত শিক্ষার পরিবেশ গড়ে তোলাই ${BRAND_BN}-এর অন্যতম অঙ্গীকার।`,
       ],
       languages: [
         { code: "en", label: "English", note: "আন্তর্জাতিক মাধ্যম" },
@@ -1063,7 +1164,7 @@ export const siteConfig = {
       tag: "আমাদের স্বপ্ন",
       titleBn: "আমাদের স্বপ্ন",
       titleEn: "Our Vision",
-      subtitle: "বিশ্বব্যাপী একটি আদর্শ, সুসংগঠিত ও আন্তর্জাতিক মানসম্পন্ন ইসলামিক শিক্ষাপ্রতিষ্ঠান হিসেবে Quran Kanan-কে প্রতিষ্ঠিত করা, যেখানে পবিত্র কুরআন ও সুন্নাহর আলোকে মানুষ বিশুদ্ধ ইসলামিক জ্ঞান অর্জন, নৈতিক উৎকর্ষ সাধন এবং জীবনের প্রতিটি ক্ষেত্রে ইসলামের সুমহান শিক্ষা অনুসরণের সুযোগ লাভ করবে।",
+      subtitle: `বিশ্বব্যাপী একটি আদর্শ, সুসংগঠিত ও আন্তর্জাতিক মানসম্পন্ন ইসলামিক শিক্ষাপ্রতিষ্ঠান হিসেবে ${BRAND_BN}-কে প্রতিষ্ঠিত করা, যেখানে পবিত্র কুরআন ও সুন্নাহর আলোকে মানুষ বিশুদ্ধ ইসলামিক জ্ঞান অর্জন, নৈতিক উৎকর্ষ সাধন এবং জীবনের প্রতিটি ক্ষেত্রে ইসলামের সুমহান শিক্ষা অনুসরণের সুযোগ লাভ করবে।`,
       leadIn: "আমাদের স্বপ্ন হলো—",
       items: [
         { id: 1, text: "বিশ্বের প্রতিটি প্রান্তে ইসলামিক শিক্ষার সুযোগ পৌঁছে দেওয়া।" },
@@ -1092,7 +1193,7 @@ export const siteConfig = {
       tag: "আমাদের লক্ষ্য",
       titleBn: "আমাদের লক্ষ্য",
       titleEn: "Our Mission",
-      subtitle: "Quran Kanan-এর মূল লক্ষ্য হলো পবিত্র কুরআন ও রাসুলুল্লাহ ﷺ-এর সুন্নাহর আলোকে বিশ্বব্যাপী মানুষের কাছে নির্ভরযোগ্য ইসলামিক জ্ঞান পৌঁছে দেওয়া এবং শিক্ষার্থীদের জ্ঞান, আমল ও চরিত্রের সমন্বয়ে গড়ে তোলা।",
+      subtitle: `${BRAND_BN}-এর মূল লক্ষ্য হলো পবিত্র কুরআন ও রাসুলুল্লাহ ﷺ-এর সুন্নাহর আলোকে বিশ্বব্যাপী মানুষের কাছে নির্ভরযোগ্য ইসলামিক জ্ঞান পৌঁছে দেওয়া এবং শিক্ষার্থীদের জ্ঞান, আমল ও চরিত্রের সমন্বয়ে গড়ে তোলা।`,
       leadIn: "আমাদের কার্যক্রমের প্রধান লক্ষ্যসমূহ—",
       items: [
         { id: 1, text: "শিশু, কিশোর ও প্রাপ্তবয়স্কদের জন্য মানসম্মত ইসলামিক শিক্ষার ব্যবস্থা করা।" },
@@ -1111,7 +1212,7 @@ export const siteConfig = {
       tag: "প্রতিষ্ঠানের উদ্দেশ্যসমূহ",
       titleBn: "প্রতিষ্ঠানের উদ্দেশ্যসমূহ",
       titleEn: "Institutional Objectives",
-      subtitle: "Quran Kanan প্রতিষ্ঠার পেছনে রয়েছে কিছু সুনির্দিষ্ট শিক্ষা ও সমাজকল্যাণমূলক উদ্দেশ্য।",
+      subtitle: `${BRAND_BN} প্রতিষ্ঠার পেছনে রয়েছে কিছু সুনির্দিষ্ট শিক্ষা ও সমাজকল্যাণমূলক উদ্দেশ্য।`,
       items: [
         { id: 1, text: "বিশ্বব্যাপী মুসলিমদের জন্য সহজলভ্য ও মানসম্মত ইসলামিক শিক্ষার সুযোগ সৃষ্টি করা।" },
         { id: 2, text: "বিশুদ্ধ কুরআন ও সুন্নাহভিত্তিক জ্ঞানচর্চার প্রসার ঘটানো।" },
@@ -1131,7 +1232,7 @@ export const siteConfig = {
       tag: "আমাদের শিক্ষাদর্শ",
       titleBn: "আমাদের শিক্ষাদর্শ",
       titleEn: "Educational Philosophy",
-      subtitle: "Quran Kanan বিশ্বাস করে, প্রকৃত শিক্ষা কেবল তথ্য ও জ্ঞান অর্জনের মধ্যে সীমাবদ্ধ নয়; বরং অর্জিত জ্ঞানের সঠিক অনুধাবন, বাস্তব জীবনে প্রয়োগ এবং সুন্দর চরিত্র গঠনের মধ্যেই শিক্ষার প্রকৃত সার্থকতা নিহিত।",
+      subtitle: `${BRAND_BN} বিশ্বাস করে, প্রকৃত শিক্ষা কেবল তথ্য ও জ্ঞান অর্জনের মধ্যে সীমাবদ্ধ নয়; বরং অর্জিত জ্ঞানের সঠিক অনুধাবন, বাস্তব জীবনে প্রয়োগ এবং সুন্দর চরিত্র গঠনের মধ্যেই শিক্ষার প্রকৃত সার্থকতা নিহিত।`,
       leadIn: "আমাদের শিক্ষাদর্শের মূল ভিত্তি হলো—",
       pillars: [
         {
@@ -1179,7 +1280,7 @@ export const siteConfig = {
       tag: "আমাদের পাঠদান পদ্ধতি",
       titleBn: "আমাদের পাঠদান পদ্ধতি",
       titleEn: "Teaching Methodology",
-      subtitle: "Quran Kanan আধুনিক প্রযুক্তি ও কার্যকর শিক্ষণপদ্ধতির সমন্বয়ে একটি সহজ, সুশৃঙ্খল ও শিক্ষার্থীবান্ধব অনলাইন শিক্ষাব্যবস্থা গড়ে তুলতে প্রতিশ্রুতিবদ্ধ।",
+      subtitle: `${BRAND_BN} আধুনিক প্রযুক্তি ও কার্যকর শিক্ষণপদ্ধতির সমন্বয়ে একটি সহজ, সুশৃঙ্খল ও শিক্ষার্থীবান্ধব অনলাইন শিক্ষাব্যবস্থা গড়ে তুলতে প্রতিশ্রুতিবদ্ধ।`,
       leadIn: "আমাদের পাঠদান পদ্ধতির বৈশিষ্ট্যসমূহ—",
       items: [
         {
@@ -1252,7 +1353,7 @@ export const siteConfig = {
       titleBn: "ভবিষ্যৎ উন্নয়ন পরিকল্পনা",
       titleEn: "Future Development Plan",
       badge: "উন্নয়ন পরিকল্পনা",
-      intro: "Quran Kanan-এর লক্ষ্য একটি দীর্ঘমেয়াদি, সুসংগঠিত ও আন্তর্জাতিক ইসলামিক শিক্ষাপ্রতিষ্ঠান হিসেবে বিকশিত হওয়া।",
+      intro: `${BRAND_BN}-এর লক্ষ্য একটি দীর্ঘমেয়াদি, সুসংগঠিত ও আন্তর্জাতিক ইসলামিক শিক্ষাপ্রতিষ্ঠান হিসেবে বিকশিত হওয়া।`,
       leadIn: "এ লক্ষ্য অর্জনে পর্যায়ক্রমে নিম্নলিখিত উদ্যোগ গ্রহণ করা হবে—",
       initiatives: [
         {

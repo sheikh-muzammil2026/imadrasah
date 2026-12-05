@@ -21,7 +21,7 @@ export async function generateMetadata({ params }) {
   await params;
   return {
     title: `রিপোর্ট যাচাইকরণ - ${siteConfig.identity.name.bn}`,
-    description: "কুরআন কানন ইন্টারন্যাশনাল ইসলামিক ইনস্টিটিউট অফিসিয়াল অভিভাবক মাসিক অগ্রগতি রিপোর্ট যাচাইকরণ পোর্টাল।",
+    description: siteConfig.pageMetadata.verifyReport.description,
   };
 }
 

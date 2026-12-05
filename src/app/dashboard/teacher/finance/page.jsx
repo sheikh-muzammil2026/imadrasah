@@ -1,10 +1,11 @@
 import RoleFinanceHistoryClient from "@/components/dashboard/RoleFinanceHistoryClient";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchMyFinanceHistoryServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "বেতন ও হাদিয়া বিবরণী | কুরআন কানন শিক্ষক প্যানেল",
+  title: siteConfig.pageMetadata.teacherFinance.title,
 };
 
 export default async function TeacherFinancePage() {

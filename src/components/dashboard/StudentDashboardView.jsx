@@ -510,7 +510,11 @@ export default function StudentDashboardView({
               <div className="flex items-center gap-3">
                 <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col items-center">
                   <QRCode
-                    value={`https://imadrasah.com/verify-report/${activeReport._id || activeReport.id || ""}`}
+                    value={`${
+                      typeof window !== "undefined" && window.location?.origin
+                        ? window.location.origin
+                        : siteConfig.urls.baseUrl
+                    }${siteConfig.urls.verifyReportPath}/${activeReport._id || activeReport.id || ""}`}
                     size={56}
                     level="M"
                   />
@@ -523,7 +527,9 @@ export default function StudentDashboardView({
                   <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
                   <div>
                     <div>ডিজিটালি ভেরিফাইড সনদ</div>
-                    <div className="text-[10px] font-normal text-emerald-700">কুরআন কানন ইনস্টিটিউট</div>
+                    <div className="text-[10px] font-normal text-emerald-700">
+                      {siteConfig.documents.reportSealInstituteBn}
+                    </div>
                   </div>
                 </div>
               </div>

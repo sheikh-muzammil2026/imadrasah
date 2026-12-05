@@ -2295,7 +2295,7 @@ export default function TeacherDashboardClient({
                 <div className="p-3.5 bg-[#E3F2FD]/50 border border-[#90CAF9] rounded-xl">
                   <h4 className="font-bold text-sm text-[#0D47A1] mb-1 flex items-center gap-1.5">
                     <Info className="w-4 h-4 text-[#2196F3]" />
-                    কুরআন কানন — শিক্ষক ছুটির প্রাতিষ্ঠানিক নীতিমালা
+                    {siteConfig.documents.teacherLeavePolicyHeadingBn}
                   </h4>
                   <p className="text-slate-600">
                     আমাদের ইনস্টিটিউটের বিশ্বব্যাপী শিক্ষার্থীদের নিয়মিত পাঠদান ও পাঠ্যক্রমের ধারাবাহিকতা বজায় রাখতে সম্মানিত শিক্ষকবৃন্দকে নিম্নলিখিত নীতিমালা অনুসরণের অনুরোধ করা হচ্ছে:

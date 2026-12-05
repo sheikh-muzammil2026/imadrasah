@@ -1,10 +1,11 @@
 import AdminFinanceCategoriesClient from "@/components/dashboard/AdminFinanceCategoriesClient";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchFinanceCategoriesServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "আয়-ব্যয় ক্যাটাগরি ব্যবস্থাপনা | কুরআন কানন",
+  title: siteConfig.pageMetadata.adminFinanceCategory.title,
 };
 
 export default async function CategoryManagementPage() {

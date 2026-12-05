@@ -540,7 +540,7 @@ export default function DonationClient({
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
               href={`https://wa.me/${contact.whatsappNumberOnly}?text=${encodeURIComponent(
-                "আসসালামু আলাইকুম। আমি কুরআন কানন আন্তর্জাতিক ইসলামিক ইনস্টিটিউটে সাদাকাহ পাঠিয়েছি। আমার ট্রানজেকশন আইডি নিচে দেওয়া হলো:"
+                siteConfig.donation.whatsappPrefillMessageBn
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -550,7 +550,9 @@ export default function DonationClient({
               <span>হোয়াটসঅ্যাপে রসিদ চান</span>
             </a>
             <a
-              href={`mailto:${contact.email}?subject=${encodeURIComponent("সাদাকাহ অনুদানের তথ্য ও রসিদ আবেদন")}`}
+              href={`mailto:${contact.email}?subject=${encodeURIComponent(
+                siteConfig.donation.emailReceiptSubjectBn
+              )}`}
               className="btn-outline text-xs py-2.5 px-4 font-bornomala inline-flex items-center gap-2"
             >
               <Mail className="w-4 h-4" />

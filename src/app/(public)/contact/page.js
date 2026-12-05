@@ -1,7 +1,8 @@
 import ContactComponent from "@/components/public/contact/ContactComponent";
+import { siteConfig } from "@/config/siteConfig";
 
 export const metadata = {
-  title: "যোগাযোগ | কুরআন কানন",
+  title: siteConfig.pageMetadata.contact.title,
 };
 
 export default function ContactPage() {

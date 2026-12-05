@@ -59,7 +59,7 @@ export default function CertificateTemplate({
 
   const qrPayload = JSON.stringify({
     institute: siteConfig.identity.name.shortEn,
-    certificateId: data.certificateId || "QK-CERT",
+    certificateId: data.certificateId || siteConfig.certificates.fallbackCertificateId,
     studentName: data.studentName || "",
     studentId: data.studentId || "",
     course: data.courseName || "",
@@ -127,7 +127,7 @@ export default function CertificateTemplate({
           <header className="relative z-10 text-center space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-bold text-[#0D47A1] px-2">
               <span className="font-mono tracking-wider bg-[#E3F2FD] border border-[#90CAF9] px-2.5 py-0.5 rounded">
-                CERT ID: {data.certificateId || "QK-2026-0001"}
+                CERT ID: {data.certificateId || siteConfig.certificates.sampleCertificateId}
               </span>
               <span className="font-arabic text-base text-[#B8860B] font-bold">
                 بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ

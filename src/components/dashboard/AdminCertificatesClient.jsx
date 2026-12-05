@@ -108,7 +108,7 @@ export default function AdminCertificatesClient({
     courseName: `${siteConfig.courses[0]?.titleEn} (${siteConfig.courses[0]?.titleBn})`,
     completionDate: defaultToday,
     grade: GRADE_PRESETS[0],
-    certificateId: `QK-${new Date().getFullYear()}-0401`,
+    certificateId: `${siteConfig.certificates.idPrefix}-${new Date().getFullYear()}-0401`,
     certificateHeading: "CERTIFICATE OF COMPLETION",
     citationText:
       "for successfully completing all academic requirements, regular attendance, and final evaluation examinations in the program of",
@@ -144,7 +144,7 @@ export default function AdminCertificatesClient({
       motherName: found.motherName || "",
       studentId: found.studentId || prev.studentId,
       courseName: found.courseName || prev.courseName,
-      certificateId: `QK-${year}-${idToken || "CERT"}`,
+      certificateId: `${siteConfig.certificates.idPrefix}-${year}-${idToken || "CERT"}`,
     }));
 
     toast.success(`${found.name}-এর তথ্য স্বয়ংক্রিয়ভাবে পূরণ করা হয়েছে!`);
@@ -161,7 +161,7 @@ export default function AdminCertificatesClient({
     const rollPart = (formData.studentId || "0401").replace(/[^A-Za-z0-9]/g, "");
     setFormData((prev) => ({
       ...prev,
-      certificateId: `QK-${year}-${rollPart}-${seqRef.current}`,
+      certificateId: `${siteConfig.certificates.idPrefix}-${year}-${rollPart}-${seqRef.current}`,
     }));
   };
 
@@ -175,7 +175,7 @@ export default function AdminCertificatesClient({
       courseName: `${siteConfig.courses[0]?.titleEn} (${siteConfig.courses[0]?.titleBn})`,
       completionDate: defaultToday,
       grade: GRADE_PRESETS[0],
-      certificateId: `QK-${new Date().getFullYear()}-0401`,
+      certificateId: `${siteConfig.certificates.idPrefix}-${new Date().getFullYear()}-0401`,
       certificateHeading: "CERTIFICATE OF COMPLETION",
       citationText:
         "for successfully completing all academic requirements, regular attendance, and final evaluation examinations in the program of",
@@ -214,7 +214,7 @@ export default function AdminCertificatesClient({
 
   const handlePrint = useReactToPrint({
     contentRef: certificateRef,
-    documentTitle: `Certificate-${formData.certificateId || "QuranKanan"}`,
+    documentTitle: `Certificate-${formData.certificateId || siteConfig.certificates.documentTitleFallback}`,
     pageStyle,
     onAfterPrint: () => {
       toast.success("সার্টিফিকেট প্রিন্ট / পিডিএফ ডায়ালগ সম্পন্ন হয়েছে।");
@@ -425,7 +425,7 @@ export default function AdminCertificatesClient({
                       type="text"
                       value={formData.certificateId}
                       onChange={handleChange}
-                      placeholder="QK-2026-0401"
+                      placeholder={siteConfig.certificates.placeholderCertificateId}
                       className="form-input font-mono font-bold"
                     />
                     <button

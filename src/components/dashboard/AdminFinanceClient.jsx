@@ -864,13 +864,13 @@ export default function AdminFinanceClient({
               {/* Institution Header */}
               <div className="text-center space-y-1 border-b-2 border-slate-200 pb-4">
                 <h2 className="text-xl font-black text-[#0D47A1] tracking-tight">
-                  Quran Kanan International Islamic Institute
+                  {siteConfig.documents.voucherHeaderEn}
                 </h2>
                 <p className="text-xs font-bold text-slate-600">
-                  কুরআন কানান ইন্টারন্যাশনাল ইসলামিক ইনস্টিটিউট
+                  {siteConfig.documents.voucherHeaderBn}
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  ১০০% অনলাইনভিত্তিক আন্তর্জাতিক ইসলামিক শিক্ষা প্ল্যাটফর্ম
+                  {siteConfig.documents.voucherSubtitleBn}
                 </p>
                 <div className="pt-2">
                   <span

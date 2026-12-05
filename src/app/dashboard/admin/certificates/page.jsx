@@ -1,4 +1,5 @@
 import AdminCertificatesClient from "@/components/dashboard/AdminCertificatesClient";
+import { siteConfig } from "@/config/siteConfig";
 import {
   fetchCourseEnrollmentsServer,
   fetchUsersServer,
@@ -7,7 +8,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "সনদ ও সার্টিফিকেট জেনারেটর | কুরআন কানন",
+  title: siteConfig.pageMetadata.adminCertificates.title,
 };
 
 export default async function AdminCertificatesPage() {

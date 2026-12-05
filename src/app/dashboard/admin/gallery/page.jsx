@@ -1,10 +1,11 @@
 import AdminGalleryClient from "@/components/dashboard/AdminGalleryClient";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchGalleryServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "ফটো ও ভিডিও গ্যালারি ব্যবস্থাপনা | কুরআন কানন",
+  title: siteConfig.pageMetadata.adminGallery.title,
 };
 
 export default async function AdminGalleryPage() {

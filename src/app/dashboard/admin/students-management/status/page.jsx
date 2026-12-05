@@ -1,10 +1,11 @@
 import StudentStatusManager from "@/components/dashboard/StudentStatusManager";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchUsersServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "শিক্ষার্থী সক্রিয়/নিষ্ক্রিয় ব্যবস্থাপনা | কুরআন কানন",
+  title: siteConfig.pageMetadata.adminStudentStatus.title,
 };
 
 export default async function StudentStatusPage() {

@@ -1472,7 +1472,7 @@ function CourseApplyModalContent({
                       className="mt-0.5 w-4 h-4 rounded border-[#90CAF9] text-[#0D47A1] focus:ring-[#2196F3]"
                     />
                     <span className="text-xs text-[#072B66] leading-relaxed font-medium">
-                      আমি কোরআন কানন ইন্টারন্যাশনাল ইসলামিক ইনস্টিটিউটের{" "}
+                      {siteConfig.documents.enrollmentPolicyPrefixBn}{" "}
                       <button
                         type="button"
                         onClick={() => setShowPolicyModal(true)}

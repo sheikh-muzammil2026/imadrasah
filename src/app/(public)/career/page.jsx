@@ -1,7 +1,8 @@
 import CareerApplicationClient from "@/components/public/career/CareerApplicationClient";
+import { siteConfig } from "@/config/siteConfig";
 
 export const metadata = {
-  title: "শিক্ষক নিয়োগ ও ক্যারিয়ার | কুরআন কানন",
+  title: siteConfig.pageMetadata.career.title,
 };
 
 export default function CareerPage() {

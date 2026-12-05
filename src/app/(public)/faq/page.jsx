@@ -1,7 +1,8 @@
 import FaqPageClient from "@/components/public/faq/FaqPageClient";
+import { siteConfig } from "@/config/siteConfig";
 
 export const metadata = {
-  title: "সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ) | কুরআন কানন",
+  title: siteConfig.pageMetadata.faq.title,
 };
 
 export default function FAQPage() {

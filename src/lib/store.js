@@ -2,11 +2,15 @@
 
 import { siteConfig } from "@/config/siteConfig";
 
+const DEMO_EMAIL_DOMAIN =
+  siteConfig.demoAccounts?.emailDomain ||
+  `${siteConfig.identity.name.shortEn.toLowerCase().replace(/[^a-z0-9]/g, "") || "quraneon"}.com`;
+
 // Pre-seeded demo accounts (derived from siteConfig)
 export const DEMO_TEACHER = {
   id: "teacher-1",
   name: "মাওলানা ক্বারী লোকমান আল মাহমুদ",
-  email: `teacher@${siteConfig.identity.name.shortEn.toLowerCase().replace(/[^a-z0-9]/g, "") || "qurankanan"}.com`,
+  email: `teacher@${DEMO_EMAIL_DOMAIN}`,
   role: "teacher",
   password: "password123",
   title: "প্রধান প্রশিক্ষক ও আন্তর্জাতিক ক্বারী",
@@ -17,7 +21,7 @@ export const DEMO_TEACHER = {
 export const DEMO_STUDENT = {
   id: "student-1",
   name: "মুহাম্মদ আব্দুল্লাহ",
-  email: `student@${siteConfig.identity.name.shortEn.toLowerCase().replace(/[^a-z0-9]/g, "") || "qurankanan"}.com`,
+  email: `student@${DEMO_EMAIL_DOMAIN}`,
   role: "student",
   password: "password123",
   studentId: "0401",
@@ -27,7 +31,7 @@ export const DEMO_STUDENT = {
 export const DEMO_ADMIN = {
   id: "admin-1",
   name: "মুহাম্মদ সাইফুল ইসলাম",
-  email: `admin@${siteConfig.identity.name.shortEn.toLowerCase().replace(/[^a-z0-9]/g, "") || "qurankanan"}.com`,
+  email: `admin@${DEMO_EMAIL_DOMAIN}`,
   role: "admin",
   password: "password123",
   title: "প্রধান সমন্বয়ক ও অ্যাডমিন",
@@ -37,7 +41,7 @@ export const DEMO_ADMIN = {
 export const DEMO_SUPER_ADMIN = {
   id: "superadmin-1",
   name: "হাফেজ ক্বারী আব্দুল কাদের",
-  email: `superadmin@${siteConfig.identity.name.shortEn.toLowerCase().replace(/[^a-z0-9]/g, "") || "qurankanan"}.com`,
+  email: `superadmin@${DEMO_EMAIL_DOMAIN}`,
   role: "super_admin",
   password: "password123",
   title: "মহাপরিচালক ও সুপার অ্যাডমিন",

@@ -1,10 +1,11 @@
 import MessagesClient from "@/components/dashboard/MessagesClient";
+import { siteConfig } from "@/config/siteConfig";
 import { fetchMessagesInitialServer } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "বার্তা ও যোগাযোগ | কুরআন কানন",
+  title: siteConfig.pageMetadata.messages.title,
 };
 
 export default async function MessagesPage() {
