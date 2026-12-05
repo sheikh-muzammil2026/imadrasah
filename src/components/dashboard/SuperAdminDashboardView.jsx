@@ -26,6 +26,9 @@ import {
   Check,
   X,
   FileSpreadsheet,
+  Wallet,
+  Landmark,
+  Copy,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
@@ -54,6 +57,16 @@ export default function SuperAdminDashboardView({
   const [loadingAdmins, setLoadingAdmins] = useState(false);
   const [targetAdminForRole, setTargetAdminForRole] = useState(null);
   const [newRoleConfirm, setNewRoleConfirm] = useState("");
+  const [inspectPaymentAdmin, setInspectPaymentAdmin] = useState(null);
+  const [copiedPaymentKey, setCopiedPaymentKey] = useState(null);
+
+  const handleCopyPaymentValue = (val, key) => {
+    if (!val || typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(String(val)).catch(() => {});
+    setCopiedPaymentKey(key);
+    toast.success("কপি করা হয়েছে!");
+    setTimeout(() => setCopiedPaymentKey(null), 1800);
+  };
 
   // System Stats
   const [stats, setStats] = useState(initialStats);
@@ -446,6 +459,16 @@ export default function SuperAdminDashboardView({
                         </td>
                         <td className="table-td text-right">
                           <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setInspectPaymentAdmin(admin)}
+                              className="inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-[#E3F2FD] hover:bg-[#0D47A1] text-[#0D47A1] hover:text-white font-bold text-[11px] border border-[#90CAF9]/80 transition cursor-pointer"
+                              title="পেমেন্ট অ্যাকাউন্ট তথ্য দেখুন"
+                            >
+                              <Wallet className="w-3 h-3" />
+                              <span>পেমেন্ট তথ্য</span>
+                            </button>
+
                             {isSuperAdmin ? (
                               <button
                                 onClick={() => {
@@ -778,6 +801,240 @@ export default function SuperAdminDashboardView({
                 <Check className="w-3.5 h-3.5" />
                 <span>পরিবর্তন নিশ্চিত করুন</span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PAYMENT ACCOUNT DETAILS MODAL (SUPER ADMIN INSPECTION FOR SALARY DISBURSEMENT) */}
+      {inspectPaymentAdmin && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072B66]/65 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setInspectPaymentAdmin(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[#90CAF9]/80 shadow-2xl"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] px-6 py-5 text-white flex items-center justify-between gap-3">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-70"
+              />
+              <div className="relative z-10 min-w-0">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#90CAF9] uppercase tracking-wider">
+                  <Wallet className="w-3 h-3" />
+                  <span>পেমেন্ট অ্যাকাউন্ট তথ্য (বেতন প্রদানের জন্য)</span>
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-white truncate mt-0.5">
+                  {inspectPaymentAdmin.name}
+                </h3>
+                <p className="text-[11px] text-[#E3F2FD]/85 font-ubuntu-sans truncate">
+                  {inspectPaymentAdmin.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectPaymentAdmin(null)}
+                className="relative z-10 p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 text-xs">
+              {inspectPaymentAdmin.paymentDetails &&
+              (inspectPaymentAdmin.paymentDetails.bank?.bankName ||
+                inspectPaymentAdmin.paymentDetails.bank?.accountNumber ||
+                inspectPaymentAdmin.paymentDetails.mfs?.bkash ||
+                inspectPaymentAdmin.paymentDetails.mfs?.nagad ||
+                inspectPaymentAdmin.paymentDetails.mfs?.rocket ||
+                inspectPaymentAdmin.paymentDetails.otherGateway) ? (
+                <>
+                  {(inspectPaymentAdmin.paymentDetails.bank?.bankName ||
+                    inspectPaymentAdmin.paymentDetails.bank?.accountNumber) && (
+                    <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/75 p-4 space-y-2.5">
+                      <h4 className="font-extrabold text-[#072B66] flex items-center gap-1.5">
+                        <Landmark className="w-4 h-4 text-[#2196F3]" />
+                        <span>ব্যাংক অ্যাকাউন্ট তথ্য</span>
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+                        <div className="rounded-xl bg-white border border-[#90CAF9]/50 p-2.5">
+                          <span className="text-slate-400 block">ব্যাংকের নাম</span>
+                          <span className="font-bold text-[#072B66]">
+                            {inspectPaymentAdmin.paymentDetails.bank?.bankName || "—"}
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-white border border-[#90CAF9]/50 p-2.5">
+                          <span className="text-slate-400 block">শাখার নাম</span>
+                          <span className="font-bold text-[#072B66]">
+                            {inspectPaymentAdmin.paymentDetails.bank?.branchName || "—"}
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-white border border-[#90CAF9]/50 p-2.5">
+                          <span className="text-slate-400 block">হিসাবধারীর নাম</span>
+                          <span className="font-bold text-[#072B66]">
+                            {inspectPaymentAdmin.paymentDetails.bank?.accountHolderName || "—"}
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-white border border-[#90CAF9]/50 p-2.5 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-slate-400 block">হিসাব নম্বর</span>
+                            <span className="font-mono font-extrabold text-[#0D47A1] break-all">
+                              {inspectPaymentAdmin.paymentDetails.bank?.accountNumber || "—"}
+                            </span>
+                          </div>
+                          {inspectPaymentAdmin.paymentDetails.bank?.accountNumber && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyPaymentValue(
+                                  inspectPaymentAdmin.paymentDetails.bank.accountNumber,
+                                  "adm-bank"
+                                )
+                              }
+                              className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer shrink-0"
+                            >
+                              {copiedPaymentKey === "adm-bank" ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                        {inspectPaymentAdmin.paymentDetails.bank?.routingNumber && (
+                          <div className="sm:col-span-2 rounded-xl bg-white border border-[#90CAF9]/50 p-2.5">
+                            <span className="text-slate-400 block">রাউটিং নম্বর</span>
+                            <span className="font-mono font-bold text-[#072B66]">
+                              {inspectPaymentAdmin.paymentDetails.bank.routingNumber}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {(inspectPaymentAdmin.paymentDetails.mfs?.bkash ||
+                    inspectPaymentAdmin.paymentDetails.mfs?.nagad ||
+                    inspectPaymentAdmin.paymentDetails.mfs?.rocket) && (
+                    <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/75 p-4 space-y-2.5">
+                      <h4 className="font-extrabold text-[#072B66]">মোবাইল ব্যাংকিং (MFS)</h4>
+                      <div className="space-y-2">
+                        {inspectPaymentAdmin.paymentDetails.mfs?.bkash && (
+                          <div className="rounded-xl bg-white border border-[#90CAF9]/50 px-3 py-2 flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-bold text-pink-700 block">
+                                bKash ({inspectPaymentAdmin.paymentDetails.mfs?.bkashType || "Personal"})
+                              </span>
+                              <span className="font-mono font-extrabold text-[#072B66]">
+                                {inspectPaymentAdmin.paymentDetails.mfs.bkash}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyPaymentValue(
+                                  inspectPaymentAdmin.paymentDetails.mfs.bkash,
+                                  "adm-bkash"
+                                )
+                              }
+                              className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer"
+                            >
+                              {copiedPaymentKey === "adm-bkash" ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                        {inspectPaymentAdmin.paymentDetails.mfs?.nagad && (
+                          <div className="rounded-xl bg-white border border-[#90CAF9]/50 px-3 py-2 flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-bold text-orange-700 block">Nagad</span>
+                              <span className="font-mono font-extrabold text-[#072B66]">
+                                {inspectPaymentAdmin.paymentDetails.mfs.nagad}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyPaymentValue(
+                                  inspectPaymentAdmin.paymentDetails.mfs.nagad,
+                                  "adm-nagad"
+                                )
+                              }
+                              className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer"
+                            >
+                              {copiedPaymentKey === "adm-nagad" ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                        {inspectPaymentAdmin.paymentDetails.mfs?.rocket && (
+                          <div className="rounded-xl bg-white border border-[#90CAF9]/50 px-3 py-2 flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-bold text-purple-700 block">Rocket</span>
+                              <span className="font-mono font-extrabold text-[#072B66]">
+                                {inspectPaymentAdmin.paymentDetails.mfs.rocket}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyPaymentValue(
+                                  inspectPaymentAdmin.paymentDetails.mfs.rocket,
+                                  "adm-rocket"
+                                )
+                              }
+                              className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer"
+                            >
+                              {copiedPaymentKey === "adm-rocket" ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {inspectPaymentAdmin.paymentDetails.otherGateway && (
+                    <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/75 p-4 space-y-1">
+                      <span className="text-[11px] font-extrabold text-[#072B66] block">
+                        অন্যান্য পেমেন্ট গেটওয়ে / আন্তর্জাতিক তথ্য
+                      </span>
+                      <p className="text-slate-700 whitespace-pre-line">
+                        {inspectPaymentAdmin.paymentDetails.otherGateway}
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="rounded-2xl bg-[#F4F9FF] border border-dashed border-[#90CAF9] p-8 text-center space-y-2">
+                  <Wallet className="w-8 h-8 text-[#90CAF9] mx-auto" />
+                  <p className="font-bold text-[#072B66]">কোনো পেমেন্ট রিসিভিং তথ্য পাওয়া যায়নি</p>
+                  <p className="text-[11px] text-slate-500">
+                    এই অ্যাডমিন এখনও তাঁর প্রোফাইল সেটিংস থেকে ব্যাংক বা মোবাইল ব্যাংকিং তথ্য সংরক্ষণ করেননি।
+                  </p>
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setInspectPaymentAdmin(null)}
+                  className="btn-outline py-2 px-4 text-xs cursor-pointer"
+                >
+                  বন্ধ করুন
+                </button>
+              </div>
             </div>
           </div>
         </div>

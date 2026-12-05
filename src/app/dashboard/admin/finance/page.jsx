@@ -1,6 +1,7 @@
 import AdminFinanceClient from "@/components/dashboard/AdminFinanceClient";
 import { siteConfig } from "@/config/siteConfig";
 import {
+  getServerSessionUser,
   fetchFinanceCategoriesServer,
   fetchFinanceTransactionsServer,
 } from "@/lib/express-server";
@@ -12,13 +13,15 @@ export const metadata = {
 };
 
 export default async function FinancePage() {
-  const [initialCategories, txData] = await Promise.all([
+  const [sessionUser, initialCategories, txData] = await Promise.all([
+    getServerSessionUser(),
     fetchFinanceCategoriesServer(),
     fetchFinanceTransactionsServer(),
   ]);
 
   return (
     <AdminFinanceClient
+      sessionUser={sessionUser}
       initialCategories={initialCategories}
       initialTransactions={txData.transactions}
       initialMetrics={txData.metrics}

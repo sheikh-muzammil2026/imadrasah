@@ -22,6 +22,9 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
+  Landmark,
+  Wallet,
+  CreditCard,
 } from "lucide-react";
 import { setCurrentUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
@@ -48,6 +51,28 @@ export default function ProfileSettingsView({
     gender: seedUser?.gender || "",
   });
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // 1b. Payment Receiving Details State (Teacher / Admin / Super Admin)
+  const isStaffPaymentRole = ["teacher", "admin", "super_admin"].includes(
+    String(seedUser?.role || currentUserData?.role || "").toLowerCase()
+  );
+  const [paymentDetails, setPaymentDetails] = useState(() => ({
+    bank: {
+      bankName: seedUser?.paymentDetails?.bank?.bankName || "",
+      branchName: seedUser?.paymentDetails?.bank?.branchName || "",
+      accountHolderName: seedUser?.paymentDetails?.bank?.accountHolderName || "",
+      accountNumber: seedUser?.paymentDetails?.bank?.accountNumber || "",
+      routingNumber: seedUser?.paymentDetails?.bank?.routingNumber || "",
+    },
+    mfs: {
+      bkash: seedUser?.paymentDetails?.mfs?.bkash || "",
+      bkashType: seedUser?.paymentDetails?.mfs?.bkashType || "Personal",
+      nagad: seedUser?.paymentDetails?.mfs?.nagad || "",
+      rocket: seedUser?.paymentDetails?.mfs?.rocket || "",
+    },
+    otherGateway: seedUser?.paymentDetails?.otherGateway || "",
+  }));
+  const [savingPaymentDetails, setSavingPaymentDetails] = useState(false);
 
   // 2. Avatar Upload State
   const [avatarPreview, setAvatarPreview] = useState(seedUser?.image || null);
@@ -217,6 +242,43 @@ export default function ProfileSettingsView({
       toast.error("সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি।");
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  // Handler: Save Payment Receiving Details (Teacher / Admin / Super Admin)
+  const handleSavePaymentDetails = async (e) => {
+    e.preventDefault();
+    if (!currentUserData?.email) {
+      toast.error("ব্যবহারকারীর ইমেইল পাওয়া যায়নি।");
+      return;
+    }
+
+    setSavingPaymentDetails(true);
+    try {
+      const res = await fetch(buildApiUrl("/api/users/profile"), {
+        method: "PUT",
+        headers: buildClientAuthHeaders(),
+        body: JSON.stringify({
+          email: currentUserData.email,
+          paymentDetails,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setCurrentUserData((prev) => ({
+          ...prev,
+          ...(data.user || {}),
+          paymentDetails: data.user?.paymentDetails || paymentDetails,
+        }));
+        toast.success("পেমেন্ট রিসিভিং তথ্য সফলভাবে সংরক্ষণ করা হয়েছে!");
+      } else {
+        toast.error(data.message || "পেমেন্ট তথ্য সংরক্ষণ করতে সমস্যা হয়েছে।");
+      }
+    } catch (err) {
+      console.error("Save payment details error:", err);
+      toast.error("সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি।");
+    } finally {
+      setSavingPaymentDetails(false);
     }
   };
 
@@ -642,6 +704,244 @@ export default function ProfileSettingsView({
               </button>
             </div>
           </form>
+
+          {/* Payment Receiving Details Section — Teacher & Admin Profiles Only */}
+          {isStaffPaymentRole && (
+            <form
+              onSubmit={handleSavePaymentDetails}
+              className="mt-6 rounded-3xl bg-white border border-[#90CAF9]/80 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] overflow-hidden"
+            >
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] px-6 py-5 text-white">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-70"
+                />
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-0.5 text-[10px] font-bold text-[#E3F2FD]">
+                      <Wallet className="w-3 h-3 text-[#90CAF9]" />
+                      <span>বেতন ও হাদিয়া গ্রহণের মাধ্যম</span>
+                    </span>
+                    <h3 className="text-base sm:text-lg font-extrabold text-white mt-1 flex items-center gap-2">
+                      <Landmark className="w-5 h-5 text-[#90CAF9]" />
+                      <span>পেমেন্ট রিসিভিং তথ্য (Payment Receiving Details)</span>
+                    </h3>
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#E3F2FD]/85">
+                    শুধুমাত্র সুপার অ্যাডমিনের জন্য দৃশ্যমান
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-6 space-y-5 text-xs">
+                {/* 01. Bank Account Details */}
+                <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 space-y-3.5">
+                  <h4 className="font-extrabold text-[#072B66] flex items-center gap-2 text-xs sm:text-sm">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#0D47A1] text-[11px] font-extrabold text-white">
+                      ০১
+                    </span>
+                    <span>ব্যাংক অ্যাকাউন্ট তথ্য (Bank Account Details)</span>
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block font-bold text-[#0D47A1] mb-1">ব্যাংকের নাম (Bank Name)</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.bank.bankName}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            bank: { ...prev.bank, bankName: e.target.value },
+                          }))
+                        }
+                        placeholder="যেমন: Islami Bank Bangladesh / The City Bank"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#0D47A1] mb-1">শাখার নাম (Branch Name)</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.bank.branchName}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            bank: { ...prev.bank, branchName: e.target.value },
+                          }))
+                        }
+                        placeholder="যেমন: মতিঝিল / সিলেট শাখা"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#0D47A1] mb-1">হিসাবধারীর নাম (Account Holder)</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.bank.accountHolderName}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            bank: { ...prev.bank, accountHolderName: e.target.value },
+                          }))
+                        }
+                        placeholder="ব্যাংক হিসাবের পূর্ণ নাম"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#0D47A1] mb-1">হিসাব নম্বর (Account Number)</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.bank.accountNumber}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            bank: { ...prev.bank, accountNumber: e.target.value },
+                          }))
+                        }
+                        placeholder="যেমন: 2050XXXXXXXXX"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white font-mono text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-bold text-[#0D47A1] mb-1">রাউটিং নম্বর (Routing Number — ঐচ্ছিক)</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.bank.routingNumber}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            bank: { ...prev.bank, routingNumber: e.target.value },
+                          }))
+                        }
+                        placeholder="৯ ডিজিটের ব্যাংক রাউটিং নম্বর"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white font-mono text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 02. Mobile Banking / MFS (For Staff Salary Receiving) */}
+                <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 space-y-3.5">
+                  <h4 className="font-extrabold text-[#072B66] flex items-center gap-2 text-xs sm:text-sm">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#0D47A1] text-[11px] font-extrabold text-white">
+                      ০২
+                    </span>
+                    <span>মোবাইল ব্যাংকিং / MFS (বেতন গ্রহণের নম্বর)</span>
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block font-bold text-[#0D47A1] mb-1">bKash নম্বর ও ধরন</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={paymentDetails.mfs.bkash}
+                          onChange={(e) =>
+                            setPaymentDetails((prev) => ({
+                              ...prev,
+                              mfs: { ...prev.mfs, bkash: e.target.value },
+                            }))
+                          }
+                          placeholder="01XXXXXXXXX"
+                          className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white font-mono text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                        />
+                        <select
+                          value={paymentDetails.mfs.bkashType}
+                          onChange={(e) =>
+                            setPaymentDetails((prev) => ({
+                              ...prev,
+                              mfs: { ...prev.mfs, bkashType: e.target.value },
+                            }))
+                          }
+                          className="px-2.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white font-bold text-[#072B66] focus:outline-none focus:border-[#2196F3]"
+                        >
+                          <option value="Personal">Personal</option>
+                          <option value="Agent">Agent</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0D47A1] mb-1">Nagad নম্বর</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.mfs.nagad}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            mfs: { ...prev.mfs, nagad: e.target.value },
+                          }))
+                        }
+                        placeholder="01XXXXXXXXX"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white font-mono text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block font-bold text-[#0D47A1] mb-1">Rocket নম্বর</label>
+                      <input
+                        type="text"
+                        value={paymentDetails.mfs.rocket}
+                        onChange={(e) =>
+                          setPaymentDetails((prev) => ({
+                            ...prev,
+                            mfs: { ...prev.mfs, rocket: e.target.value },
+                          }))
+                        }
+                        placeholder="01XXXXXXXXX-X"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9]/80 bg-white font-mono text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 03. Other Payment Gateway / International Details */}
+                <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 space-y-2.5">
+                  <h4 className="font-extrabold text-[#072B66] flex items-center gap-2 text-xs sm:text-sm">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#0D47A1] text-[11px] font-extrabold text-white">
+                      ০৩
+                    </span>
+                    <CreditCard className="w-4 h-4 text-[#2196F3]" />
+                    <span>অন্যান্য পেমেন্ট গেটওয়ে / আন্তর্জাতিক তথ্য (ঐচ্ছিক)</span>
+                  </h4>
+                  <textarea
+                    rows={2}
+                    value={paymentDetails.otherGateway}
+                    onChange={(e) =>
+                      setPaymentDetails((prev) => ({
+                        ...prev,
+                        otherGateway: e.target.value,
+                      }))
+                    }
+                    placeholder="যেমন: Payoneer Email, Wise Tag, SWIFT / IBAN অথবা প্রবাসী ব্যাংক তথ্য..."
+                    className="w-full p-3 rounded-xl border border-[#90CAF9]/80 bg-white text-slate-800 focus:outline-none focus:border-[#2196F3]"
+                  />
+                </div>
+
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingPaymentDetails}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] hover:opacity-95 text-white px-6 py-2.5 text-xs font-extrabold shadow-md transition cursor-pointer disabled:opacity-60"
+                  >
+                    {savingPaymentDetails ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>সংরক্ষণ হচ্ছে...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>পেমেন্ট তথ্য সংরক্ষণ করুন</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
         </div>
       )}
 

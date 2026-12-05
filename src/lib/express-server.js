@@ -492,6 +492,14 @@ export async function fetchEbooksServer() {
   return [];
 }
 
+export async function fetchNoticesServer() {
+  const res = await expressFetch("/api/notices", { auth: true });
+  if (!res.ok) return [];
+  if (Array.isArray(res.data?.notices)) return res.data.notices;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
 export async function fetchMonthlyReportByIdServer(id) {
   if (!id) return null;
   const res = await expressFetch(`/api/monthly-reports/${encodeURIComponent(id)}`, {
@@ -670,6 +678,43 @@ export async function fetchMyFinanceHistoryServer() {
     user: res.data.user || null,
     summary: res.data.summary || { totalIncome: 0, totalExpense: 0, totalAmount: 0, count: 0 },
     transactions: Array.isArray(res.data.transactions) ? res.data.transactions : [],
+  };
+}
+
+export async function fetchStudentFeeStatusServer(month) {
+  const targetMonth =
+    month || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+  const res = await expressFetch(
+    `/api/finance/student-fee-status?month=${encodeURIComponent(targetMonth)}`,
+    { auth: true }
+  );
+  if (!res.ok || !res.data?.success) {
+    return {
+      month: targetMonth,
+      summary: {
+        totalStudents: 0,
+        paidCount: 0,
+        unpaidCount: 0,
+        totalCollected: 0,
+        totalDue: 0,
+        collectionRate: 0,
+      },
+      students: [],
+      monthlyTrend: [],
+    };
+  }
+  return {
+    month: res.data.month || targetMonth,
+    summary: res.data.summary || {
+      totalStudents: 0,
+      paidCount: 0,
+      unpaidCount: 0,
+      totalCollected: 0,
+      totalDue: 0,
+      collectionRate: 0,
+    },
+    students: Array.isArray(res.data.students) ? res.data.students : [],
+    monthlyTrend: Array.isArray(res.data.monthlyTrend) ? res.data.monthlyTrend : [],
   };
 }
 

@@ -248,8 +248,26 @@ export const siteConfig = {
     adminFinanceReports: {
       title: `মাসিক আয়-ব্যয় রিপোর্ট | ${BRAND_BN} অ্যাডমিন`,
     },
+    adminStudentFees: {
+      title: `শিক্ষার্থী মাসিক ফি ট্র্যাকার | ${BRAND_BN} অ্যাডমিন`,
+    },
+    adminMySalary: {
+      title: `আমার বেতন হিস্ট্রি | ${BRAND_BN} অ্যাডমিন`,
+    },
     adminGallery: {
       title: `ফটো ও ভিডিও গ্যালারি ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    adminEbooks: {
+      title: `ই-বুক লাইব্রেরি ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    adminNotices: {
+      title: `নোটিশ ব্যবস্থাপনা | ${BRAND_BN}`,
+    },
+    teacherNotices: {
+      title: `নোটিশবোর্ড | ${BRAND_BN} শিক্ষক প্যানেল`,
+    },
+    studentNotices: {
+      title: `নোটিশবোর্ড | ${BRAND_BN} শিক্ষার্থী প্যানেল`,
     },
     adminStudentStatus: {
       title: `শিক্ষার্থী সক্রিয়/নিষ্ক্রিয় ব্যবস্থাপনা | ${BRAND_BN}`,
@@ -406,6 +424,25 @@ export const siteConfig = {
       image:
         "https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=600&auto=format&fit=crop",
     },
+  ],
+
+  // Centralized Course Departments / Bivag (Shared by Admin & Teacher Course Forms + Public Filters)
+  courseDepartments: [
+    { value: "আকীদা ও ফালসাফা", labelBn: "আকীদা ও ফালসাফা", labelEn: "Aqidah & Falsafa" },
+    { value: "তাফসীর", labelBn: "তাফসীর", labelEn: "Tafsir" },
+    { value: "হাদীস", labelBn: "হাদীস", labelEn: "Hadith" },
+    { value: "ফিকহ ও উসূলে ফিকহ", labelBn: "ফিকহ ও উসূলে ফিকহ", labelEn: "Fiqh & Usul al-Fiqh" },
+    { value: "নাহু ও ছরফ", labelBn: "নাহু ও ছরফ", labelEn: "Nahu & Sarf" },
+    { value: "হিফজুল কুরআন", labelBn: "হিফজুল কুরআন", labelEn: "Hifzul Quran" },
+    { value: "মাআনিল কুরআন / কুরআন অনুবাদ", labelBn: "মাআনিল কুরআন / কুরআন অনুবাদ", labelEn: "Ma'anil Quran" },
+    { value: "সীরাত ও ইসলামি ইতিহাস", labelBn: "সীরাত ও ইসলামি ইতিহাস", labelEn: "Sirat & Islamic History" },
+    { value: "শিশুদের কুরআনিক শিক্ষা", labelBn: "শিশুদের কুরআনিক শিক্ষা", labelEn: "Children's Quranic Education" },
+    { value: "কুরআন শিক্ষা বিভাগ", labelBn: "কুরআন শিক্ষা বিভাগ", labelEn: "Quran Education" },
+    { value: "তাজবীদুল কুরআন বিভাগ", labelBn: "তাজবীদুল কুরআন বিভাগ", labelEn: "Tajweedul Quran" },
+    { value: "আন্তর্জাতিক হিফজুল কুরআন বিভাগ", labelBn: "আন্তর্জাতিক হিফজুল কুরআন বিভাগ", labelEn: "International Hifzul Quran" },
+    { value: "হিফজুল কুরআন বিভাগ", labelBn: "হিফজুল কুরআন বিভাগ", labelEn: "Hifzul Quran Department" },
+    { value: "আরবি ভাষা ও ব্যাকরণ বিভাগ", labelBn: "আরবি ভাষা ও ব্যাকরণ বিভাগ", labelEn: "Arabic Language & Grammar" },
+    { value: "ইসলামিক স্টাডিজ ও ফিকহ বিভাগ", labelBn: "ইসলামিক স্টাডিজ ও ফিকহ বিভাগ", labelEn: "Islamic Studies & Fiqh" },
   ],
 
   // 6 Academic Departments from doc Section 07 (Pure Bengali)
@@ -841,8 +878,12 @@ export const siteConfig = {
     "/dashboard/admin/course-management/create": ["admin", "super_admin"],
     "/dashboard/admin/finance": ["admin", "super_admin", "accountant"],
     "/dashboard/admin/finance/reports": ["admin", "super_admin", "accountant"],
+    "/dashboard/admin/finance/student-fees": ["admin", "super_admin", "accountant"],
+    "/dashboard/admin/finance/my-salary": ["admin", "super_admin"],
     "/dashboard/admin/finance/category-management": ["admin", "super_admin", "accountant"],
     "/dashboard/admin/gallery": ["admin", "super_admin"],
+    "/dashboard/admin/ebooks": ["admin", "super_admin"],
+    "/dashboard/admin/notices": ["admin", "super_admin"],
     "/dashboard/admin/certificates": ["admin", "super_admin"],
     "/dashboard/admin/teacher-applications": ["admin", "super_admin"],
     "/dashboard/admin/course-enrollments": ["admin", "super_admin"],
@@ -854,6 +895,7 @@ export const siteConfig = {
     "/dashboard/teacher/students": ["teacher", "admin", "super_admin"],
     "/dashboard/teacher/submissions": ["teacher", "admin", "super_admin"],
     "/dashboard/teacher/finance": ["teacher", "admin", "super_admin"],
+    "/dashboard/teacher/notices": ["teacher", "admin", "super_admin"],
     "/dashboard/student": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/overview": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/my-courses": ["student", "teacher", "admin", "super_admin"],
@@ -862,6 +904,7 @@ export const siteConfig = {
     "/dashboard/student/monthly-report": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/conduct": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/student/finance": ["student", "teacher", "admin", "super_admin"],
+    "/dashboard/student/notices": ["student", "teacher", "admin", "super_admin"],
     "/dashboard/profile": ["student", "teacher", "accountant", "admin", "super_admin"],
     "/dashboard/profile/general": ["student", "teacher", "accountant", "admin", "super_admin"],
     "/dashboard/profile/security": ["student", "teacher", "accountant", "admin", "super_admin"],
@@ -937,11 +980,15 @@ export const siteConfig = {
         basePath: "/dashboard/admin/finance",
         children: [
           { title: "আয়-ব্যয় ও লেনদেন", href: "/dashboard/admin/finance", icon: "DollarSign" },
+          { title: "শিক্ষার্থী মাসিক ফি ট্র্যাকার", href: "/dashboard/admin/finance/student-fees", icon: "BarChart3" },
           { title: "মাসিক আয়-ব্যয় রিপোর্ট", href: "/dashboard/admin/finance/reports", icon: "FileSpreadsheet" },
+          { title: "আমার বেতন হিস্ট্রি", href: "/dashboard/admin/finance/my-salary", icon: "Wallet" },
           { title: "ক্যাটাগরি ব্যবস্থাপনা", href: "/dashboard/admin/finance/category-management", icon: "Layers" },
         ],
       },
       { title: "গ্যালারি ব্যবস্থাপনা", href: "/dashboard/admin/gallery", icon: "Images" },
+      { title: "ই-বুক লাইব্রেরি", href: "/dashboard/admin/ebooks", icon: "Library" },
+      { title: "নোটিশ ব্যবস্থাপনা", href: "/dashboard/admin/notices", icon: "Bell" },
       { title: "সার্টিফিকেট জেনারেটর", href: "/dashboard/admin/certificates", icon: "Award" },
       { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       {
@@ -1010,11 +1057,15 @@ export const siteConfig = {
         basePath: "/dashboard/admin/finance",
         children: [
           { title: "আয়-ব্যয় ও লেনদেন", href: "/dashboard/admin/finance", icon: "DollarSign" },
+          { title: "শিক্ষার্থী মাসিক ফি ট্র্যাকার", href: "/dashboard/admin/finance/student-fees", icon: "BarChart3" },
           { title: "মাসিক আয়-ব্যয় রিপোর্ট", href: "/dashboard/admin/finance/reports", icon: "FileSpreadsheet" },
+          { title: "আমার বেতন হিস্ট্রি", href: "/dashboard/admin/finance/my-salary", icon: "Wallet" },
           { title: "ক্যাটাগরি ব্যবস্থাপনা", href: "/dashboard/admin/finance/category-management", icon: "Layers" },
         ],
       },
       { title: "গ্যালারি ব্যবস্থাপনা", href: "/dashboard/admin/gallery", icon: "Images" },
+      { title: "ই-বুক লাইব্রেরি", href: "/dashboard/admin/ebooks", icon: "Library" },
+      { title: "নোটিশ ব্যবস্থাপনা", href: "/dashboard/admin/notices", icon: "Bell" },
       { title: "সার্টিফিকেট জেনারেটর", href: "/dashboard/admin/certificates", icon: "Award" },
       { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       {
@@ -1053,6 +1104,7 @@ export const siteConfig = {
         ],
       },
       { title: "বেতন ও হাদিয়া বিবরণী", href: "/dashboard/teacher/finance", icon: "DollarSign" },
+      { title: "নোটিশবোর্ড", href: "/dashboard/teacher/notices", icon: "Bell" },
       { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       {
         id: "profile-settings",
@@ -1090,6 +1142,7 @@ export const siteConfig = {
         ],
       },
       { title: "ফি ও পেমেন্ট হিস্ট্রি", href: "/dashboard/student/finance", icon: "DollarSign" },
+      { title: "নোটিশবোর্ড", href: "/dashboard/student/notices", icon: "Bell" },
       { title: "মেসেজ / বার্তা", href: "/dashboard/messages", icon: "MessageSquare" },
       {
         id: "profile-settings",

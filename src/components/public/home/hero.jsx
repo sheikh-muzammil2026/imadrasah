@@ -68,7 +68,7 @@ export default function HeroSection() {
           {/* Center-Aligned Editorial Hero Statement */}
           <div className="mt-10 sm:mt-12 max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 rounded-lg bg-[#2196F3]/25 border border-[#90CAF9]/30 px-3.5 py-1 text-xs font-semibold text-[#E3F2FD] mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-[#90CAF9]" />
+
               <span>আন্তর্জাতিক মানের ১-টু-১ অনলাইন কুরআন ও হিফজ একাডেমি</span>
             </div>
 

@@ -26,12 +26,17 @@ import {
   UserCheck,
   BarChart3,
   Loader2,
+  ShieldAlert,
+  Mail,
+  Lock,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
+import { getCurrentUser } from "@/lib/store";
 import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
 export default function AdminFinanceClient({
+  sessionUser = null,
   initialTransactions = [],
   initialCategories = [],
   initialMetrics = { totalIncome: 0, totalExpense: 0, netBalance: 0 },
@@ -53,6 +58,20 @@ export default function AdminFinanceClient({
   const [entryType, setEntryType] = useState("income"); // "income" or "expense"
   const [submittingEntry, setSubmittingEntry] = useState(false);
   const [viewingVoucher, setViewingVoucher] = useState(null);
+  const [deleteTargetTx, setDeleteTargetTx] = useState(null);
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
+  const [deletingTx, setDeletingTx] = useState(false);
+
+  const activeUserEmail = String(
+    sessionUser?.email ||
+      (typeof window !== "undefined" ? getCurrentUser()?.email : "") ||
+      ""
+  ).trim();
+
+  const isDeleteEmailMatched = Boolean(
+    activeUserEmail &&
+      deleteConfirmEmail.trim().toLowerCase() === activeUserEmail.toLowerCase()
+  );
 
   // Form State
   const [formData, setFormData] = useState({
@@ -254,18 +273,38 @@ export default function AdminFinanceClient({
     }
   };
 
-  // Delete Transaction
-  const handleDeleteTransaction = async (txId) => {
-    if (!confirm("আপনি কি নিশ্চিতভাবে এই লেনদেনটি মুছে ফেলতে চান?")) return;
+  // Open Gmail-Gated Voucher Delete Modal
+  const openDeleteModal = (tx) => {
+    setDeleteTargetTx(tx);
+    setDeleteConfirmEmail("");
+  };
+
+  const closeDeleteModal = () => {
+    if (deletingTx) return;
+    setDeleteTargetTx(null);
+    setDeleteConfirmEmail("");
+  };
+
+  // Delete Transaction (only after exact Gmail verification)
+  const handleConfirmDeleteTransaction = async (e) => {
+    e.preventDefault();
+    if (!deleteTargetTx?._id || !isDeleteEmailMatched) return;
+
+    setDeletingTx(true);
     try {
-      const res = await fetch(buildApiUrl(`/api/finance/transactions/${txId}`), {
-        method: "DELETE",
-        headers: buildClientAuthHeaders(),
-      });
+      const res = await fetch(
+        buildApiUrl(`/api/finance/transactions/${deleteTargetTx._id}`),
+        {
+          method: "DELETE",
+          headers: buildClientAuthHeaders(),
+        }
+      );
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success) {
-        toast.success("লেনদেন মুছে ফেলা হয়েছে।");
+        toast.success("ভাউচার ও লেনদেন স্থায়ীভাবে মুছে ফেলা হয়েছে।");
+        setDeleteTargetTx(null);
+        setDeleteConfirmEmail("");
         fetchTransactions();
       } else {
         toast.error(data.message || "মুছতে সমস্যা হয়েছে।");
@@ -273,6 +312,8 @@ export default function AdminFinanceClient({
     } catch (err) {
       console.error("Delete transaction error:", err);
       toast.error("সার্ভার ত্রুটি।");
+    } finally {
+      setDeletingTx(false);
     }
   };
 
@@ -513,7 +554,7 @@ export default function AdminFinanceClient({
                             <Printer className="w-4 h-4 text-[#2196F3]" />
                           </button>
                           <button
-                            onClick={() => handleDeleteTransaction(tx._id)}
+                            onClick={() => openDeleteModal(tx)}
                             className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
                             title="মুছে ফেলুন"
                           >
@@ -976,6 +1017,167 @@ export default function AdminFinanceClient({
                 বন্ধ করুন
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* GMAIL-VERIFIED PERMANENT VOUCHER DELETE MODAL */}
+      {deleteTargetTx && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072B66]/65 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={closeDeleteModal}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full overflow-hidden border border-[#90CAF9]/80 shadow-[0_24px_60px_-15px_rgba(7,43,102,0.38)]"
+          >
+            {/* Dark Navy Warning Header */}
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#1565C0] px-6 py-5 text-white">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-70"
+              />
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-rose-500/20 border border-rose-300/40 text-rose-200 flex items-center justify-center shrink-0">
+                    <ShieldAlert className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[10px] font-bold text-[#E3F2FD]">
+                      <Lock className="w-3 h-3 text-[#90CAF9]" />
+                      <span>স্থায়ী ডিলিট সুরক্ষা যাচাই</span>
+                    </span>
+                    <h3 className="text-base font-extrabold text-white mt-1">
+                      ভাউচার মুছে ফেলার নিশ্চিতকরণ
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeDeleteModal}
+                  disabled={deletingTx}
+                  className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer disabled:opacity-50"
+                  aria-label="বন্ধ করুন"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <form onSubmit={handleConfirmDeleteTransaction} className="p-6 space-y-4 text-xs">
+              <div className="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-rose-900 leading-relaxed">
+                <p className="font-extrabold text-rose-700 mb-1">
+                  সতর্কতা: এই ভাউচারটি স্থায়ীভাবে মুছে ফেলা হবে!
+                </p>
+                <p className="text-[11px] text-rose-800/90">
+                  একবার মুছে ফেলা হলে এই আর্থিক লেনদেন এবং ভাউচার রেকর্ডটি আর পুনরুদ্ধার করা সম্ভব হবে না।
+                </p>
+              </div>
+
+              {/* Target Voucher Summary */}
+              <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-3.5 grid grid-cols-2 gap-2.5">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-500 block">ভাউচার নম্বর</span>
+                  <span className="font-mono font-extrabold text-[#072B66]">
+                    {deleteTargetTx.voucherNo || "—"}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] font-bold text-slate-500 block">টাকার পরিমাণ</span>
+                  <span
+                    className={`font-black text-sm ${
+                      deleteTargetTx.type === "income" ? "text-emerald-700" : "text-rose-700"
+                    }`}
+                  >
+                    ৳{Number(deleteTargetTx.amount || 0).toLocaleString("bn-BD")}
+                  </span>
+                </div>
+                <div className="col-span-2 pt-1.5 border-t border-[#90CAF9]/40 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                  <span className="font-bold text-[#0D47A1] truncate">
+                    {deleteTargetTx.categoryName || "লেনদেন"}
+                  </span>
+                  <span className="shrink-0">{deleteTargetTx.date || "—"}</span>
+                </div>
+              </div>
+
+              {/* Logged-in User Gmail Verification Gate */}
+              <div className="space-y-2">
+                <div className="rounded-2xl bg-[#E3F2FD]/65 border border-[#90CAF9]/80 px-3.5 py-2.5 flex items-center gap-2.5">
+                  <Mail className="w-4 h-4 text-[#0D47A1] shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold text-[#0D47A1] block">
+                      আপনার লগইনকৃত ইমেইল / Gmail আইডি
+                    </span>
+                    <span className="font-ubuntu-sans font-extrabold text-xs text-[#072B66] break-all">
+                      {activeUserEmail || "ইমেইল পাওয়া যায়নি"}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold text-[#072B66] mb-1.5">
+                    স্থায়ীভাবে মুছে ফেলতে নিচে আপনার সঠিক Gmail আইডিটি হুবহু লিখুন:
+                  </label>
+                  <input
+                    type="email"
+                    value={deleteConfirmEmail}
+                    onChange={(e) => setDeleteConfirmEmail(e.target.value)}
+                    placeholder={activeUserEmail || "yourname@gmail.com"}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-ubuntu-sans focus:outline-none focus:ring-2 transition ${
+                      isDeleteEmailMatched
+                        ? "border-emerald-400 bg-emerald-50/40 text-emerald-900 focus:ring-emerald-200"
+                        : "border-[#90CAF9] bg-white text-[#072B66] focus:border-[#2196F3] focus:ring-[#2196F3]/20"
+                    }`}
+                  />
+                  {deleteConfirmEmail.trim().length > 0 && !isDeleteEmailMatched && (
+                    <p className="text-[11px] text-rose-600 font-semibold mt-1">
+                      টাইপ করা ইমেইলটি আপনার লগইনকৃত Gmail আইডির সাথে মিলছে না।
+                    </p>
+                  )}
+                  {isDeleteEmailMatched && (
+                    <p className="text-[11px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      <span>ইমেইল যাচাই সফল হয়েছে — এখন আপনি মুছে ফেলতে পারবেন।</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Footer — Final Delete Button Hidden Until Exact Match */}
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={closeDeleteModal}
+                  disabled={deletingTx}
+                  className="px-4 py-2.5 rounded-xl border border-[#90CAF9] text-[#0D47A1] hover:bg-[#E3F2FD] font-bold text-xs transition cursor-pointer disabled:opacity-50"
+                >
+                  বাতিল করুন
+                </button>
+
+                {isDeleteEmailMatched ? (
+                  <button
+                    type="submit"
+                    disabled={deletingTx}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-sm transition cursor-pointer disabled:opacity-60"
+                  >
+                    {deletingTx ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>নিশ্চিত করুন / Delete Voucher</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 text-slate-400 font-bold text-[11px] select-none">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Gmail মিলালে ডিলিট বোতাম চালু হবে</span>
+                  </span>
+                )}
+              </div>
+            </form>
           </div>
         </div>
       )}

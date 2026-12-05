@@ -33,8 +33,13 @@ import {
   AlertCircle,
   Loader2,
   MessageSquare,
+  Wallet,
+  Landmark,
+  Copy,
+  Check,
 } from "lucide-react";
 import { siteConfig } from "@/config/siteConfig";
+import { getCurrentUser } from "@/lib/store";
 import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
 const EMPTY_FALLBACK = "তথ্য দেওয়া হয়নি";
@@ -171,6 +176,7 @@ export default function TeacherCvModal({
         if (!cancelled && data?.success) {
           setFinanceHistory({
             cacheKey: financeCacheKey,
+            user: data.user || null,
             summary: data.summary || { totalIncome: 0, totalExpense: 0, count: 0 },
             transactions: Array.isArray(data.transactions) ? data.transactions : [],
           });
@@ -185,6 +191,19 @@ export default function TeacherCvModal({
 
   const activeFinance =
     financeHistory && financeHistory.cacheKey === financeCacheKey ? financeHistory : null;
+  const [copiedPaymentField, setCopiedPaymentField] = useState(null);
+  const isViewerSuperAdmin =
+    typeof window !== "undefined" &&
+    String(getCurrentUser()?.role || "").toLowerCase() === "super_admin";
+  const resolvedPaymentDetails =
+    record?.paymentDetails || activeFinance?.user?.paymentDetails || null;
+
+  const handleCopyPaymentField = (val, key) => {
+    if (!val || typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(String(val)).catch(() => {});
+    setCopiedPaymentField(key);
+    setTimeout(() => setCopiedPaymentField(null), 1800);
+  };
 
   // Fetch complete MongoDB document by _id whenever modal opens for an application
   useEffect(() => {
@@ -824,6 +843,198 @@ export default function TeacherCvModal({
                   />
                 </div>
               </section>
+
+              {/* SECTION 05B: Payment Receiving Details (Visible to Super Admin Only) */}
+              {isViewerSuperAdmin && !isApplicationRecord && (
+                <section className="space-y-3.5 print:hidden">
+                  <SectionHeading
+                    numberBn="০৬"
+                    icon={Wallet}
+                    titleBn="পেমেন্ট অ্যাকাউন্ট তথ্য (বেতন প্রদানের জন্য)"
+                    titleEn="Payment Receiving Details — Super Admin View"
+                  />
+                  {resolvedPaymentDetails &&
+                  (resolvedPaymentDetails.bank?.bankName ||
+                    resolvedPaymentDetails.bank?.accountNumber ||
+                    resolvedPaymentDetails.mfs?.bkash ||
+                    resolvedPaymentDetails.mfs?.nagad ||
+                    resolvedPaymentDetails.mfs?.rocket ||
+                    resolvedPaymentDetails.otherGateway) ? (
+                    <div className="rounded-2xl bg-gradient-to-br from-[#F4F9FF] via-white to-[#E3F2FD]/50 border border-[#90CAF9]/80 p-4 space-y-3 text-xs">
+                      {(resolvedPaymentDetails.bank?.bankName ||
+                        resolvedPaymentDetails.bank?.accountNumber) && (
+                        <div className="rounded-xl bg-white border border-[#90CAF9]/60 p-3.5 space-y-2">
+                          <div className="font-extrabold text-[#072B66] flex items-center gap-1.5">
+                            <Landmark className="w-4 h-4 text-[#2196F3]" />
+                            <span>ব্যাংক অ্যাকাউন্ট</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                            <div>
+                              <span className="text-slate-400 block">ব্যাংকের নাম</span>
+                              <span className="font-bold text-[#072B66]">
+                                {resolvedPaymentDetails.bank?.bankName || "—"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">শাখা</span>
+                              <span className="font-bold text-[#072B66]">
+                                {resolvedPaymentDetails.bank?.branchName || "—"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">হিসাবধারী</span>
+                              <span className="font-bold text-[#072B66]">
+                                {resolvedPaymentDetails.bank?.accountHolderName || "—"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <span className="text-slate-400 block">হিসাব নম্বর</span>
+                                <span className="font-mono font-extrabold text-[#0D47A1]">
+                                  {resolvedPaymentDetails.bank?.accountNumber || "—"}
+                                </span>
+                              </div>
+                              {resolvedPaymentDetails.bank?.accountNumber && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopyPaymentField(
+                                      resolvedPaymentDetails.bank.accountNumber,
+                                      "t-bank"
+                                    )
+                                  }
+                                  className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#0D47A1] hover:text-white transition cursor-pointer"
+                                  title="কপি করুন"
+                                >
+                                  {copiedPaymentField === "t-bank" ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                            {resolvedPaymentDetails.bank?.routingNumber && (
+                              <div className="sm:col-span-2">
+                                <span className="text-slate-400 block">রাউটিং নম্বর</span>
+                                <span className="font-mono font-bold text-[#072B66]">
+                                  {resolvedPaymentDetails.bank.routingNumber}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {(resolvedPaymentDetails.mfs?.bkash ||
+                        resolvedPaymentDetails.mfs?.nagad ||
+                        resolvedPaymentDetails.mfs?.rocket) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {resolvedPaymentDetails.mfs?.bkash && (
+                            <div className="rounded-xl bg-white border border-[#90CAF9]/60 p-3 flex items-center justify-between gap-2">
+                              <div>
+                                <span className="text-[10px] font-bold text-pink-700 block">
+                                  bKash ({resolvedPaymentDetails.mfs?.bkashType || "Personal"})
+                                </span>
+                                <span className="font-mono font-extrabold text-[#072B66]">
+                                  {resolvedPaymentDetails.mfs.bkash}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyPaymentField(
+                                    resolvedPaymentDetails.mfs.bkash,
+                                    "t-bkash"
+                                  )
+                                }
+                                className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer"
+                              >
+                                {copiedPaymentField === "t-bkash" ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                          {resolvedPaymentDetails.mfs?.nagad && (
+                            <div className="rounded-xl bg-white border border-[#90CAF9]/60 p-3 flex items-center justify-between gap-2">
+                              <div>
+                                <span className="text-[10px] font-bold text-orange-700 block">
+                                  Nagad
+                                </span>
+                                <span className="font-mono font-extrabold text-[#072B66]">
+                                  {resolvedPaymentDetails.mfs.nagad}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyPaymentField(
+                                    resolvedPaymentDetails.mfs.nagad,
+                                    "t-nagad"
+                                  )
+                                }
+                                className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer"
+                              >
+                                {copiedPaymentField === "t-nagad" ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                          {resolvedPaymentDetails.mfs?.rocket && (
+                            <div className="rounded-xl bg-white border border-[#90CAF9]/60 p-3 flex items-center justify-between gap-2">
+                              <div>
+                                <span className="text-[10px] font-bold text-purple-700 block">
+                                  Rocket
+                                </span>
+                                <span className="font-mono font-extrabold text-[#072B66]">
+                                  {resolvedPaymentDetails.mfs.rocket}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyPaymentField(
+                                    resolvedPaymentDetails.mfs.rocket,
+                                    "t-rocket"
+                                  )
+                                }
+                                className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] cursor-pointer"
+                              >
+                                {copiedPaymentField === "t-rocket" ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {resolvedPaymentDetails.otherGateway && (
+                        <div className="rounded-xl bg-white border border-[#90CAF9]/60 p-3">
+                          <span className="text-[10px] font-bold text-[#0D47A1] block mb-0.5">
+                            অন্যান্য গেটওয়ে / আন্তর্জাতিক তথ্য
+                          </span>
+                          <p className="text-slate-700 font-medium whitespace-pre-line">
+                            {resolvedPaymentDetails.otherGateway}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400 italic bg-[#F8FBFF] border border-[#90CAF9]/40 rounded-xl px-4 py-3">
+                      এই শিক্ষক এখনও প্রোফাইলে পেমেন্ট রিসিভিং তথ্য যুক্ত করেননি।
+                    </p>
+                  )}
+                </section>
+              )}
 
               {/* SECTION 06: Live Teacher Finance & Salary Report History (Admin View) */}
               {activeFinance && (

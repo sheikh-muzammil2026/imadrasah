@@ -6,7 +6,7 @@ import {
   BookOpen,
   FileCheck,
   Award,
-  Video,
+  CalendarDays,
   Clock,
   CheckCircle2,
   AlertCircle,
@@ -229,15 +229,13 @@ export default function StudentDashboardView({
             <FileSpreadsheet className="w-4 h-4" />
             <span>মাসিক অভিভাবক রিপোর্ট</span>
           </a>
-          <a
-            href="https://meet.google.com/qkn-quran-live"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/dashboard/student/assignments"
             className="btn-primary flex items-center gap-2"
           >
-            <Video className="w-4 h-4 text-[#90CAF9]" />
-            <span>আজকের লাইভ ক্লাসে জয়েন করুন</span>
-          </a>
+            <FileCheck className="w-4 h-4 text-[#90CAF9]" />
+            <span>অ্যাসাইনমেন্ট ও টাস্ক</span>
+          </Link>
         </div>
       </div>
 
@@ -776,68 +774,213 @@ export default function StudentDashboardView({
 
       {/* SECTION: My Enrolled Courses Section */}
       {(showSection("overview") || showSection("my-courses")) && (
-      <div id="my-courses" className="space-y-4 scroll-mt-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-black text-[#0D47A1]">
-            আমার তালিকাভুক্ত কোর্সসমূহ (My Enrolled Courses)
-          </h2>
-          <span className="text-xs text-slate-500">পূর্ণ অ্যাক্সেস সহ সক্রিয় ব্যাচ</span>
+      <div id="my-courses" className="space-y-5 scroll-mt-6">
+        {/* Editorial Split Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#90CAF9]/50">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#90CAF9]/80 px-3 py-1 text-[11px] font-bold text-[#0D47A1] shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-[#2196F3]" />
+              <span>ভর্তিকৃত সক্রিয় ব্যাচ ও রুটিন</span>
+            </span>
+            <h2 className="text-xl sm:text-2xl font-black text-[#072B66] tracking-tight">
+              আমার{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0D47A1] to-[#2196F3]">
+                তালিকাভুক্ত কোর্সসমূহ
+              </span>
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F2FD] border border-[#90CAF9]/80 px-3.5 py-1 text-xs font-extrabold text-[#0D47A1]">
+              <BookOpen className="w-3.5 h-3.5 text-[#2196F3]" />
+              <span>
+                {String(approvedEnrollments.length)
+                  .padStart(2, "0")
+                  .replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}
+                টি সক্রিয় কোর্স
+              </span>
+            </span>
+          </div>
         </div>
 
         {approvedEnrollments.length === 0 ? (
-          <div className="card-white p-8 text-center space-y-3 border-dashed">
-            <BookOpen className="w-10 h-10 text-[#90CAF9] mx-auto" />
-            <p className="text-xs text-slate-600">
-              আপনি এখনো কোনো অনুমোদিত কোর্সে তালিকাভুক্ত হননি। নিচের তালিকা থেকে অথবা পাবলিক কোর্স পেজ থেকে আবেদন করুন।
+          <div className="rounded-3xl bg-white border border-dashed border-[#90CAF9] p-8 sm:p-10 text-center space-y-3 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.1)]">
+            <div className="w-14 h-14 rounded-2xl bg-[#E3F2FD] text-[#0D47A1] flex items-center justify-center mx-auto">
+              <BookOpen className="w-7 h-7 text-[#2196F3]" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#072B66]">
+              এখনও কোনো অনুমোদিত কোর্স নেই
+            </h3>
+            <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+              আপনি এখনো কোনো অনুমোদিত কোর্সে তালিকাভুক্ত হননি। আমাদের কোর্স ক্যাটালগ থেকে পছন্দের কোর্সে ভর্তি আবেদন করুন।
             </p>
+            <div className="pt-2">
+              <Link
+                href="/dashboard/student/available-courses"
+                className="btn-primary inline-flex items-center gap-2 text-xs py-2.5 px-5"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>সকল কোর্স দেখুন</span>
+              </Link>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {approvedEnrollments.map((enr) => (
-              <div
-                key={enr._id || enr.id}
-                className="card-white flex flex-col justify-between space-y-4 hover:border-[#2196F3] transition"
-              >
-                <div>
-                  <div className="flex justify-between items-start">
-                    <span className="badge-success">
-                      ভর্তি সম্পন্ন (Approved)
-                    </span>
-                    {studentId && (
-                      <span className="text-[11px] font-bold text-[#0D47A1] bg-[#E3F2FD] px-2 py-0.5 rounded border border-[#90CAF9]/60">
-                        আইডি: {studentId}
-                      </span>
-                    )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {approvedEnrollments.map((enr, idx) => {
+              const bnNum = String(idx + 1)
+                .padStart(2, "0")
+                .replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
+              const matchedAssign = teacherAssignments.find(
+                (a) =>
+                  (enr.courseSlug && a.courseSlug === enr.courseSlug) ||
+                  (enr.courseTitle && a.courseTitle === enr.courseTitle)
+              );
+              const matchedCourse = allCourses.find(
+                (c) =>
+                  (enr.courseSlug && (c.slug === enr.courseSlug || c.id === enr.courseSlug)) ||
+                  (enr.courseTitle && (c.titleBn === enr.courseTitle || c.title === enr.courseTitle))
+              );
+              const scheduleText =
+                enr.preferredSchedule ||
+                matchedAssign?.schedule ||
+                matchedCourse?.schedule ||
+                "নিয়মিত সাপ্তাহিক রুটিন";
+              const daysText =
+                enr.preferredDays ||
+                matchedAssign?.days ||
+                matchedCourse?.duration ||
+                "নির্ধারিত ব্যাচ সময়সূচি";
+              const batchLabel = matchedAssign
+                ? matchedAssign.type === "one_to_one"
+                  ? "১-টু-১ ব্যক্তিগত ব্যাচ"
+                  : matchedAssign.name || "নির্ধারিত ব্যাচ"
+                : "সক্রিয় অনলাইন ব্যাচ";
+              const displayProgress =
+                typeof activeReport?.attendanceRate === "number" && activeReport.attendanceRate > 0
+                  ? Math.min(100, Math.round(activeReport.attendanceRate))
+                  : progressPercent;
+              const progressLabel =
+                typeof activeReport?.attendanceRate === "number" && activeReport.attendanceRate > 0
+                  ? "ক্লাস উপস্থিতি ও অগ্রগতি"
+                  : "অ্যাসাইনমেন্ট অগ্রগতি";
+
+              return (
+                <article
+                  key={enr._id || enr.id}
+                  className="rounded-3xl bg-white border border-[#90CAF9]/75 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] hover:border-[#2196F3] hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between"
+                >
+                  <div className="p-6 space-y-4">
+                    {/* Top Row: Sequence Badge + Status + Student ID */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-[#072B66] text-xs font-extrabold text-white shadow-2xs">
+                          {bnNum}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>ভর্তি সম্পন্ন (সক্রিয়)</span>
+                        </span>
+                      </div>
+                      {studentId && (
+                        <span className="text-[11px] font-mono font-extrabold text-[#0D47A1] bg-[#E3F2FD] px-2.5 py-0.5 rounded-full border border-[#90CAF9]/70">
+                          আইডি: {studentId}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Course Title & Approval Date */}
+                    <div className="space-y-1">
+                      <h3 className="font-extrabold text-base sm:text-lg text-[#072B66] leading-snug">
+                        {enr.courseTitle}
+                      </h3>
+                      <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          ভর্তির তারিখ:{" "}
+                          <strong className="text-slate-700">
+                            {new Date(enr.approvedAt || enr.appliedAt).toLocaleDateString("bn-BD")}
+                          </strong>
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="font-semibold text-[#0D47A1]">{batchLabel}</span>
+                      </p>
+                    </div>
+
+                    {/* Schedule, Instructor & Progress Strip */}
+                    <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/60 p-4 space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="flex items-start gap-2">
+                          <CalendarDays className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold text-slate-500 block">
+                              ক্লাসের রুটিন ও সময়
+                            </span>
+                            <span className="font-bold text-[#072B66] block truncate">
+                              {scheduleText}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <Clock className="w-4 h-4 text-[#0D47A1] shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold text-slate-500 block">
+                              {matchedAssign?.teacherName ? "নির্ধারিত উস্তাদ" : "সাপ্তাহিক দিন / মেয়াদ"}
+                            </span>
+                            <span className="font-bold text-[#072B66] block truncate">
+                              {matchedAssign?.teacherName || daysText}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Course Progress Indicator */}
+                      <div className="pt-2 border-t border-[#90CAF9]/40 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-[#0D47A1]">{progressLabel}</span>
+                          <span className="font-extrabold text-[#072B66] font-ubuntu-sans">
+                            {displayProgress}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-white border border-[#90CAF9]/60 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#0D47A1] to-[#2196F3] transition-all duration-500"
+                            style={{ width: `${Math.max(displayProgress, 8)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="font-bold text-base text-[#0D47A1] mt-2">
-                    {enr.courseTitle}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    ভর্তির তারিখ: {new Date(enr.approvedAt || enr.appliedAt).toLocaleDateString("bn-BD")}
-                  </p>
-                </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
-                  <a
-                    href="https://meet.google.com/qkn-quran-live"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary flex items-center gap-1.5"
-                  >
-                    <Video className="w-3.5 h-3.5 text-[#90CAF9]" />
-                    <span>ক্লাসে জয়েন করুন</span>
-                  </a>
+                  {/* Docked Action Footer (Balanced — No Google Meet Button) */}
+                  <div className="px-6 py-4 bg-gradient-to-r from-[#F4F9FF] to-[#E3F2FD]/65 border-t border-[#90CAF9]/50 flex flex-wrap items-center justify-between gap-2.5">
+                    <Link
+                      href={`/courses/${enr.courseSlug || "course-1"}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D47A1] hover:bg-[#2196F3] text-white px-4 py-2 text-xs font-extrabold shadow-xs transition"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-[#90CAF9]" />
+                      <span>কোর্স বিবরণ ও রুটিন</span>
+                    </Link>
 
-                  <Link
-                    href={`/courses/${enr.courseSlug || "course-1"}`}
-                    className="text-xs font-bold text-[#2196F3] hover:text-[#0D47A1] flex items-center gap-1"
-                  >
-                    <span>সিলেবাস দেখুন</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-            ))}
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href="/dashboard/student/assignments"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-[#E3F2FD] text-[#072B66] border border-[#90CAF9]/80 px-3 py-2 text-xs font-bold transition"
+                      >
+                        <FileCheck className="w-3.5 h-3.5 text-[#2196F3]" />
+                        <span>অ্যাসাইনমেন্ট</span>
+                      </Link>
+                      <Link
+                        href="/dashboard/student/monthly-report"
+                        className="inline-flex items-center gap-1 rounded-xl bg-white hover:bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/80 px-3 py-2 text-xs font-bold transition"
+                        title="মাসিক রিপোর্ট দেখুন"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-[#2196F3]" />
+                        <span>রিপোর্ট</span>
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

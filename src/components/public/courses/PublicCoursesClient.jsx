@@ -21,6 +21,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from "lucide-react";
+import { siteConfig } from "@/config/siteConfig";
 import TeachingMethodology from "@/components/public/courses/TeachingMethodology";
 import CourseApplyModal from "@/components/public/courses/CourseApplyModal";
 import CoursesLoadingSkeleton from "@/components/public/courses/CoursesLoadingSkeleton";
@@ -55,6 +56,7 @@ export default function PublicCoursesClient({
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedDepartment, setSelectedDepartment] = useState("all");
   const [selectedCourseForApply, setSelectedCourseForApply] = useState(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -80,24 +82,47 @@ export default function PublicCoursesClient({
     return [{ id: "all", name: "সকল কোর্স" }, ...levelTabs];
   }, [courses]);
 
+  const departmentOptions = useMemo(() => {
+    const map = new Map();
+    (siteConfig.courseDepartments || []).forEach((d) => {
+      map.set(d.value, `${d.labelBn} (${d.labelEn})`);
+    });
+    courses.forEach((c) => {
+      const dept = String(c.department || "").trim();
+      if (dept && !map.has(dept)) {
+        map.set(dept, dept);
+      }
+    });
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [courses]);
+
   const filteredCourses = useMemo(() => {
     const q = searchTerm.toLowerCase();
     return courses.filter((c) => {
+      const deptMeta = (siteConfig.courseDepartments || []).find(
+        (d) => d.value === c.department
+      );
       const matchesSearch =
         (c.titleBn || "").toLowerCase().includes(q) ||
         (c.titleEn || "").toLowerCase().includes(q) ||
         (c.shortDesc || "").toLowerCase().includes(q) ||
-        (c.department || "").toLowerCase().includes(q);
+        (c.department || "").toLowerCase().includes(q) ||
+        (deptMeta?.labelEn || "").toLowerCase().includes(q);
       const matchesCategory =
         selectedCategory === "all" ||
         c.slug === selectedCategory ||
         c.level === selectedCategory;
-      return matchesSearch && matchesCategory;
+      const matchesDepartment =
+        selectedDepartment === "all" ||
+        String(c.department || "").trim() === selectedDepartment;
+      return matchesSearch && matchesCategory && matchesDepartment;
     });
-  }, [courses, searchTerm, selectedCategory]);
+  }, [courses, searchTerm, selectedCategory, selectedDepartment]);
 
   const isDefaultUnfilteredView =
-    selectedCategory === "all" && !searchTerm.trim();
+    selectedCategory === "all" &&
+    selectedDepartment === "all" &&
+    !searchTerm.trim();
 
   const handleRetry = () => {
     setRetrying(true);
@@ -184,16 +209,32 @@ export default function PublicCoursesClient({
             })}
           </div>
 
-          {/* Search Input */}
-          <div className="relative w-full lg:w-80 shrink-0">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="কোর্স বা স্তর খুঁজুন..."
-              className="w-full rounded-2xl border border-[#90CAF9] bg-[#F4F9FF]/60 focus:bg-white pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#2196F3] focus:ring-2 focus:ring-[#2196F3]/20 transition"
-            />
-            <Search className="w-4 h-4 text-[#2196F3] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          {/* Department Filter + Search Input */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              aria-label="বিভাগ অনুযায়ী ফিল্টার"
+              className="w-full sm:w-64 rounded-2xl border border-[#90CAF9] bg-[#F4F9FF]/70 focus:bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#072B66] focus:outline-none focus:border-[#2196F3] focus:ring-2 focus:ring-[#2196F3]/20 transition cursor-pointer"
+            >
+              <option value="all">সকল বিভাগ (All Departments)</option>
+              {departmentOptions.map((dept) => (
+                <option key={dept.value} value={dept.value}>
+                  {dept.label}
+                </option>
+              ))}
+            </select>
+
+            <div className="relative w-full sm:w-64 shrink-0">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="কোর্স, বিভাগ বা স্তর খুঁজুন..."
+                className="w-full rounded-2xl border border-[#90CAF9] bg-[#F4F9FF]/60 focus:bg-white pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#2196F3] focus:ring-2 focus:ring-[#2196F3]/20 transition"
+              />
+              <Search className="w-4 h-4 text-[#2196F3] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
         </div>
       </div>
@@ -275,6 +316,7 @@ export default function PublicCoursesClient({
               onClick={() => {
                 setSearchTerm("");
                 setSelectedCategory("all");
+                setSelectedDepartment("all");
               }}
               className="btn-outline text-xs mt-2 cursor-pointer"
             >

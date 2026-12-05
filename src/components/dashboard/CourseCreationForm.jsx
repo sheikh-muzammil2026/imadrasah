@@ -21,6 +21,7 @@ import {
   Check,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { siteConfig } from "@/config/siteConfig";
 import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 import { createCourseAction, updateCourseAction } from "@/app/actions/courseActions";
 
@@ -351,22 +352,25 @@ export default function CourseCreationForm({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block font-bold text-[#0D47A1]">বিভাগ (Department)</label>
+              <label className="block font-bold text-[#0D47A1]">বিভাগ (Department / বিভাগ)</label>
               <select
                 name="department"
                 defaultValue={initialCourse?.department || "কুরআন শিক্ষা বিভাগ"}
                 className="w-full rounded-2xl border border-[#90CAF9]/80 bg-[#F4F9FF]/60 focus:bg-white px-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#2196F3] focus:ring-2 focus:ring-[#2196F3]/20 transition"
               >
-                <option value="কুরআন শিক্ষা বিভাগ">কুরআন শিক্ষা বিভাগ</option>
-                <option value="তাজবীদুল কুরআন বিভাগ">তাজবীদুল কুরআন বিভাগ</option>
-                <option value="আন্তর্জাতিক হিফজুল কুরআন বিভাগ">
-                  আন্তর্জাতিক হিফজুল কুরআন বিভাগ
-                </option>
-                <option value="হিফজুল কুরআন বিভাগ">হিফজুল কুরআন বিভাগ</option>
-                <option value="আরবি ভাষা ও ব্যাকরণ বিভাগ">আরবি ভাষা ও ব্যাকরণ বিভাগ</option>
-                <option value="ইসলামিক স্টাডিজ ও ফিকহ বিভাগ">
-                  ইসলামিক স্টাডিজ ও ফিকহ বিভাগ
-                </option>
+                {initialCourse?.department &&
+                  !(siteConfig.courseDepartments || []).some(
+                    (d) => d.value === initialCourse.department
+                  ) && (
+                    <option value={initialCourse.department}>
+                      {initialCourse.department}
+                    </option>
+                  )}
+                {(siteConfig.courseDepartments || []).map((dept) => (
+                  <option key={dept.value} value={dept.value}>
+                    {dept.labelBn} ({dept.labelEn})
+                  </option>
+                ))}
               </select>
             </div>
 

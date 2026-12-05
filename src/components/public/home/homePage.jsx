@@ -15,6 +15,7 @@ export default function HomePage({
   coursesSection = null,
   initialFaculty = [],
   initialGallery = [],
+  initialEbooks = [],
 }) {
   return (
     <div className="min-h-screen bg-[#E3F2FD]">
@@ -23,7 +24,7 @@ export default function HomePage({
       {coursesSection || <CoursesSection courses={courses} fetchError={fetchError} />}
       {/* Esteemed Faculty / Teachers Section */}
       <FacultySection initialFaculty={initialFaculty} />
-      <EbooksSection />
+      <EbooksSection initialEbooks={initialEbooks} />
       {/* Institutional Strengths Teaser & Cross-Links */}
       <InstitutionalTeaser />
       {/* Dynamic Admin-Managed Photo & Video Gallery */}

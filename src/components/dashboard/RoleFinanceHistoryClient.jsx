@@ -23,6 +23,8 @@ export default function RoleFinanceHistoryClient({
   initialData = null,
 }) {
   const isTeacher = role === "teacher";
+  const isAdminStaff = role === "admin" || role === "super_admin";
+  const isSalaryRecipient = isTeacher || isAdminStaff;
   const [data, setData] = useState(
     initialData || {
       role,
@@ -66,7 +68,13 @@ export default function RoleFinanceHistoryClient({
 
   const handlePrintStatement = useReactToPrint({
     contentRef: statementPrintRef,
-    documentTitle: `${isTeacher ? "Teacher-Salary-Statement" : "Student-Payment-History"}`,
+    documentTitle: `${
+      isAdminStaff
+        ? "Admin-Salary-Statement"
+        : isTeacher
+        ? "Teacher-Salary-Statement"
+        : "Student-Payment-History"
+    }`,
   });
 
   const handlePrintVoucher = useReactToPrint({
@@ -114,13 +122,25 @@ export default function RoleFinanceHistoryClient({
         <div className="relative z-10 space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-0.5 text-[11px] font-bold text-[#E3F2FD]">
             <Wallet className="w-3.5 h-3.5 text-[#90CAF9]" />
-            <span>{isTeacher ? "শিক্ষক আর্থিক পোর্টাল" : "শিক্ষার্থী পেমেন্ট পোর্টাল"}</span>
+            <span>
+              {isAdminStaff
+                ? "অ্যাডমিন ব্যক্তিগত বেতন পোর্টাল"
+                : isTeacher
+                ? "শিক্ষক আর্থিক পোর্টাল"
+                : "শিক্ষার্থী পেমেন্ট পোর্টাল"}
+            </span>
           </span>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white">
-            {isTeacher ? "বেতন ও হাদিয়া বিবরণী (Salary & Vouchers)" : "ফি ও পেমেন্ট হিস্ট্রি (Payment History)"}
+            {isAdminStaff
+              ? "আমার বেতন হিস্ট্রি (My Salary History)"
+              : isTeacher
+              ? "বেতন ও হাদিয়া বিবরণী (Salary & Vouchers)"
+              : "ফি ও পেমেন্ট হিস্ট্রি (Payment History)"}
           </h1>
           <p className="text-xs text-[#E3F2FD]/85 max-w-2xl">
-            {isTeacher
+            {isAdminStaff
+              ? "সুপার অ্যাডমিন ও অর্থ বিভাগ কর্তৃক ইস্যুকৃত আপনার সকল মাসিক বেতন, বোনাস ও পেমেন্ট রসিদ এখানে সংরক্ষিত থাকে।"
+              : isTeacher
               ? "প্রশাসন কর্তৃক ইস্যুকৃত আপনার সকল মাসিক হাদিয়া, বেতন ও খরচ ভাউচার এখানে স্বয়ংক্রিয়ভাবে সংরক্ষিত থাকে।"
               : "আপনার কোর্স ভর্তি ফি, মাসিক ফি এবং অ্যাডমিন অনুমোদিত সকল পেমেন্ট রসিদ এখানে দেখতে ও প্রিন্ট করতে পারবেন।"}
           </p>
@@ -154,7 +174,11 @@ export default function RoleFinanceHistoryClient({
           <h2 className="text-lg font-black text-[#072B66]">{siteConfig.identity.name.bn}</h2>
           <p className="text-xs text-slate-600 font-ubuntu-sans">{siteConfig.identity.name.en}</p>
           <p className="text-sm font-extrabold text-[#0D47A1] mt-1">
-            {isTeacher ? "শিক্ষকের বেতন ও হাদিয়া বিবরণী" : "শিক্ষার্থীর ফি ও পেমেন্ট বিবরণী"}
+            {isAdminStaff
+              ? "অ্যাডমিনের ব্যক্তিগত বেতন বিবরণী"
+              : isTeacher
+              ? "শিক্ষকের বেতন ও হাদিয়া বিবরণী"
+              : "শিক্ষার্থীর ফি ও পেমেন্ট বিবরণী"}
           </p>
           {data.user && (
             <p className="text-xs text-slate-600 mt-0.5">
@@ -170,7 +194,7 @@ export default function RoleFinanceHistoryClient({
           <div className="rounded-3xl bg-white border border-[#90CAF9]/75 p-5 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.12)] flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-slate-500">
-                {isTeacher ? "সর্বমোট প্রাপ্ত হাদিয়া / বেতন" : "সর্বমোট পরিশোধিত ফি"}
+                {isSalaryRecipient ? "সর্বমোট প্রাপ্ত বেতন / হাদিয়া" : "সর্বমোট পরিশোধিত ফি"}
               </span>
               <h3 className="text-2xl font-black text-[#0D47A1] mt-1">
                 ৳{Number(filteredTotal || 0).toLocaleString("bn-BD")}
@@ -196,10 +220,14 @@ export default function RoleFinanceHistoryClient({
           <div className="rounded-3xl bg-white border border-emerald-200 p-5 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.12)] flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-slate-500">
-                {isTeacher ? "শিক্ষক আইডি" : "শিক্ষার্থী আইডি"}
+                {isAdminStaff ? "পদবি / রোল" : isTeacher ? "শিক্ষক আইডি" : "শিক্ষার্থী আইডি"}
               </span>
               <h3 className="text-xl font-mono font-black text-emerald-700 mt-1">
-                {(isTeacher ? data.user?.teacherId : data.user?.studentId) || "নির্ধারিত নয়"}
+                {isAdminStaff
+                  ? data.user?.role === "super_admin"
+                    ? "সুপার অ্যাডমিন"
+                    : "অ্যাডমিন"
+                  : (isTeacher ? data.user?.teacherId : data.user?.studentId) || "নির্ধারিত নয়"}
               </h3>
             </div>
             <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">

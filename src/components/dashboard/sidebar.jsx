@@ -33,6 +33,10 @@ import {
   Mail,
   ChevronDown,
   X,
+  Library,
+  Bell,
+  BarChart3,
+  Wallet,
 } from "lucide-react";
 import { logoutUser } from "@/lib/store";
 import { siteConfig } from "@/config/siteConfig";
@@ -63,6 +67,10 @@ const ICON_MAP = {
   Layers,
   KeyRound,
   Mail,
+  Library,
+  Bell,
+  BarChart3,
+  Wallet,
 };
 
 function normalizePath(p) {

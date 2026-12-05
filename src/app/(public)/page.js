@@ -6,6 +6,7 @@ import {
   fetchPublishedCoursesWithMetaServer,
   fetchGalleryServer,
   fetchPublicFacultyServer,
+  fetchEbooksServer,
 } from "@/lib/express-server";
 
 export const dynamic = "force-dynamic";
@@ -16,15 +17,17 @@ async function LiveHomeCoursesSection() {
 }
 
 export default async function Page() {
-  const [initialGallery, initialFaculty] = await Promise.all([
+  const [initialGallery, initialFaculty, initialEbooks] = await Promise.all([
     fetchGalleryServer(),
     fetchPublicFacultyServer(),
+    fetchEbooksServer(),
   ]);
 
   return (
     <HomePage
       initialGallery={initialGallery}
       initialFaculty={initialFaculty}
+      initialEbooks={initialEbooks}
       coursesSection={
         <Suspense fallback={<CoursesLoadingSkeleton variant="home" />}>
           <LiveHomeCoursesSection />

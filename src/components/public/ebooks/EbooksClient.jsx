@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Library,
 } from "lucide-react";
+import { toast } from "react-toastify";
 import { siteConfig } from "@/config/siteConfig";
 
 export default function EbooksClient({ initialEbooks = [] }) {
@@ -76,19 +77,32 @@ export default function EbooksClient({ initialEbooks = [] }) {
     },
   ], []);
 
+  const handleDownloadBook = (book) => {
+    const targetUrl = String(book?.pdfUrl || book?.downloadUrl || "").trim();
+    if (targetUrl) {
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+      toast.success(`"${book.title}" পিডিএফ খোলা হয়েছে।`);
+    } else {
+      toast.info(`"${book.title}"-এর পিডিএফ শীঘ্রই যুক্ত করা হবে।`);
+    }
+  };
+
   const ebooks = useMemo(() => {
     if (Array.isArray(initialEbooks) && initialEbooks.length > 0) {
       return initialEbooks.map((b, idx) => ({
         ...b,
         id: String(b._id || b.id || `ebook-${idx}`),
-        numBn: b.numBn || `০${idx + 1}`,
+        numBn: b.numBn || String(idx + 1).padStart(2, "0").replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]),
         title: b.title || b.titleBn || "ই-বুক",
         author: b.author || siteConfig.ebookAuthors.defaultAuthor,
-        pages: b.pages || "৮০ পৃষ্ঠা",
+        pages: b.pages || (b.fileSize ? `PDF • ${b.fileSize}` : "ডিজিটাল PDF"),
+        fileSize: b.fileSize || "",
+        pdfUrl: b.pdfUrl || b.downloadUrl || "",
         price: b.price || "ফ্রি (Free)",
         category: b.category || "কুরআন শিক্ষা",
         description: b.description || "",
         image:
+          b.coverImage ||
           b.image ||
           "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?q=80&w=600&auto=format&fit=crop",
         isSpotlight: idx === 0,
@@ -327,13 +341,11 @@ export default function EbooksClient({ initialEbooks = [] }) {
 
                             <button
                               type="button"
-                              onClick={() =>
-                                alert(`ডাউনলোড শুরু হচ্ছে: ${book.title}`)
-                              }
+                              onClick={() => handleDownloadBook(book)}
                               className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#E3F2FD] px-6 py-3 text-xs sm:text-sm font-extrabold text-[#0D47A1] shadow-lg transition cursor-pointer"
                             >
                               <Download className="w-4 h-4 text-[#2196F3]" />
-                              <span>সংগ্রহ করুন</span>
+                              <span>{book.pdfUrl ? "ডাউনলোড করুন" : "সংগ্রহ করুন"}</span>
                             </button>
                           </div>
                         </div>
@@ -436,13 +448,11 @@ export default function EbooksClient({ initialEbooks = [] }) {
 
                       <button
                         type="button"
-                        onClick={() =>
-                          alert(`ডাউনলোড শুরু হচ্ছে: ${book.title}`)
-                        }
+                        onClick={() => handleDownloadBook(book)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:shadow-md transition cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>সংগ্রহ</span>
+                        <span>{book.pdfUrl ? "ডাউনলোড" : "সংগ্রহ"}</span>
                       </button>
                     </div>
                   </div>
@@ -488,26 +498,45 @@ export default function EbooksClient({ initialEbooks = [] }) {
             <div className="p-6 space-y-4">
               <div className="rounded-2xl bg-[#F4F9FF] border border-[#90CAF9]/70 p-4 text-xs leading-relaxed space-y-2.5 text-slate-700">
                 <p className="font-extrabold text-[#0D47A1] text-sm">
-                  সূচিপত্র ও নমুনা বিষয়বস্তু:
+                  বইয়ের পরিচিতি ও তথ্য:
                 </p>
-                <div className="space-y-1.5">
-                  <p className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                    <span>০১. বিশুদ্ধ মাখরাজ ও হরফের উচ্চারণ স্থানসমূহ</span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                    <span>
-                      ০২. গুন্নাহ ও নূন সাকিন তানভীনের ব্যবহারিক প্রয়োগ
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="rounded-full bg-white border border-[#90CAF9]/70 px-2.5 py-0.5 font-bold text-[#072B66]">
+                    লেখক: {activeBook.author}
+                  </span>
+                  {activeBook.pages && (
+                    <span className="rounded-full bg-white border border-[#90CAF9]/70 px-2.5 py-0.5 font-bold text-[#0D47A1]">
+                      {activeBook.pages}
                     </span>
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
-                    <span>০৩. প্রতিদিনের তারতীল ও অনুশীলন চার্ট</span>
-                  </p>
+                  )}
+                  {activeBook.fileSize && (
+                    <span className="rounded-full bg-white border border-[#90CAF9]/70 px-2.5 py-0.5 font-bold text-[#072B66] font-ubuntu-sans">
+                      {activeBook.fileSize}
+                    </span>
+                  )}
                 </div>
+                {activeBook.description ? (
+                  <p className="text-slate-700 leading-relaxed pt-1">
+                    {activeBook.description}
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    <p className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                      <span>০১. বিশুদ্ধ মাখরাজ ও হরফের উচ্চারণ স্থানসমূহ</span>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                      <span>০২. গুন্নাহ ও তাজবীদের ব্যবহারিক প্রয়োগ</span>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3] shrink-0" />
+                      <span>০৩. প্রতিদিনের তারতীল ও অনুশীলন চার্ট</span>
+                    </p>
+                  </div>
+                )}
                 <p className="text-emerald-700 font-bold pt-2 border-t border-[#90CAF9]/40">
-                  সম্পূর্ণ বইটি পড়ার জন্য ডাউনলোড অথবা অনলাইন রিডিং এক্সেস নিন।
+                  সম্পূর্ণ বইটি পড়ার জন্য নিচের বাটনে ক্লিক করে পিডিএফ ডাউনলোড বা ওপেন করুন।
                 </p>
               </div>
 
@@ -522,13 +551,13 @@ export default function EbooksClient({ initialEbooks = [] }) {
                 <button
                   type="button"
                   onClick={() => {
-                    alert(`ডাউনলোড শুরু হচ্ছে: ${activeBook.title}`);
+                    handleDownloadBook(activeBook);
                     setActiveBook(null);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#2196F3] px-5 py-2.5 text-xs font-bold text-white shadow-md cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>ডাউনলোড করুন</span>
+                  <span>{activeBook.pdfUrl ? "PDF পড়ুন / ডাউনলোড" : "ডাউনলোড করুন"}</span>
                 </button>
               </div>
             </div>
