@@ -117,7 +117,7 @@ const FAQS = [
   },
   {
     q: "অনুদান পাঠানোর পর কীভাবে নিশ্চিত হব বা রসিদ পাব?",
-    a: "অনুদান পাঠানোর পর আপনার ট্রানজেকশন আইডি (TxnID) অথবা স্ক্রিনশট আমাদের অফিসিয়াল হোয়াটসঅ্যাপ (+8801767911188) বা ইমেইলে পাঠালে তাৎক্ষণিক ডিজিটাল ডোনেশন রসিদ প্রদান করা হয়।",
+    a: `অনুদান পাঠানোর পর আপনার ট্রানজেকশন আইডি (TxnID) অথবা স্ক্রিনশট আমাদের অফিসিয়াল হোয়াটসঅ্যাপ (${siteConfig.contact.whatsapp}) বা ইমেইলে পাঠালে তাৎক্ষণিক ডিজিটাল ডোনেশন রসিদ প্রদান করা হয়।`,
   },
   {
     q: "প্রবাস থেকে কীভাবে অনুদান পাঠাতে পারি?",
@@ -134,10 +134,6 @@ export default function DonationClient({
   contact = siteConfig.contact,
 }) {
   const bankAccount = paymentAccounts?.bank || siteConfig.paymentAccounts.bank;
-  const mobileBanking =
-    Array.isArray(paymentAccounts?.mobileBanking) && paymentAccounts.mobileBanking.length > 0
-      ? paymentAccounts.mobileBanking
-      : siteConfig.paymentAccounts.mobileBanking;
   const [selectedCategory, setSelectedCategory] = useState(DONATION_CATEGORIES[0]);
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -353,68 +349,16 @@ export default function DonationClient({
             অর্থ প্রেরণের উপায়
           </span>
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#0D47A1] font-bornomala">
-            অনুদানের মাধ্যম ও ব্যাংক বিবরণী
+            অফিশিয়াল ব্যাংক হিসাব ও অনুদান নির্দেশিকা
           </h2>
           <p className="text-xs text-slate-500 font-bornomala">
-            যেকোনো মোবাইল ব্যাংকিং অথবা সরাসরি ব্যাংক অ্যাকাউন্টে অনুদান পাঠাতে পারেন
+            সরাসরি অফিসিয়াল ব্যাংক অ্যাকাউন্ট অথবা আন্তর্জাতিক রেমিট্যান্সের মাধ্যমে নিরাপদে অনুদান পাঠাতে পারেন
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Mobile Banking Cards (7 Cols on LG) */}
-          <div className="lg:col-span-7 space-y-4">
-            <h3 className="text-sm font-bold text-[#0D47A1] flex items-center gap-2 font-bornomala">
-              <CreditCard className="w-4 h-4 text-[#2196F3]" />
-              <span>মোবাইল ব্যাংকিং (বিকাশ / নগদ / রকেট)</span>
-            </h3>
-
-            <div className="space-y-3">
-              {mobileBanking.map((channel) => (
-                <div
-                  key={channel.name}
-                  className="card-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#90CAF9]/60 hover:border-[#2196F3] transition"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-extrabold text-[#0D47A1]">
-                        {channel.name}
-                      </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${channel.bgBadge}`}>
-                        {channel.type}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-base sm:text-lg font-mono font-bold text-slate-800">
-                      <span>{channel.formattedNumber}</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 font-bornomala">
-                      রেফারেন্সে আপনার নাম অথবা খাতের নাম লিখুন (যেমন: {selectedCategory.referenceCode})
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(channel.number, channel.name)}
-                    className="btn-outline text-xs py-2 px-3.5 inline-flex items-center justify-center gap-1.5 self-start sm:self-auto cursor-pointer shrink-0"
-                  >
-                    {copiedKey === channel.name ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-emerald-700 font-bold">কপি হয়েছে</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>নম্বর কপি করুন</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Bank Account Details Card (5 Cols on LG) */}
-          <div className="lg:col-span-5 flex flex-col justify-between rounded-3xl bg-gradient-to-br from-white via-[#F4F9FF] to-[#E3F2FD]/60 p-6 sm:p-7 space-y-5 border border-[#90CAF9]/80 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] hover:-translate-y-1 transition-all duration-300">
+          {/* Official Bank Account Details Card (7 Cols on LG) */}
+          <div className="lg:col-span-7 flex flex-col justify-between rounded-3xl bg-gradient-to-br from-white via-[#F4F9FF] to-[#E3F2FD]/60 p-6 sm:p-7 space-y-5 border border-[#90CAF9]/80 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.14)] hover:-translate-y-1 transition-all duration-300">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#90CAF9]/50 pb-3.5">
                 <div className="flex items-center gap-2.5">
@@ -472,7 +416,7 @@ export default function DonationClient({
                     onClick={() =>
                       handleCopy(String(bankAccount.accountNumber || "").replace(/\s+/g, ""), "bank-acc")
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-[#2196F3] text-white border border-white/20 text-[11px] font-bold transition cursor-pointer shrink-0"
+                    className="relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-[#2196F3] text-white border border-white/20 text-[11px] font-bold transition cursor-pointer shrink-0"
                     title="হিসাব নম্বর কপি করুন"
                   >
                     {copiedKey === "bank-acc" ? (
@@ -514,8 +458,88 @@ export default function DonationClient({
               <Globe2 className="w-4 h-4 text-[#2196F3] shrink-0 mt-0.5" />
               <p>
                 <strong>ব্যাংক ট্রান্সফার নির্দেশনা:</strong> অনুদান পাঠানোর সময় হিসাবের নাম (
-                <span className="font-ubuntu-sans font-bold">{bankAccount.accountName}</span>) এবং হিসাব নম্বর সঠিকভাবে যাচাই করে নিন।
+                <span className="font-ubuntu-sans font-bold">{bankAccount.accountName}</span>), হিসাব নম্বর এবং রেফারেন্সে খাতের নাম ({selectedCategory.referenceCode}) উল্লেখ করুন।
               </p>
+            </div>
+          </div>
+
+          {/* Dark Navy Spotlight: International Remittance & Quick Steps (5 Cols on LG) */}
+          <div className="relative overflow-hidden lg:col-span-5 flex flex-col justify-between rounded-3xl bg-gradient-to-br from-[#072B66] via-[#0D47A1] to-[#0B3B8C] text-white p-6 sm:p-7 space-y-5 border border-[#2196F3]/40 shadow-[0_18px_40px_-15px_rgba(13,71,161,0.24)] hover:-translate-y-1 transition-all duration-300">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-lattice-dark opacity-70"
+            />
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/15 pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-white/15 text-[#90CAF9] flex items-center justify-center border border-white/15">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white font-bornomala">
+                      আন্তর্জাতিক ও সরাসরি অনুদান ধাপ
+                    </h3>
+                    <p className="text-[11px] text-[#90CAF9] font-bornomala">
+                      ব্যাংক ট্রান্সফার, কার্ড ও রেমিট্যান্স সহায়তা
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 text-xs font-bornomala">
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+                  <span className="w-7 h-7 rounded-xl bg-[#2196F3] text-white font-extrabold flex items-center justify-center shrink-0">
+                    ০১
+                  </span>
+                  <div>
+                    <p className="font-bold text-white">অনুদানের খাত ও রেফারেন্স</p>
+                    <p className="text-[11px] text-[#E3F2FD]/85 mt-0.5 leading-relaxed">
+                      রেফারেন্সে আপনার নাম অথবা খাতের নাম (যেমন: {selectedCategory.referenceCode}) যুক্ত করুন।
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+                  <span className="w-7 h-7 rounded-xl bg-[#2196F3] text-white font-extrabold flex items-center justify-center shrink-0">
+                    ০২
+                  </span>
+                  <div>
+                    <p className="font-bold text-white">ব্যাংক বা আন্তর্জাতিক রেমিট্যান্স</p>
+                    <p className="text-[11px] text-[#E3F2FD]/85 mt-0.5 leading-relaxed">
+                      সরাসরি ব্যাংক ট্রান্সফার, ভিসা/মাস্টারকার্ড অথবা TapTap Send, Wise ও রেমিট্যান্স চ্যানেল ব্যবহার করুন।
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex items-start gap-3">
+                  <span className="w-7 h-7 rounded-xl bg-[#2196F3] text-white font-extrabold flex items-center justify-center shrink-0">
+                    ০৩
+                  </span>
+                  <div>
+                    <p className="font-bold text-white">ডিজিটাল রসিদ নিশ্চিতকরণ</p>
+                    <p className="text-[11px] text-[#E3F2FD]/85 mt-0.5 leading-relaxed">
+                      ট্রানজেকশন স্লিপ আমাদের হোয়াটসঅ্যাপ ({contact.whatsapp}) বা ইমেইলে পাঠিয়ে রসিদ সংগ্রহ করুন।
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <span className="font-ubuntu-sans font-bold text-[#E3F2FD]">
+                WhatsApp: {contact.whatsapp}
+              </span>
+              <a
+                href={`https://wa.me/${contact.whatsappNumberOnly}?text=${encodeURIComponent(
+                  siteConfig.donation.whatsappPrefillMessageBn
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white text-[#072B66] hover:bg-[#E3F2FD] px-3.5 py-2 font-extrabold transition"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#2196F3]" />
+                <span>স্লিপ পাঠান</span>
+              </a>
             </div>
           </div>
         </div>

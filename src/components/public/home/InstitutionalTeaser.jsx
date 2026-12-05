@@ -30,7 +30,7 @@ export default function InstitutionalTeaser() {
       tag: "গ্লোবাল কমিউনিকেশন",
     },
     {
-      id: "one-on-one",
+      id: "one-to-one",
       number: "০২",
       titleBn: "সরাসরি ১-টু-১ লাইভ ক্লাস",
       titleEn: "Personalized 1-to-1 Sessions",

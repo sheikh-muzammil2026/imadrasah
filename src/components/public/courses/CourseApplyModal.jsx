@@ -38,9 +38,7 @@ import { buildApiUrl, buildClientAuthHeaders } from "@/lib/api-client";
 
 const PAYMENT_METHOD_OPTIONS = [
   { id: "The City Bank Limited", label: "ব্যাংক ট্রান্সফার (The City Bank)" },
-  { id: "bKash", label: "বিকাশ (bKash)" },
-  { id: "Nagad", label: "নগদ (Nagad)" },
-  { id: "Rocket", label: "রকেট (Rocket)" },
+  { id: "International / Card", label: "আন্তর্জাতিক পেমেন্ট / কার্ড" },
 ];
 
 const getTodayIso = () => new Date().toISOString().split("T")[0];
@@ -143,7 +141,6 @@ function CourseApplyModalContent({
   const verifyAbortRef = useRef(null);
 
   const bankAccount = siteConfig.paymentAccounts?.bank || {};
-  const mobileBanking = siteConfig.paymentAccounts?.mobileBanking || [];
 
   // Logged-in user already has an account (password optional) and possibly verified email
   const isLoggedInUser = Boolean(activeUser?.id || activeUser?._id);
@@ -785,39 +782,6 @@ function CourseApplyModalContent({
                   </div>
                 </div>
 
-                {/* Mobile Banking Quick Strip */}
-                {mobileBanking.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {mobileBanking.map((ch) => (
-                      <div
-                        key={ch.name}
-                        className="rounded-xl bg-[#F4F9FF] border border-[#90CAF9]/70 px-3 py-2.5 flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-extrabold text-[#0D47A1] truncate">
-                            {ch.name}
-                          </p>
-                          <p className="font-mono text-xs font-bold text-[#072B66]">
-                            {ch.formattedNumber || ch.number}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(ch.number, `modal-${ch.name}`)}
-                          className="p-1.5 rounded-lg bg-white border border-[#90CAF9]/60 text-[#0D47A1] hover:bg-[#0D47A1] hover:text-white transition cursor-pointer shrink-0"
-                          title="নম্বর কপি করুন"
-                        >
-                          {copiedKey === `modal-${ch.name}` ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
                 {/* Manual Payment Proof Fields */}
                 <div className="rounded-2xl bg-[#F8FBFF] border border-[#90CAF9]/70 p-4 space-y-4">
                   <div className="flex items-center gap-2 border-b border-[#90CAF9]/40 pb-2">
@@ -867,7 +831,7 @@ function CourseApplyModalContent({
                         onChange={(e) =>
                           setPaymentForm((prev) => ({ ...prev, senderNumber: e.target.value }))
                         }
-                        placeholder="যেমন: 017XXXXXXXX বা A/C নম্বর"
+                        placeholder="যেমন: ব্যাংক অ্যাকাউন্ট নম্বর বা প্রেরকের নাম"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-[#90CAF9] bg-white text-sm text-[#072B66] focus:outline-none focus:ring-2 focus:ring-[#2196F3]"
                       />
                     </div>

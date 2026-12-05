@@ -166,8 +166,8 @@ export function generateKnowledgeBaseReply(message) {
   ) {
     return {
       reply: en
-        ? `We offer **3 core 100% online live courses** (45-minute 1-to-1 & small-batch sessions via Google Meet / Zoom):\n\n${coursesListEn}\n\nPayment is supported via bKash, Nagad, Rocket (local) and Visa/Mastercard (international), with a **3-day 100% refund guarantee**.`
-        : `আমাদের প্রতিষ্ঠানে **৩টি মূল অনলাইন লাইভ কোর্স** পরিচালিত হয় (৪৫ মিনিটের ১-টু-১ / ক্ষুদ্র ব্যাচ সেশন):\n\n${coursesListBn}\n\nদেশি শিক্ষার্থীদের জন্য বিকাশ/নগদ/রকেট এবং প্রবাসীদের জন্য আন্তর্জাতিক পেমেন্ট সুবিধা ও প্রথম ৩ দিনের মধ্যে ১০০% রিফান্ড গ্যারান্টি রয়েছে।`,
+        ? `We offer **3 core 100% online live courses** (45-minute 1-to-1 & small-batch sessions via Google Meet / Zoom):\n\n${coursesListEn}\n\nPayment is supported via direct Bank Transfer and Visa/Mastercard (international), with a **3-day 100% refund guarantee**.`
+        : `আমাদের প্রতিষ্ঠানে **৩টি মূল অনলাইন লাইভ কোর্স** পরিচালিত হয় (৪৫ মিনিটের ১-টু-১ / ক্ষুদ্র ব্যাচ সেশন):\n\n${coursesListBn}\n\nসরাসরি ব্যাংক ট্রান্সফার এবং প্রবাসীদের জন্য আন্তর্জাতিক পেমেন্ট সুবিধা ও প্রথম ৩ দিনের মধ্যে ১০০% রিফান্ড গ্যারান্টি রয়েছে।`,
       links: [{ label: en ? "View All Courses" : "সকল কোর্স দেখুন", href: "/courses" }],
     };
   }
@@ -233,11 +233,11 @@ export function generateKnowledgeBaseReply(message) {
   }
 
   // 8. Refund / Payment Policy
-  if (/(রিফান্ড|ফেরত|পেমেন্ট|বিকাশ|নগদ|কার্ড|refund|payment|bkash|nagad|card)/i.test(text)) {
+  if (/(রিফান্ড|ফেরত|পেমেন্ট|ব্যাংক|কার্ড|refund|payment|bank|card)/i.test(text)) {
     return {
       reply: en
-        ? `We accept **bKash, Nagad, Rocket** for local learners and **Visa/Mastercard & international channels** for overseas learners. Plus, if you are not satisfied within the **first 3 days of classes**, we offer a 100% no-questions-asked refund.`
-        : `দেশি শিক্ষার্থীদের জন্য **বিকাশ, নগদ ও রকেট** এবং প্রবাসীদের জন্য **ভিসা/মাস্টারকার্ড ও আন্তর্জাতিক পেমেন্ট** সুবিধা রয়েছে। এছাড়া ক্লাস শুরুর প্রথম **৩ দিনের মধ্যে** সন্তুষ্ট না হলে ১০০% ফি ফেরত দেওয়ার নিশ্চয়তা রয়েছে।`,
+        ? `We accept **direct Bank Transfer** and **Visa/Mastercard & international payment channels** for local and overseas learners. Plus, if you are not satisfied within the **first 3 days of classes**, we offer a 100% no-questions-asked refund.`
+        : `দেশি ও প্রবাসী শিক্ষার্থীদের জন্য **সরাসরি ব্যাংক ট্রান্সফার** এবং **ভিসা/মাস্টারকার্ড ও আন্তর্জাতিক পেমেন্ট** সুবিধা রয়েছে। এছাড়া ক্লাস শুরুর প্রথম **৩ দিনের মধ্যে** সন্তুষ্ট না হলে ১০০% ফি ফেরত দেওয়ার নিশ্চয়তা রয়েছে।`,
       links: [{ label: en ? "Terms & Refund Policy" : "শর্তাবলি ও রিফান্ড নীতি", href: "/terms" }],
     };
   }

@@ -4,7 +4,7 @@ import React from "react";
 import { siteConfig } from "@/config/siteConfig";
 
 export default function WhatsAppButton() {
-  const phoneNumber = siteConfig.contact.whatsappNumberOnly || "8801767911188";
+  const phoneNumber = siteConfig.contact.whatsappNumberOnly || "201556908399";
 
   const message = encodeURIComponent(
     `আস-সালামু আলাইকুম, আমি ${siteConfig.identity.name.shortBn}-এর অনলাইন পোর্টাল থেকে যোগাযোগ করছি। কোর্সে ভর্তি ও ক্লাস সংক্রান্ত তথ্য জানতে চাচ্ছিলাম।`

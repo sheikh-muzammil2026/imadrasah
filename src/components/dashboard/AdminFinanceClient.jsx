@@ -61,7 +61,7 @@ export default function AdminFinanceClient({
     amount: "",
     currency: "BDT",
     date: new Date().toISOString().split("T")[0],
-    paymentMethod: "বিকাশ",
+    paymentMethod: "ব্যাংক ট্রান্সফার",
     reference: "",
     note: "",
     paidTo: "",
@@ -196,7 +196,7 @@ export default function AdminFinanceClient({
       amount: "",
       currency: "BDT",
       date: new Date().toISOString().split("T")[0],
-      paymentMethod: "বিকাশ",
+      paymentMethod: "ব্যাংক ট্রান্সফার",
       reference: "",
       note: "",
       paidTo: "",
@@ -755,11 +755,9 @@ export default function AdminFinanceClient({
                     onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
                     className="w-full p-2.5 border border-[#90CAF9]/60 rounded-xl bg-white text-xs"
                   >
-                    <option value="বিকাশ">বিকাশ (bKash)</option>
-                    <option value="নগদ">নগদ (Nagad)</option>
                     <option value="ব্যাংক ট্রান্সফার">ব্যাংক ট্রান্সফার</option>
-                    <option value="ক্যাশ">নগদ ক্যাশ</option>
                     <option value="স্ট্রাইপ / কার্ড">স্ট্রাইপ / ভিসা / মাস্টারকার্ড</option>
+                    <option value="ক্যাশ">ক্যাশ (Cash)</option>
                   </select>
                 </div>
 

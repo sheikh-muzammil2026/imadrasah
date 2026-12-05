@@ -7,6 +7,8 @@
 const BRAND_BN = "কুরআনিয়ন";
 const BRAND_EN = "Quraneon";
 const BRAND_EMAIL = "quraneonedu@gmail.com";
+const BRAND_WHATSAPP = "+201556908399";
+const BRAND_WHATSAPP_DIGITS = "201556908399";
 const BRAND_DOMAIN = "quraneon.com";
 const BRAND_URL = `https://${BRAND_DOMAIN}`;
 const CERT_PREFIX = "QN";
@@ -135,9 +137,9 @@ export const siteConfig = {
   // Contact Information
   contact: {
     email: BRAND_EMAIL,
-    whatsapp: "+8801767911188",
-    whatsappNumberOnly: "8801767911188",
-    phone: "+880 1767 911 188",
+    whatsapp: BRAND_WHATSAPP,
+    whatsappNumberOnly: BRAND_WHATSAPP_DIGITS,
+    phone: BRAND_WHATSAPP,
     supportHours: {
       bn: "২৪/৭ অনলাইন ও হোয়াটসঅ্যাপ সাপোর্ট",
       en: "24/7 Online & WhatsApp Support",
@@ -145,12 +147,12 @@ export const siteConfig = {
     socialLinks: {
       facebook: "https://facebook.com",
       youtube: "https://youtube.com",
-      whatsapp: "https://wa.me/8801767911188",
+      whatsapp: `https://wa.me/${BRAND_WHATSAPP_DIGITS}`,
       tiktok: "https://tiktok.com",
     },
   },
 
-  // Official Bank & Mobile Banking Accounts (Shared by /donation and Course Enrollment Payment)
+  // Official Bank Account (Shared by /donation and Course Enrollment Payment)
   paymentAccounts: {
     bank: {
       bankName: "The City Bank Limited",
@@ -161,35 +163,7 @@ export const siteConfig = {
       district: "Sylhet",
       accountTypeBn: "সঞ্চয়ী হিসাব",
     },
-    mobileBanking: [
-      {
-        id: "bkash",
-        name: "বিকাশ (bKash)",
-        type: "Personal / Send Money",
-        number: "01767911188",
-        formattedNumber: "01767-911188",
-        color: "from-pink-500 to-rose-600",
-        bgBadge: "bg-pink-50 text-pink-700 border-pink-200",
-      },
-      {
-        id: "nagad",
-        name: "নগদ (Nagad)",
-        type: "Personal / Send Money",
-        number: "01767911188",
-        formattedNumber: "01767-911188",
-        color: "from-orange-500 to-amber-600",
-        bgBadge: "bg-orange-50 text-orange-700 border-orange-200",
-      },
-      {
-        id: "rocket",
-        name: "রকেট (Rocket)",
-        type: "Personal / Send Money",
-        number: "017679111888",
-        formattedNumber: "01767-911188-8",
-        color: "from-purple-600 to-indigo-700",
-        bgBadge: "bg-purple-50 text-purple-700 border-purple-200",
-      },
-    ],
+    mobileBanking: [],
   },
 
   // 4-Tone Blue Color System
@@ -806,7 +780,7 @@ export const siteConfig = {
     },
     {
       q: "আন্তর্জাতিক ও দেশি শিক্ষার্থীদের জন্য কোর্স ফি কীভাবে পরিশোধ করতে হবে?",
-      a: "দেশি শিক্ষার্থীদের জন্য বিকাশ, নগদ, রকেটের পাশাপাশি আন্তর্জাতিক শিক্ষার্থীদের জন্য ভিসা, মাস্টারকার্ড ও আন্তর্জাতিক পেমেন্ট চ্যানেলে ঘরে বসেই কোর্স ফি পরিশোধের সুবিধা রয়েছে।",
+      a: "দেশি শিক্ষার্থীদের জন্য সরাসরি ব্যাংক ট্রান্সফারের পাশাপাশি আন্তর্জাতিক শিক্ষার্থীদের জন্য ভিসা, মাস্টারকার্ড ও আন্তর্জাতিক পেমেন্ট চ্যানেলে ঘরে বসেই কোর্স ফি পরিশোধের সুবিধা রয়েছে।",
       category: "পেমেন্ট ও ভর্তি",
     },
     {
