@@ -195,8 +195,6 @@ export default function TeacherCvModal({
   const isViewerSuperAdmin =
     typeof window !== "undefined" &&
     String(getCurrentUser()?.role || "").toLowerCase() === "super_admin";
-  const resolvedPaymentDetails =
-    record?.paymentDetails || activeFinance?.user?.paymentDetails || null;
 
   const handleCopyPaymentField = (val, key) => {
     if (!val || typeof navigator === "undefined" || !navigator.clipboard) return;
@@ -260,6 +258,9 @@ export default function TeacherCvModal({
     ...(application || {}),
     ...(activeFetched || {}),
   };
+
+  const resolvedPaymentDetails =
+    record?.paymentDetails || activeFinance?.user?.paymentDetails || null;
 
   const fullName = record.name || "শিক্ষক প্রোফাইল";
   const handlePrint = useReactToPrint({
